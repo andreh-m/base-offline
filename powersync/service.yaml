@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://unpkg.com/@powersync/service-schema@latest/json-schema/powersync-config.json
+# Variáveis !env só funcionam com nomes começando por PS_ (definidas no docker-compose.yml).
+
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATA_SOURCE_URI
+      sslmode: disable # tráfego fica dentro da rede do Docker
+
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_SOURCE_URI
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: /config/sync-config.yaml
+
+# Os tokens são assinados pela API com o mesmo segredo (HS256).
+client_auth:
+  jwks:
+    keys:
+      - kty: oct
+        alg: HS256
+        kid: app-key-1
+        k: !env PS_JWT_SECRET
+  audience: ["powersync"]
+
+telemetry:
+  disable_telemetry_sharing: true

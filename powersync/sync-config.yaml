@@ -1,0 +1,11 @@
+# O que cada aparelho baixa. Depois de editar: docker compose restart powersync
+# Documentação: https://docs.powersync.com/sync/streams/overview
+config:
+  edition: 3
+
+streams:
+  estoque:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM produtos
+      - SELECT * FROM movimentacoes

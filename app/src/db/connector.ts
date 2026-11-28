@@ -1,0 +1,70 @@
+import type {
+  CommonPowerSyncDatabase,
+  PowerSyncBackendConnector,
+  PowerSyncCredentials
+} from '@powersync/web';
+import { config } from '../config';
+
+export interface Rejeicao {
+  table: string;
+  id: string;
+  op: string;
+  motivo: string;
+}
+
+/** Liga o PowerSync à API: busca token e envia a fila de alterações locais. */
+export class Connector implements PowerSyncBackendConnector {
+  private token: string | null = null;
+
+  constructor(private aoRejeitar: (r: Rejeicao[]) => void = () => {}) {}
+
+  private async pedirToken(): Promise<string> {
+    const res = await fetch(`${config.servidor}/api/auth/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ app_key: config.appKey, device_id: config.dispositivo })
+    });
+    if (res.status === 401) throw new Error('Chave do app recusada pelo servidor');
+    if (!res.ok) throw new Error(`Servidor respondeu ${res.status} ao pedir token`);
+    const { token } = await res.json();
+    this.token = token;
+    return token;
+  }
+
+  async fetchCredentials(): Promise<PowerSyncCredentials | null> {
+    if (!config.completa) return null;
+    // O Caddy encaminha tudo que não é /api para o PowerSync, então o endpoint é o próprio servidor
+    return { endpoint: config.servidor, token: await this.pedirToken() };
+  }
+
+  async uploadData(db: CommonPowerSyncDatabase): Promise<void> {
+    const transacao = await db.getNextCrudTransaction();
+    if (!transacao) return;
+
+    const batch = transacao.crud.map((op) => ({
+      op: op.op,
+      table: op.table,
+      id: op.id,
+      data: op.opData
+    }));
+
+    const enviar = async (token: string) =>
+      fetch(`${config.servidor}/api/upload`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ batch })
+      });
+
+    let res = await enviar(this.token ?? (await this.pedirToken()));
+    if (res.status === 401) res = await enviar(await this.pedirToken());
+
+    // Qualquer erro aqui faz o PowerSync tentar de novo em alguns segundos, sem perder nada
+    if (!res.ok) throw new Error(`Envio falhou: ${res.status}`);
+
+    const { rejeitadas = [] } = (await res.json()) as { rejeitadas?: Rejeicao[] };
+    if (rejeitadas.length) this.aoRejeitar(rejeitadas);
+
+    // Recusadas também saem da fila: o aparelho volta ao estado do servidor no próximo sync
+    await transacao.complete();
+  }
+}

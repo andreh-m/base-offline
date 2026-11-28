@@ -1,0 +1,15 @@
+# Um único endereço para o app: /api vai para a API, o resto para o PowerSync.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:6060
+	}
+
+	handle {
+		# flush_interval -1 mantém o streaming de sincronização em tempo real
+		reverse_proxy powersync:8080 {
+			flush_interval -1
+		}
+	}
+}

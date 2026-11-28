@@ -1,0 +1,137 @@
+/**
+ * Aplica no Postgres as alterações enviadas por um aparelho.
+ *
+ * Regras de conflito desta base:
+ *  - Tabelas editáveis (ex.: produtos): mesclagem por campo. Só os campos alterados
+ *    chegam no PATCH, então duas pessoas editando campos diferentes não se atrapalham.
+ *    No mesmo campo, vale a ordem de chegada ao servidor. O servidor incrementa `versao`.
+ *  - Tabelas de movimento (ex.: movimentacoes): só inserção. Nunca conflitam.
+ *  - Exclusão é sempre lógica (excluido_em).
+ *
+ * Uma alteração recusada (dado inválido, regra de negócio) não trava a fila do aparelho:
+ * ela é registrada em sync_rejeicoes, e o aparelho volta ao estado do servidor
+ * na próxima sincronização.
+ */
+
+/** Campos que cada tabela aceita do aparelho. O que não estiver aqui é ignorado. */
+const REGRAS = {
+  produtos: {
+    criar: ['nome', 'sku', 'unidade', 'criado_em'],
+    editar: ['nome', 'sku', 'unidade', 'excluido_em'],
+    validar(campos) {
+      if ('nome' in campos && !String(campos.nome ?? '').trim()) {
+        throw new Rejeicao('Nome do produto não pode ficar vazio');
+      }
+    }
+  },
+  movimentacoes: {
+    criar: ['produto_id', 'tipo', 'quantidade', 'observacao', 'criado_em'],
+    editar: null, // imutável: para corrigir, registre um movimento contrário
+    validar(campos) {
+      const q = Number(campos.quantidade);
+      if (!Number.isFinite(q) || q === 0) throw new Rejeicao('Quantidade inválida');
+      if (campos.tipo === 'entrada' && q < 0) throw new Rejeicao('Entrada com quantidade negativa');
+      if (campos.tipo === 'saida' && q > 0) throw new Rejeicao('Saída com quantidade positiva');
+      // Saldo negativo NÃO é recusado de propósito: o movimento já aconteceu fisicamente
+      // enquanto o aparelho estava offline. Sinalize na interface em vez de perder o dado.
+    }
+  }
+};
+
+export class Rejeicao extends Error {}
+
+function ehRejeicao(err) {
+  // 22xxx = dado inválido, 23xxx = violação de integridade (FK, NOT NULL, CHECK...)
+  return err instanceof Rejeicao || /^2[23]/.test(err?.code ?? '');
+}
+
+function filtrar(dados, permitidos) {
+  const saida = {};
+  for (const campo of permitidos) {
+    if (dados && Object.hasOwn(dados, campo)) saida[campo] = dados[campo];
+  }
+  return saida;
+}
+
+async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
+  const regra = REGRAS[table];
+  if (!regra) throw new Rejeicao(`Tabela não sincronizável: ${table}`);
+
+  if (op === 'PUT') {
+    const campos = filtrar(data, regra.criar);
+    regra.validar?.(campos);
+    if (table === 'movimentacoes') campos.dispositivo_id = dispositivo;
+    const colunas = ['id', ...Object.keys(campos)];
+    const valores = [id, ...Object.values(campos)];
+    const marcadores = valores.map((_, i) => `$${i + 1}`);
+    // ON CONFLICT DO NOTHING deixa o envio idempotente: reenviar não duplica
+    await cliente.query(
+      `INSERT INTO ${table} (${colunas.join(', ')}) VALUES (${marcadores.join(', ')})
+       ON CONFLICT (id) DO NOTHING`,
+      valores
+    );
+    return;
+  }
+
+  if (op === 'PATCH') {
+    if (!regra.editar) throw new Rejeicao(`Registros de ${table} não podem ser alterados`);
+    const campos = filtrar(data, regra.editar);
+    if (Object.keys(campos).length === 0) return;
+    regra.validar?.(campos);
+    const sets = Object.keys(campos).map((c, i) => `${c} = $${i + 2}`);
+    const r = await cliente.query(
+      `UPDATE ${table} SET ${sets.join(', ')}, versao = versao + 1, atualizado_em = now()
+       WHERE id = $1`,
+      [id, ...Object.values(campos)]
+    );
+    if (r.rowCount === 0) throw new Rejeicao('Registro não existe no servidor');
+    return;
+  }
+
+  if (op === 'DELETE') {
+    if (!regra.editar) throw new Rejeicao(`Registros de ${table} não podem ser excluídos`);
+    await cliente.query(
+      `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()),
+              versao = versao + 1, atualizado_em = now()
+       WHERE id = $1`,
+      [id]
+    );
+    return;
+  }
+
+  throw new Rejeicao(`Operação desconhecida: ${op}`);
+}
+
+export async function aplicarLote(pool, lote, dispositivo) {
+  const cliente = await pool.connect();
+  const rejeitadas = [];
+  let aplicadas = 0;
+  try {
+    await cliente.query('BEGIN');
+    for (const op of lote) {
+      await cliente.query('SAVEPOINT op');
+      try {
+        await aplicarOperacao(cliente, op, dispositivo);
+        await cliente.query('RELEASE SAVEPOINT op');
+        aplicadas++;
+      } catch (err) {
+        if (!ehRejeicao(err)) throw err;
+        await cliente.query('ROLLBACK TO SAVEPOINT op');
+        const motivo = err.message;
+        rejeitadas.push({ table: op.table, id: op.id, op: op.op, motivo });
+        await cliente.query(
+          `INSERT INTO sync_rejeicoes (tabela, registro_id, operacao, dados, motivo, dispositivo_id)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [String(op.table), String(op.id), String(op.op), op.data ?? null, motivo, dispositivo]
+        );
+      }
+    }
+    await cliente.query('COMMIT');
+  } catch (err) {
+    await cliente.query('ROLLBACK');
+    throw err;
+  } finally {
+    cliente.release();
+  }
+  return { aplicadas, rejeitadas };
+}
