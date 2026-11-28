@@ -6,6 +6,9 @@ on:
     paths: ['app/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -41,20 +44,40 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       - name: Assinar APK
+        working-directory: ${{ github.workspace }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Cadastre os secrets KEYSTORE_BASE64 e KEYSTORE_PASSWORD (ver README)."
-            exit 1
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            # Chave própria cadastrada nos secrets (recomendado fora de testes)
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/app.jks
+            SENHA="$KEYSTORE_PASSWORD"
+          else
+            # Modo de teste: chave gerada pelo próprio build e guardada no repositório
+            if [ ! -f .signing/estoque.jks ]; then
+              mkdir -p .signing
+              openssl rand -hex 24 > .signing/senha.txt
+              keytool -genkeypair -noprompt -keystore .signing/estoque.jks -storetype PKCS12 \
+                -alias estoque -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$(cat .signing/senha.txt)" -keypass "$(cat .signing/senha.txt)" \
+                -dname "CN=base-offline, O=Teste, C=BR"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add .signing
+              git commit -m "Gera chave de assinatura de teste"
+              git pull --rebase
+              git push
+            fi
+            cp .signing/estoque.jks /tmp/app.jks
+            SENHA="$(cat .signing/senha.txt)"
           fi
+          export SENHA
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/app.jks
-          UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          UNSIGNED=app/android/app/build/outputs/apk/release/app-release-unsigned.apk
           "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
-          "$BT/apksigner" sign --ks /tmp/app.jks --ks-pass env:KEYSTORE_PASSWORD \
-            --out estoque.apk /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/app.jks --ks-pass env:SENHA \
+            --out app/estoque.apk /tmp/aligned.apk
           rm /tmp/app.jks
 
       - uses: actions/upload-artifact@v4
