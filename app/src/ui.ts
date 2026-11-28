@@ -50,7 +50,7 @@ let ultimoStatus: SyncStatus | null = null;
 let qtdPendentes = 0;
 
 function textoStatus(): { texto: string; estado: string } {
-  if (!config.completa) return { texto: 'Configurar servidor', estado: 'aviso' };
+  if (!config.completa) return { texto: 'Só neste aparelho', estado: 'local' };
   const s = ultimoStatus;
   const pend = qtdPendentes ? `, ${qtdPendentes} pendente${qtdPendentes > 1 ? 's' : ''}` : '';
   if (!s?.connected) return { texto: `Offline${pend}`, estado: 'offline' };
@@ -230,9 +230,10 @@ const telaProduto: Tela = (signal, id) => {
 };
 
 const telaConfig: Tela = (signal) => {
-  definirTopo('Configuração', true);
+  definirTopo('Sincronização', true);
   const tela = $('#tela');
   tela.innerHTML = `
+    <p style="margin: 1rem 1rem 0; color: var(--suave)">Seus dados ficam salvos neste aparelho e o app funciona sem internet. Preencha abaixo só se quiser sincronizar com outros aparelhos por meio de um servidor.</p>
     <form class="formulario" id="form-config">
       <label>Endereço do servidor
         <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
@@ -252,7 +253,7 @@ const telaConfig: Tela = (signal) => {
 
   const preencher = () => {
     const s = ultimoStatus;
-    $('#d-conexao', tela).textContent = !config.completa ? 'Não configurado' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão com o servidor';
+    $('#d-conexao', tela).textContent = !config.completa ? 'Desativada (dados só neste aparelho)' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão com o servidor';
     $('#d-sync', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
     $('#d-pend', tela).textContent = String(qtdPendentes);
     const erro = s?.dataFlowStatus.downloadError ?? s?.dataFlowStatus.uploadError;
@@ -298,7 +299,6 @@ export function iniciarUI() {
   );
   setInterval(atualizarStatus, 3000);
   window.addEventListener('hashchange', rotear);
-  if (!config.completa && !location.hash) location.hash = '#/config';
   rotear();
   atualizarStatus();
 }
