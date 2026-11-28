@@ -1,0 +1,43 @@
+name: Desempacotar projeto
+
+on:
+  push:
+    paths: ['projeto.bundle.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair e conferir arquivos
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re, sys
+          txt = open('projeto.bundle.txt', encoding='utf-8').read().replace('\r\n', '\n')
+          partes = re.split(r'^>>>>> FILE: (\S+) :: ([0-9a-f]{12})\n', txt, flags=re.M)
+          erros = []
+          for caminho, esperado, conteudo in zip(partes[1::3], partes[2::3], partes[3::3]):
+              real = hashlib.sha256(conteudo.encode('utf-8')).hexdigest()[:12]
+              if real != esperado:
+                  erros.append(f'{caminho}: esperado {esperado}, veio {real}')
+              os.makedirs(os.path.dirname(caminho) or '.', exist_ok=True)
+              open(caminho, 'w', encoding='utf-8', newline='\n').write(conteudo)
+              print('ok' if real == esperado else 'ERRO', caminho)
+          if erros:
+              print('\n'.join(erros))
+              sys.exit(1)
+          PY
+
+      - name: Commit
+        run: |
+          git rm -q projeto.bundle.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Adiciona projeto base-offline"
+          git push
