@@ -190,7 +190,7 @@ const telaProduto: Tela = (signal, id) => {
           <li class="mov">
             <span class="mov-qtd ${(m.quantidade ?? 0) < 0 ? 'negativo' : 'positivo'}">${(m.quantidade ?? 0) > 0 ? '+' : ''}${fmtQtd.format(m.quantidade ?? 0)}</span>
             <span class="mov-info">${esc(data(m.criado_em))}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</span>
-            ${m.recebido_em ? '' : '<span class="mov-pendente" title="Ainda não enviado ao servidor">não enviado</span>'}
+            ${m.recebido_em || !config.completa ? '' : '<span class="mov-pendente" title="Ainda não enviado ao servidor">não enviado</span>'}
           </li>`
           )
           .join('')
