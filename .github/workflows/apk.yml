@@ -1,0 +1,63 @@
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web
+        run: |
+          npm install
+          npm run build
+
+      - name: Projeto Android
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: Compilar APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Assinar APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Cadastre os secrets KEYSTORE_BASE64 e KEYSTORE_PASSWORD (ver README)."
+            exit 1
+          fi
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/app.jks
+          UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/app.jks --ks-pass env:KEYSTORE_PASSWORD \
+            --out estoque.apk /tmp/aligned.apk
+          rm /tmp/app.jks
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estoque-apk
+          path: app/estoque.apk
