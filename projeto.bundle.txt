@@ -1,0 +1,1436 @@
+>>>>> FILE: .env.example :: 82089061854f
+# Copie para .env e troque os valores.
+# Use só letras e números na senha (ela entra numa URL de conexão).
+POSTGRES_PASSWORD=troque_esta_senha
+
+# Segredo que assina os tokens dos aparelhos (mesmo valor para API e PowerSync).
+# Gere com:  openssl rand -base64 48 | tr '+/' '-_' | tr -d '='
+JWT_SECRET=gere_um_segredo_longo
+
+# Chave que o app informa na tela de configuração para poder se conectar.
+APP_KEY=troque_esta_chave
+
+# Rede local: deixe :80 e acesse http://IP-DO-SERVIDOR
+# Nuvem: coloque o domínio (ex.: app.suaempresa.com.br) e o Caddy emite HTTPS sozinho.
+SITE_ADDRESS=:80
+>>>>> FILE: .gitignore :: e72bc93c9221
+.env
+node_modules
+dist
+app/android
+>>>>> FILE: Caddyfile :: c9c061f04686
+# Um único endereço para o app: /api vai para a API, o resto para o PowerSync.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:6060
+	}
+
+	handle {
+		# flush_interval -1 mantém o streaming de sincronização em tempo real
+		reverse_proxy powersync:8080 {
+			flush_interval -1
+		}
+	}
+}
+>>>>> FILE: README.md :: c7e542e143ac
+# Base offline-first com sincronização de duas vias
+
+App Android (Capacitor) que funciona sem conexão, guarda tudo em SQLite no aparelho e sincroniza com um servidor Postgres quando houver rede. O exemplo é um controle de estoque simples, escolhido porque mostra os dois padrões de conflito que você vai reutilizar:
+
+- **Cadastro editável** (`produtos`): mesclagem por campo. Duas pessoas editando campos diferentes do mesmo produto não se atrapalham.
+- **Movimentos** (`movimentacoes`): só inserção. Entradas e saídas nunca conflitam, e o saldo é a soma.
+
+```
+ Aparelho (offline-first)                         Servidor (Docker)
+┌───────────────────────┐                 ┌──────────────────────────────┐
+│ UI (Vite + TypeScript)│                 │ Caddy :80/:443               │
+│        │              │   /api/*  ───►  │   ├─ api  (Node) ──┐         │
+│ SQLite local          │                 │   │  token + regras│         │
+│ (PowerSync SDK)       │   resto   ───►  │   └─ powersync ◄───┤ Postgres│
+└───────────────────────┘ ◄── stream ───  │                    └────────►│
+                                          └──────────────────────────────┘
+```
+
+O aparelho grava no SQLite local na hora. O PowerSync enfileira as alterações e envia para a `api`, que aplica as regras e grava no Postgres. O PowerSync lê as mudanças do Postgres e as transmite para todos os aparelhos.
+
+## 1. Subir o servidor
+
+Requisitos: Docker com Compose 2.20 ou superior.
+
+```bash
+cp .env.example .env
+# edite o .env: senha, JWT_SECRET (comando de geração está no arquivo) e APP_KEY
+docker compose up -d --build
+docker compose logs -f powersync   # espere aparecer que a replicação iniciou
+curl http://localhost/api/health   # {"ok":true}
+```
+
+Na rede local, o endereço do servidor para o app é `http://IP-DA-MAQUINA` (ex.: `http://192.168.0.10`). Fixe esse IP no roteador.
+
+## 2. Rodar o app no navegador (desenvolvimento)
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Abra o endereço que aparecer, vá em Configuração, informe o servidor e a `APP_KEY`. Abra em duas abas ou em dois aparelhos para ver a sincronização. Para testar o modo offline, pare o servidor (`docker compose stop`), faça alterações e suba de novo.
+
+## 3. Gerar o APK
+
+### Pelo GitHub (sem instalar nada)
+
+1. Crie a chave de assinatura **uma única vez** e guarde o arquivo e a senha em lugar seguro. Toda atualização precisa ser assinada com a mesma chave, senão o Android não instala por cima e você teria que desinstalar o app, perdendo os dados locais.
+   ```bash
+   keytool -genkeypair -v -keystore estoque.jks -alias estoque -keyalg RSA -keysize 2048 -validity 10000
+   base64 -w0 estoque.jks > estoque.jks.b64   # no macOS: base64 -i estoque.jks -o estoque.jks.b64
+   ```
+2. Suba o projeto para um repositório **privado** no GitHub.
+3. Em **Settings > Secrets and variables > Actions**, crie `KEYSTORE_BASE64` (conteúdo do `.b64`) e `KEYSTORE_PASSWORD`.
+4. Em **Actions > Gerar APK > Run workflow**, rode o build. Em uns 5 minutos, o `estoque.apk` aparece em *Artifacts* para download.
+
+No celular, permita instalar apps de fontes desconhecidas para o navegador ou gerenciador de arquivos.
+
+### Pelo Android Studio
+
+Requisitos: Android Studio e JDK 21.
+
+```bash
+cd app
+npx cap add android      # só na primeira vez
+npm run android          # build + sync + abre o Android Studio
+```
+
+No Android Studio, use **Build > Build App Bundle(s) / APK(s) > Build APK(s)**. Antes do primeiro APK, troque o `appId` em `capacitor.config.ts`, porque ele não pode mudar depois.
+
+O app roda em `http://localhost` dentro do APK (`androidScheme: 'http'`), o que permite falar com o servidor por `http://` na rede local. Se o seu servidor sempre tiver HTTPS, você pode trocar para `'https'`.
+
+## 4. Deploy na nuvem
+
+O mesmo `docker-compose.yml` roda numa VPS. No `.env`, coloque o domínio em `SITE_ADDRESS` (ex.: `app.suaempresa.com.br`), aponte o DNS para a VPS e libere as portas 80 e 443. O Caddy emite o certificado HTTPS sozinho.
+
+**Rede local e nuvem juntas.** Esta base usa um servidor central. As duas formas mais simples de combinar os dois ambientes são:
+
+- **Nuvem como central:** os aparelhos funcionam offline e sincronizam sempre que tiverem internet, estejam onde estiverem. É a opção mais simples.
+- **Servidor local como central:** a nuvem recebe uma réplica só de leitura do Postgres (replicação lógica ou backup periódico) para consultas e relatórios.
+
+Sincronizar dois servidores entre si nos dois sentidos é bem mais complexo e fica fora desta base.
+
+## 5. Atualizar o app sem reinstalar
+
+Instale o APK uma vez e envie as atualizações da parte web pelo ar com o [Capgo](https://capgo.app):
+
+```bash
+cd app
+npm install @capgo/capacitor-updater
+npx cap sync
+```
+
+Depois, chame `CapacitorUpdater.notifyAppReady()` logo no início de `src/main.ts` e siga a documentação do Capgo para publicar versões (pelo serviço deles ou com servidor próprio). Mudanças nativas, como um plugin novo ou uma permissão, ainda exigem um APK novo.
+
+## 6. Adicionar uma tabela
+
+1. **Postgres:** crie a tabela com `id uuid PRIMARY KEY`. Se for editável, inclua `versao integer NOT NULL DEFAULT 1`, `atualizado_em timestamptz NOT NULL DEFAULT now()` e `excluido_em timestamptz`. Como o script de `db/init` só roda na criação do volume, aplique a mudança com `docker compose exec db psql -U postgres -d app`.
+2. **Sincronização:** acrescente `SELECT * FROM nova_tabela` em `powersync/sync-config.yaml` e rode `docker compose restart powersync`.
+3. **API:** em `api/src/upload.js`, adicione a tabela em `REGRAS` com os campos aceitos e as validações. Depois, `docker compose up -d --build api`.
+4. **App:** declare a tabela em `app/src/db/schema.ts` e use em `repo.ts`.
+
+Para filtrar o que cada aparelho baixa (por loja, por usuário), use parâmetros nas Sync Streams. Veja a [documentação](https://docs.powersync.com/sync/streams/overview).
+
+## Regras de conflito
+
+| Situação | O que acontece |
+|---|---|
+| Dois aparelhos editam campos diferentes | As duas edições são mantidas |
+| Dois aparelhos editam o mesmo campo | Vale a que chegar por último ao servidor |
+| Movimentos registrados offline em vários aparelhos | Todos entram, e o saldo é a soma |
+| Reenvio da mesma alteração | Ignorado (`ON CONFLICT DO NOTHING`) |
+| Alteração inválida | Recusada, registrada em `sync_rejeicoes` e revertida no aparelho no próximo sync |
+| Exclusão | Lógica (`excluido_em`), para não perder histórico |
+
+Saldo negativo não é recusado de propósito: o movimento já aconteceu no mundo real enquanto o aparelho estava offline. O app destaca o saldo em vermelho.
+
+Se algum registro precisar de revisão manual em caso de conflito, a coluna `versao` já existe. O aparelho pode enviar a versão que editou, e o servidor recusa e registra em `sync_rejeicoes` quando ela estiver desatualizada.
+
+## Antes de ir para produção
+
+- **Login de usuários:** hoje qualquer aparelho com a `APP_KEY` sincroniza tudo. Troque `/api/auth/token` por um login e use o id do usuário nas Sync Streams.
+- **Versão fixa do PowerSync:** troque `journeyapps/powersync-service:latest` por uma versão específica no `docker-compose.yml`.
+- **Backup do Postgres:** por exemplo, `pg_dump` diário do volume `pgdata`.
+- **Usuário de replicação dedicado** em vez do `postgres`. Veja a [documentação](https://docs.powersync.com/configuration/source-db/setup).
+
+## Problemas comuns
+
+- **O app não conecta:** abra a tela Configuração, que mostra o erro. Confira se o celular está na mesma rede e se `http://IP/api/health` abre no navegador do celular.
+- **PowerSync reinicia em loop:** veja `docker compose logs powersync`. Normalmente é erro no `sync-config.yaml` ou o Postgres sem `wal_level=logical`.
+- **Mudei o `db/init` e nada aconteceu:** ele só roda num volume novo. Para recomeçar do zero, use `docker compose down -v`, que **apaga os dados**.
+>>>>> FILE: api/.dockerignore :: 16d30e446218
+node_modules
+>>>>> FILE: api/Dockerfile :: 3f460fac09d6
+FROM node:22-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+COPY src ./src
+EXPOSE 6060
+USER node
+CMD ["node", "src/server.js"]
+>>>>> FILE: api/package.json :: 3318fe57ed32
+{
+  "name": "base-offline-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "express": "^5.1.0",
+    "jose": "^6.0.0",
+    "pg": "^8.13.0"
+  }
+}
+>>>>> FILE: api/src/server.js :: d6a8f66f2dfd
+import express from 'express';
+import pg from 'pg';
+import { timingSafeEqual } from 'node:crypto';
+import { SignJWT, jwtVerify, base64url } from 'jose';
+import { aplicarLote } from './upload.js';
+
+const { DATABASE_URL, JWT_SECRET, APP_KEY, PORT = '6060' } = process.env;
+for (const [nome, valor] of Object.entries({ DATABASE_URL, JWT_SECRET, APP_KEY })) {
+  if (!valor) {
+    console.error(`Variável de ambiente ${nome} não definida.`);
+    process.exit(1);
+  }
+}
+
+// O PowerSync valida os tokens com a mesma chave (ver powersync/service.yaml)
+const segredo = base64url.decode(JWT_SECRET);
+const KID = 'app-key-1';
+const AUDIENCE = 'powersync';
+
+const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 10 });
+const app = express();
+app.use(express.json({ limit: '5mb' }));
+
+// O app roda em http://localhost dentro do APK, então precisa de CORS
+app.use((req, res, next) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Headers', 'content-type, authorization');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+function chaveConfere(recebida) {
+  const a = Buffer.from(String(recebida ?? ''));
+  const b = Buffer.from(APP_KEY);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+async function autenticar(req, res, next) {
+  const token = req.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ erro: 'Token ausente' });
+  try {
+    const { payload } = await jwtVerify(token, segredo, { audience: AUDIENCE });
+    req.dispositivo = payload.sub;
+    next();
+  } catch {
+    res.status(401).json({ erro: 'Token inválido ou expirado' });
+  }
+}
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(503).json({ ok: false, erro: err.message });
+  }
+});
+
+// Troca a chave do app + id do aparelho por um token de sincronização.
+// TODO: trocar por login de usuário quando o app tiver usuários.
+app.post('/api/auth/token', async (req, res) => {
+  const { app_key, device_id } = req.body ?? {};
+  if (!chaveConfere(app_key)) return res.status(401).json({ erro: 'Chave do app incorreta' });
+  if (!device_id || typeof device_id !== 'string') {
+    return res.status(400).json({ erro: 'device_id obrigatório' });
+  }
+  const expiraEm = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
+  const token = await new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256', kid: KID })
+    .setSubject(device_id)
+    .setAudience(AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime(expiraEm)
+    .sign(segredo);
+  res.json({ token, expires_at: new Date(expiraEm * 1000).toISOString() });
+});
+
+// Recebe a fila de alterações de um aparelho e aplica as regras de conflito.
+app.post('/api/upload', autenticar, async (req, res) => {
+  const lote = req.body?.batch;
+  if (!Array.isArray(lote)) return res.status(400).json({ erro: 'batch deve ser uma lista' });
+  try {
+    const resultado = await aplicarLote(pool, lote, req.dispositivo);
+    if (resultado.rejeitadas.length) {
+      console.warn(`[upload] ${req.dispositivo}: ${resultado.rejeitadas.length} recusada(s)`, resultado.rejeitadas);
+    }
+    res.json(resultado);
+  } catch (err) {
+    // Erro inesperado: responde 500 e o aparelho tenta de novo depois
+    console.error('[upload] erro', err);
+    res.status(500).json({ erro: 'Falha ao aplicar alterações' });
+  }
+});
+
+app.listen(Number(PORT), () => console.log(`API ouvindo na porta ${PORT}`));
+>>>>> FILE: api/src/upload.js :: 069437c85307
+/**
+ * Aplica no Postgres as alterações enviadas por um aparelho.
+ *
+ * Regras de conflito desta base:
+ *  - Tabelas editáveis (ex.: produtos): mesclagem por campo. Só os campos alterados
+ *    chegam no PATCH, então duas pessoas editando campos diferentes não se atrapalham.
+ *    No mesmo campo, vale a ordem de chegada ao servidor. O servidor incrementa `versao`.
+ *  - Tabelas de movimento (ex.: movimentacoes): só inserção. Nunca conflitam.
+ *  - Exclusão é sempre lógica (excluido_em).
+ *
+ * Uma alteração recusada (dado inválido, regra de negócio) não trava a fila do aparelho:
+ * ela é registrada em sync_rejeicoes, e o aparelho volta ao estado do servidor
+ * na próxima sincronização.
+ */
+
+/** Campos que cada tabela aceita do aparelho. O que não estiver aqui é ignorado. */
+const REGRAS = {
+  produtos: {
+    criar: ['nome', 'sku', 'unidade', 'criado_em'],
+    editar: ['nome', 'sku', 'unidade', 'excluido_em'],
+    validar(campos) {
+      if ('nome' in campos && !String(campos.nome ?? '').trim()) {
+        throw new Rejeicao('Nome do produto não pode ficar vazio');
+      }
+    }
+  },
+  movimentacoes: {
+    criar: ['produto_id', 'tipo', 'quantidade', 'observacao', 'criado_em'],
+    editar: null, // imutável: para corrigir, registre um movimento contrário
+    validar(campos) {
+      const q = Number(campos.quantidade);
+      if (!Number.isFinite(q) || q === 0) throw new Rejeicao('Quantidade inválida');
+      if (campos.tipo === 'entrada' && q < 0) throw new Rejeicao('Entrada com quantidade negativa');
+      if (campos.tipo === 'saida' && q > 0) throw new Rejeicao('Saída com quantidade positiva');
+      // Saldo negativo NÃO é recusado de propósito: o movimento já aconteceu fisicamente
+      // enquanto o aparelho estava offline. Sinalize na interface em vez de perder o dado.
+    }
+  }
+};
+
+export class Rejeicao extends Error {}
+
+function ehRejeicao(err) {
+  // 22xxx = dado inválido, 23xxx = violação de integridade (FK, NOT NULL, CHECK...)
+  return err instanceof Rejeicao || /^2[23]/.test(err?.code ?? '');
+}
+
+function filtrar(dados, permitidos) {
+  const saida = {};
+  for (const campo of permitidos) {
+    if (dados && Object.hasOwn(dados, campo)) saida[campo] = dados[campo];
+  }
+  return saida;
+}
+
+async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
+  const regra = REGRAS[table];
+  if (!regra) throw new Rejeicao(`Tabela não sincronizável: ${table}`);
+
+  if (op === 'PUT') {
+    const campos = filtrar(data, regra.criar);
+    regra.validar?.(campos);
+    if (table === 'movimentacoes') campos.dispositivo_id = dispositivo;
+    const colunas = ['id', ...Object.keys(campos)];
+    const valores = [id, ...Object.values(campos)];
+    const marcadores = valores.map((_, i) => `$${i + 1}`);
+    // ON CONFLICT DO NOTHING deixa o envio idempotente: reenviar não duplica
+    await cliente.query(
+      `INSERT INTO ${table} (${colunas.join(', ')}) VALUES (${marcadores.join(', ')})
+       ON CONFLICT (id) DO NOTHING`,
+      valores
+    );
+    return;
+  }
+
+  if (op === 'PATCH') {
+    if (!regra.editar) throw new Rejeicao(`Registros de ${table} não podem ser alterados`);
+    const campos = filtrar(data, regra.editar);
+    if (Object.keys(campos).length === 0) return;
+    regra.validar?.(campos);
+    const sets = Object.keys(campos).map((c, i) => `${c} = $${i + 2}`);
+    const r = await cliente.query(
+      `UPDATE ${table} SET ${sets.join(', ')}, versao = versao + 1, atualizado_em = now()
+       WHERE id = $1`,
+      [id, ...Object.values(campos)]
+    );
+    if (r.rowCount === 0) throw new Rejeicao('Registro não existe no servidor');
+    return;
+  }
+
+  if (op === 'DELETE') {
+    if (!regra.editar) throw new Rejeicao(`Registros de ${table} não podem ser excluídos`);
+    await cliente.query(
+      `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()),
+              versao = versao + 1, atualizado_em = now()
+       WHERE id = $1`,
+      [id]
+    );
+    return;
+  }
+
+  throw new Rejeicao(`Operação desconhecida: ${op}`);
+}
+
+export async function aplicarLote(pool, lote, dispositivo) {
+  const cliente = await pool.connect();
+  const rejeitadas = [];
+  let aplicadas = 0;
+  try {
+    await cliente.query('BEGIN');
+    for (const op of lote) {
+      await cliente.query('SAVEPOINT op');
+      try {
+        await aplicarOperacao(cliente, op, dispositivo);
+        await cliente.query('RELEASE SAVEPOINT op');
+        aplicadas++;
+      } catch (err) {
+        if (!ehRejeicao(err)) throw err;
+        await cliente.query('ROLLBACK TO SAVEPOINT op');
+        const motivo = err.message;
+        rejeitadas.push({ table: op.table, id: op.id, op: op.op, motivo });
+        await cliente.query(
+          `INSERT INTO sync_rejeicoes (tabela, registro_id, operacao, dados, motivo, dispositivo_id)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [String(op.table), String(op.id), String(op.op), op.data ?? null, motivo, dispositivo]
+        );
+      }
+    }
+    await cliente.query('COMMIT');
+  } catch (err) {
+    await cliente.query('ROLLBACK');
+    throw err;
+  } finally {
+    cliente.release();
+  }
+  return { aplicadas, rejeitadas };
+}
+>>>>> FILE: app/.gitignore :: c8015948b6ea
+node_modules
+dist
+>>>>> FILE: app/capacitor.config.ts :: 28284e6f7765
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'br.com.exemplo.estoque', // troque antes de gerar o primeiro APK
+  appName: 'Estoque',
+  webDir: 'dist',
+  server: {
+    // O app roda em http://localhost para poder falar com um servidor http na rede local.
+    // Se o servidor tiver HTTPS (nuvem com domínio), pode voltar para 'https'.
+    androidScheme: 'http',
+    cleartext: true
+  },
+  plugins: {
+    CapacitorSQLite: {
+      androidIsEncryption: false
+    }
+  }
+};
+
+export default config;
+>>>>> FILE: app/index.html :: c40f3255ac57
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0E5A6B" />
+    <title>Estoque</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+>>>>> FILE: app/package.json :: 7e14fa236e42
+{
+  "name": "base-offline-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "android": "npm run build && npx cap sync android && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@powersync/capacitor": "^0.10.1",
+    "@powersync/common": "^2.5.0",
+    "@powersync/web": "^2.7.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.0"
+  }
+}
+>>>>> FILE: app/src/config.ts :: 14d1856ca15e
+/**
+ * Configuração do aparelho (endereço do servidor, chave do app e id do aparelho).
+ * Fica no armazenamento do WebView, que persiste dentro do APK.
+ */
+const CHAVES = { servidor: 'cfg.servidor', appKey: 'cfg.appKey', dispositivo: 'cfg.dispositivo' };
+
+function ler(chave: string): string {
+  try {
+    return localStorage.getItem(chave) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function gravar(chave: string, valor: string) {
+  try {
+    localStorage.setItem(chave, valor);
+  } catch {
+    /* armazenamento indisponível: a configuração vale só nesta sessão */
+  }
+}
+
+/** UUID v4 que funciona mesmo fora de contexto seguro (http://IP no navegador). */
+export function novoUuid(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export const config = {
+  get servidor() {
+    return ler(CHAVES.servidor).replace(/\/+$/, '');
+  },
+  get appKey() {
+    return ler(CHAVES.appKey);
+  },
+  get dispositivo() {
+    let id = ler(CHAVES.dispositivo);
+    if (!id) {
+      id = novoUuid();
+      gravar(CHAVES.dispositivo, id);
+    }
+    return id;
+  },
+  get completa() {
+    return Boolean(this.servidor && this.appKey);
+  },
+  salvar(servidor: string, appKey: string) {
+    gravar(CHAVES.servidor, servidor.trim().replace(/\/+$/, ''));
+    gravar(CHAVES.appKey, appKey.trim());
+  }
+};
+>>>>> FILE: app/src/db/connector.ts :: 0afff41d7a47
+import type {
+  CommonPowerSyncDatabase,
+  PowerSyncBackendConnector,
+  PowerSyncCredentials
+} from '@powersync/web';
+import { config } from '../config';
+
+export interface Rejeicao {
+  table: string;
+  id: string;
+  op: string;
+  motivo: string;
+}
+
+/** Liga o PowerSync à API: busca token e envia a fila de alterações locais. */
+export class Connector implements PowerSyncBackendConnector {
+  private token: string | null = null;
+
+  constructor(private aoRejeitar: (r: Rejeicao[]) => void = () => {}) {}
+
+  private async pedirToken(): Promise<string> {
+    const res = await fetch(`${config.servidor}/api/auth/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ app_key: config.appKey, device_id: config.dispositivo })
+    });
+    if (res.status === 401) throw new Error('Chave do app recusada pelo servidor');
+    if (!res.ok) throw new Error(`Servidor respondeu ${res.status} ao pedir token`);
+    const { token } = await res.json();
+    this.token = token;
+    return token;
+  }
+
+  async fetchCredentials(): Promise<PowerSyncCredentials | null> {
+    if (!config.completa) return null;
+    // O Caddy encaminha tudo que não é /api para o PowerSync, então o endpoint é o próprio servidor
+    return { endpoint: config.servidor, token: await this.pedirToken() };
+  }
+
+  async uploadData(db: CommonPowerSyncDatabase): Promise<void> {
+    const transacao = await db.getNextCrudTransaction();
+    if (!transacao) return;
+
+    const batch = transacao.crud.map((op) => ({
+      op: op.op,
+      table: op.table,
+      id: op.id,
+      data: op.opData
+    }));
+
+    const enviar = async (token: string) =>
+      fetch(`${config.servidor}/api/upload`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ batch })
+      });
+
+    let res = await enviar(this.token ?? (await this.pedirToken()));
+    if (res.status === 401) res = await enviar(await this.pedirToken());
+
+    // Qualquer erro aqui faz o PowerSync tentar de novo em alguns segundos, sem perder nada
+    if (!res.ok) throw new Error(`Envio falhou: ${res.status}`);
+
+    const { rejeitadas = [] } = (await res.json()) as { rejeitadas?: Rejeicao[] };
+    if (rejeitadas.length) this.aoRejeitar(rejeitadas);
+
+    // Recusadas também saem da fila: o aparelho volta ao estado do servidor no próximo sync
+    await transacao.complete();
+  }
+}
+>>>>> FILE: app/src/db/database.ts :: 16c67aa3e26f
+import { PowerSyncDatabase } from '@powersync/capacitor';
+import { AppSchema } from './schema';
+import { Connector, type Rejeicao } from './connector';
+import { config } from '../config';
+
+/** Banco local. No Android usa SQLite nativo; no navegador, SQLite em WebAssembly. */
+export const db = new PowerSyncDatabase({
+  schema: AppSchema,
+  database: { dbFilename: 'estoque.sqlite' }
+});
+
+const ouvintesRejeicao = new Set<(r: Rejeicao[]) => void>();
+export function aoRejeitar(fn: (r: Rejeicao[]) => void) {
+  ouvintesRejeicao.add(fn);
+  return () => ouvintesRejeicao.delete(fn);
+}
+
+const connector = new Connector((r) => ouvintesRejeicao.forEach((fn) => fn(r)));
+
+/** Conecta (ou reconecta) ao servidor. Sem conexão, o app segue funcionando com o banco local. */
+export async function conectar() {
+  if (!config.completa) return;
+  await db.disconnect();
+  db.connect(connector);
+}
+>>>>> FILE: app/src/db/schema.ts :: 3101ddfba648
+import { column, Schema, Table } from '@powersync/web';
+
+/**
+ * Espelho local (SQLite) das tabelas sincronizadas.
+ * A coluna `id` é criada automaticamente pelo PowerSync.
+ * Para adicionar uma tabela: crie no Postgres, inclua em powersync/sync-config.yaml,
+ * declare aqui e libere os campos em api/src/upload.js.
+ */
+const produtos = new Table({
+  nome: column.text,
+  sku: column.text,
+  unidade: column.text,
+  versao: column.integer,
+  criado_em: column.text,
+  atualizado_em: column.text,
+  excluido_em: column.text
+});
+
+const movimentacoes = new Table(
+  {
+    produto_id: column.text,
+    tipo: column.text,
+    quantidade: column.real,
+    observacao: column.text,
+    dispositivo_id: column.text,
+    criado_em: column.text,
+    recebido_em: column.text
+  },
+  { indexes: { produto: ['produto_id'] } }
+);
+
+export const AppSchema = new Schema({ produtos, movimentacoes });
+
+export type Database = (typeof AppSchema)['types'];
+export type Produto = Database['produtos'];
+export type Movimentacao = Database['movimentacoes'];
+>>>>> FILE: app/src/main.ts :: e91575559588
+import './style.css';
+import { db, conectar } from './db/database';
+import { iniciarUI } from './ui';
+
+async function main() {
+  await db.init(); // abre o SQLite local; a partir daqui o app funciona offline
+  iniciarUI();
+  conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline
+}
+
+main().catch((err) => {
+  console.error(err);
+  document.body.textContent = `Não foi possível abrir o banco local: ${err?.message ?? err}`;
+});
+>>>>> FILE: app/src/repo.ts :: e73ca84b0b74
+import { db } from './db/database';
+import { config, novoUuid } from './config';
+import type { Movimentacao, Produto } from './db/schema';
+
+/**
+ * Todas as escritas vão para o SQLite local na hora (funciona offline).
+ * O PowerSync enfileira e envia para a API quando houver conexão.
+ */
+
+export type ProdutoComSaldo = Produto & { saldo: number };
+
+const SQL_PRODUTOS = `
+  SELECT p.*, COALESCE(SUM(m.quantidade), 0) AS saldo
+  FROM produtos p
+  LEFT JOIN movimentacoes m ON m.produto_id = p.id
+  WHERE p.excluido_em IS NULL
+  GROUP BY p.id
+  ORDER BY p.nome COLLATE NOCASE`;
+
+/** Observa uma consulta e chama `aoMudar` sempre que os dados locais mudarem. */
+function observar<T>(sql: string, params: unknown[], aoMudar: (linhas: T[]) => void, signal: AbortSignal) {
+  db.watch(
+    sql,
+    params,
+    {
+      onResult: (r) => aoMudar((r.rows?._array ?? []) as T[]),
+      onError: (e) => console.error('[watch]', e)
+    },
+    { signal }
+  );
+}
+
+export function observarProdutos(aoMudar: (p: ProdutoComSaldo[]) => void, signal: AbortSignal) {
+  observar(SQL_PRODUTOS, [], aoMudar, signal);
+}
+
+export function observarProduto(id: string, aoMudar: (p: ProdutoComSaldo | null) => void, signal: AbortSignal) {
+  observar<ProdutoComSaldo>(
+    `SELECT p.*, COALESCE((SELECT SUM(quantidade) FROM movimentacoes WHERE produto_id = p.id), 0) AS saldo
+     FROM produtos p WHERE p.id = ?`,
+    [id],
+    (linhas) => aoMudar(linhas[0] ?? null),
+    signal
+  );
+}
+
+export function observarMovimentos(produtoId: string, aoMudar: (m: Movimentacao[]) => void, signal: AbortSignal) {
+  observar(
+    `SELECT * FROM movimentacoes WHERE produto_id = ? ORDER BY criado_em DESC LIMIT 100`,
+    [produtoId],
+    aoMudar,
+    signal
+  );
+}
+
+export async function criarProduto(dados: { nome: string; sku: string; unidade: string }): Promise<string> {
+  const id = novoUuid(); // gerado no aparelho: nunca colide, mesmo offline
+  const agora = new Date().toISOString();
+  await db.execute(
+    `INSERT INTO produtos (id, nome, sku, unidade, versao, criado_em, atualizado_em)
+     VALUES (?, ?, ?, ?, 1, ?, ?)`,
+    [id, dados.nome, dados.sku || null, dados.unidade || 'un', agora, agora]
+  );
+  return id;
+}
+
+/**
+ * Atualiza só os campos que mudaram. Assim o PATCH enviado ao servidor leva
+ * apenas esses campos, e edições em campos diferentes feitas por outros aparelhos são preservadas.
+ */
+export async function atualizarProduto(atual: Produto, novo: Partial<Pick<Produto, 'nome' | 'sku' | 'unidade'>>) {
+  const mudancas = Object.entries(novo).filter(
+    ([campo, valor]) => (valor ?? null) !== ((atual as Record<string, unknown>)[campo] ?? null)
+  );
+  if (mudancas.length === 0) return false;
+  const sets = mudancas.map(([campo]) => `${campo} = ?`).join(', ');
+  await db.execute(`UPDATE produtos SET ${sets} WHERE id = ?`, [...mudancas.map(([, v]) => v ?? null), atual.id]);
+  return true;
+}
+
+/** Exclusão lógica: o registro some da lista, mas o histórico fica preservado. */
+export async function excluirProduto(id: string) {
+  await db.execute(`UPDATE produtos SET excluido_em = ? WHERE id = ?`, [new Date().toISOString(), id]);
+}
+
+/** Movimento: só inserção. Para corrigir um erro, registre um movimento contrário. */
+export async function registrarMovimento(produtoId: string, tipo: 'entrada' | 'saida', quantidade: number, observacao = '') {
+  const valor = tipo === 'saida' ? -Math.abs(quantidade) : Math.abs(quantidade);
+  await db.execute(
+    `INSERT INTO movimentacoes (id, produto_id, tipo, quantidade, observacao, dispositivo_id, criado_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [novoUuid(), produtoId, tipo, valor, observacao || null, config.dispositivo, new Date().toISOString()]
+  );
+}
+
+export async function pendentes(): Promise<number> {
+  return (await db.getUploadQueueStats()).count;
+}
+>>>>> FILE: app/src/style.css :: 109cff5a7a76
+/* Paleta "almoxarifado": aço frio, petróleo e as cores de entrada/saída */
+:root {
+  color-scheme: light;
+  --fundo: #e9eef0;
+  --superficie: #ffffff;
+  --tinta: #16262e;
+  --suave: #5b6b73;
+  --linha: #d3dbdf;
+  --primaria: #0e5a6b;
+  --primaria-tinta: #ffffff;
+  --entrada: #22794a;
+  --saida: #b3392f;
+  --aviso: #a86b12;
+  --raio: 10px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo: #0f1a1f;
+    --superficie: #17252c;
+    --tinta: #e4ecef;
+    --suave: #93a5ad;
+    --linha: #2a3b43;
+    --primaria: #4fb3c8;
+    --primaria-tinta: #06242b;
+    --entrada: #5cc48a;
+    --saida: #f0786c;
+    --aviso: #e2a54a;
+  }
+}
+*, *::before, *::after { box-sizing: inherit; }
+html, body { margin: 0; background: var(--fundo); color: var(--tinta); }
+body::before {
+  content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  background: var(--superficie); z-index: 10;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+
+/* topo */
+.topo {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  display: flex; align-items: center; gap: .5rem;
+  padding: .7rem 1rem; background: var(--superficie); border-bottom: 1px solid var(--linha);
+}
+.titulo { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voltar { font-size: 1.9rem; line-height: 1; text-decoration: none; padding: 0 .4rem 0 0; }
+.voltar[hidden] { display: none; }
+.status {
+  display: inline-flex; align-items: center; gap: .4rem; text-decoration: none;
+  font-size: .82rem; color: var(--suave); padding: .3rem .6rem; border-radius: 999px; border: 1px solid var(--linha);
+}
+.ponto { width: .55rem; height: .55rem; border-radius: 50%; background: var(--suave); }
+.status[data-estado='ok'] .ponto { background: var(--entrada); }
+.status[data-estado='ativo'] .ponto { background: var(--primaria); }
+.status[data-estado='offline'] .ponto, .status[data-estado='aviso'] .ponto { background: var(--aviso); }
+
+#tela { max-width: 40rem; margin: 0 auto; padding-bottom: 6rem; }
+
+/* lista: um livro-razão, com o saldo como protagonista */
+.lista, .historico { list-style: none; margin: 0; padding: 0; }
+.linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .95rem 1rem; text-decoration: none; border-bottom: 1px solid var(--linha); background: var(--superficie);
+}
+.linha:active { background: var(--fundo); }
+.linha-nome { display: flex; flex-direction: column; min-width: 0; font-weight: 550; }
+.linha-nome small, .mov-info small { color: var(--suave); font-weight: 400; font-size: .82rem; }
+.saldo, .saldo-grande, .mov-qtd { font-variant-numeric: tabular-nums; }
+.saldo { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.saldo small, .saldo-unidade { font-size: .8rem; font-weight: 500; color: var(--suave); margin-left: .3rem; letter-spacing: 0; }
+.negativo { color: var(--saida); }
+.positivo { color: var(--entrada); }
+.vazio { padding: 2rem 1.25rem; color: var(--suave); }
+
+/* produto */
+.cabecalho-produto { padding: 1.5rem 1rem 1rem; }
+.produto-nome { margin: 0; font-size: 1.05rem; font-weight: 550; color: var(--suave); }
+.saldo-grande { margin: .1rem 0 0; display: flex; align-items: baseline; }
+.saldo-valor { font-size: clamp(3rem, 16vw, 4.5rem); font-weight: 750; line-height: 1.05; letter-spacing: -.03em; }
+.saldo-unidade { font-size: 1.1rem; }
+
+.movimento { margin: 0 1rem; padding: 1rem; background: var(--superficie); border-radius: var(--raio); border: 1px solid var(--linha); display: grid; gap: .8rem; }
+.campo-qtd input { font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.botoes-mov { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+
+.secao { margin: 1.75rem 1rem .4rem; font-size: .95rem; font-weight: 600; color: var(--suave); }
+.mov { display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; border-bottom: 1px solid var(--linha); }
+.mov-qtd { min-width: 4.5rem; font-weight: 700; font-size: 1.1rem; }
+.mov-info { flex: 1; display: flex; flex-direction: column; font-size: .9rem; }
+.mov-pendente { font-size: .75rem; color: var(--aviso); border: 1px solid currentColor; border-radius: 999px; padding: .05rem .5rem; }
+
+.editar { margin: 1.75rem 1rem 0; }
+.editar summary { cursor: pointer; color: var(--primaria); font-weight: 600; padding: .4rem 0; }
+.editar .formulario { margin: .6rem 0 0; }
+
+/* formulários */
+.formulario { display: grid; gap: .9rem; margin: 1rem; padding: 1rem; background: var(--superficie); border-radius: var(--raio); border: 1px solid var(--linha); }
+label { display: grid; gap: .3rem; font-size: .88rem; color: var(--suave); }
+input {
+  font: inherit; color: var(--tinta); background: var(--fundo);
+  border: 1px solid var(--linha); border-radius: 8px; padding: .7rem .8rem; width: 100%;
+}
+input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primaria) 25%, transparent); }
+
+.botao {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 3rem;
+  font: inherit; font-weight: 650; text-decoration: none; border: 0; border-radius: 8px; padding: .7rem 1rem; cursor: pointer;
+}
+.botao:active { transform: translateY(1px); }
+.botao-primario { background: var(--primaria); color: var(--primaria-tinta); }
+.botao-entrada { background: var(--entrada); color: #fff; }
+.botao-saida { background: var(--saida); color: #fff; }
+.botao-perigo { background: transparent; color: var(--saida); border: 1px solid var(--saida); }
+@media (prefers-color-scheme: dark) {
+  .botao-entrada, .botao-saida { color: #0f1a1f; }
+}
+
+.barra-acao {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--fundo) 88%, transparent); backdrop-filter: blur(8px);
+  display: flex; justify-content: center;
+}
+.barra-acao .botao { width: 100%; max-width: 38rem; }
+
+/* configuração */
+.detalhes { margin: 0 1rem; display: grid; grid-template-columns: auto 1fr; gap: .45rem 1rem; font-size: .9rem; }
+.detalhes dt { color: var(--suave); }
+.detalhes dd { margin: 0; overflow-wrap: anywhere; }
+.detalhes .id { font-size: .8rem; }
+
+/* avisos */
+.toasts { position: fixed; left: 1rem; right: 1rem; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); z-index: 20; display: grid; gap: .5rem; justify-items: center; pointer-events: none; }
+.toast { background: var(--tinta); color: var(--fundo); padding: .65rem 1rem; border-radius: 8px; font-size: .9rem; max-width: 30rem; box-shadow: 0 4px 16px rgb(0 0 0 / .2); }
+.toast-erro { background: var(--saida); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+>>>>> FILE: app/src/ui.ts :: 18effd76df1b
+import type { SyncStatus } from '@powersync/web';
+import { db, conectar, aoRejeitar } from './db/database';
+import { config } from './config';
+import * as repo from './repo';
+import type { Movimentacao } from './db/schema';
+
+// ── utilidades ─────────────────────────────────────────────────────────
+const esc = (s: unknown) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const fmtQtd = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+const fmtData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+const data = (s?: string | null) => {
+  if (!s) return '';
+  const d = new Date(s.replace(' ', 'T'));
+  return Number.isNaN(d.getTime()) ? s : fmtData.format(d);
+};
+const numero = (s: string) => Number(s.replace(',', '.'));
+
+const $ = <T extends HTMLElement = HTMLElement>(sel: string, raiz: ParentNode = document) => raiz.querySelector(sel) as T;
+
+function toast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${tipo}`;
+  el.setAttribute('role', 'status');
+  el.textContent = msg;
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── estrutura ──────────────────────────────────────────────────────────
+function montarEstrutura() {
+  $('#app').innerHTML = `
+    <header class="topo">
+      <a class="voltar" href="#/" aria-label="Voltar" hidden>‹</a>
+      <h1 class="titulo">Estoque</h1>
+      <a class="status" href="#/config" aria-live="polite"><span class="ponto"></span><span class="status-texto"></span></a>
+    </header>
+    <main id="tela"></main>
+    <div id="toasts" class="toasts"></div>`;
+}
+
+function definirTopo(titulo: string, voltar: boolean) {
+  $('.titulo').textContent = titulo;
+  $<HTMLAnchorElement>('.voltar').hidden = !voltar;
+}
+
+// ── status de sincronização ────────────────────────────────────────────
+let ultimoStatus: SyncStatus | null = null;
+let qtdPendentes = 0;
+
+function textoStatus(): { texto: string; estado: string } {
+  if (!config.completa) return { texto: 'Configurar servidor', estado: 'aviso' };
+  const s = ultimoStatus;
+  const pend = qtdPendentes ? `, ${qtdPendentes} pendente${qtdPendentes > 1 ? 's' : ''}` : '';
+  if (!s?.connected) return { texto: `Offline${pend}`, estado: 'offline' };
+  if (s.dataFlowStatus.uploading || s.dataFlowStatus.downloading || qtdPendentes) {
+    return { texto: `Sincronizando${pend}`, estado: 'ativo' };
+  }
+  return { texto: 'Sincronizado', estado: 'ok' };
+}
+
+async function atualizarStatus() {
+  try {
+    qtdPendentes = await repo.pendentes();
+  } catch {
+    /* banco ainda iniciando */
+  }
+  const { texto, estado } = textoStatus();
+  const el = $('.status');
+  el.dataset.estado = estado;
+  $('.status-texto').textContent = texto;
+  document.dispatchEvent(new CustomEvent('status-atualizado'));
+}
+
+// ── telas ──────────────────────────────────────────────────────────────
+type Tela = (signal: AbortSignal, ...args: string[]) => void;
+
+const telaLista: Tela = (signal) => {
+  definirTopo('Estoque', false);
+  const tela = $('#tela');
+  tela.innerHTML = `
+    <ul class="lista" aria-label="Produtos"></ul>
+    <div class="barra-acao"><a class="botao botao-primario" href="#/novo">Novo produto</a></div>`;
+
+  repo.observarProdutos((produtos) => {
+    const ul = $('.lista', tela);
+    if (produtos.length === 0) {
+      ul.innerHTML = `<li class="vazio">Nenhum produto ainda. Cadastre o primeiro para começar a registrar entradas e saídas.</li>`;
+      return;
+    }
+    ul.innerHTML = produtos
+      .map(
+        (p) => `
+        <li><a class="linha" href="#/produto/${esc(p.id)}">
+          <span class="linha-nome">${esc(p.nome)}${p.sku ? `<small>${esc(p.sku)}</small>` : ''}</span>
+          <span class="saldo ${p.saldo < 0 ? 'negativo' : ''}">${fmtQtd.format(p.saldo)}<small>${esc(p.unidade)}</small></span>
+        </a></li>`
+      )
+      .join('');
+  }, signal);
+};
+
+const telaNovo: Tela = () => {
+  definirTopo('Novo produto', true);
+  $('#tela').innerHTML = `
+    <form class="formulario" id="form-novo">
+      <label>Nome<input name="nome" required autocomplete="off" /></label>
+      <label>Código (SKU)<input name="sku" autocomplete="off" /></label>
+      <label>Unidade<input name="unidade" value="un" autocomplete="off" /></label>
+      <button class="botao botao-primario" type="submit">Cadastrar produto</button>
+    </form>`;
+  $<HTMLFormElement>('#form-novo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    const id = await repo.criarProduto({
+      nome: String(f.get('nome')).trim(),
+      sku: String(f.get('sku')).trim(),
+      unidade: String(f.get('unidade')).trim()
+    });
+    toast('Produto cadastrado');
+    location.replace(`#/produto/${id}`);
+  });
+};
+
+const telaProduto: Tela = (signal, id) => {
+  definirTopo('Produto', true);
+  const tela = $('#tela');
+  tela.innerHTML = `
+    <section class="cabecalho-produto">
+      <h2 class="produto-nome"></h2>
+      <p class="saldo-grande"><span class="saldo-valor"></span><span class="saldo-unidade"></span></p>
+    </section>
+
+    <form class="movimento" id="form-mov">
+      <label class="campo-qtd">Quantidade
+        <input name="qtd" inputmode="decimal" required autocomplete="off" placeholder="0" />
+      </label>
+      <label>Observação<input name="obs" autocomplete="off" /></label>
+      <div class="botoes-mov">
+        <button class="botao botao-entrada" type="submit" value="entrada">Registrar entrada</button>
+        <button class="botao botao-saida" type="submit" value="saida">Registrar saída</button>
+      </div>
+    </form>
+
+    <h3 class="secao">Histórico</h3>
+    <ul class="historico"></ul>
+
+    <details class="editar">
+      <summary>Editar cadastro</summary>
+      <form class="formulario" id="form-edit">
+        <label>Nome<input name="nome" required autocomplete="off" /></label>
+        <label>Código (SKU)<input name="sku" autocomplete="off" /></label>
+        <label>Unidade<input name="unidade" autocomplete="off" /></label>
+        <button class="botao botao-primario" type="submit">Salvar alterações</button>
+        <button class="botao botao-perigo" type="button" id="excluir">Excluir produto</button>
+      </form>
+    </details>`;
+
+  let produto: repo.ProdutoComSaldo | null = null;
+  let formPreenchido = false;
+
+  repo.observarProduto(id, (p) => {
+    if (!p || p.excluido_em) {
+      tela.innerHTML = `<p class="vazio">Este produto foi excluído ou ainda não chegou neste aparelho.</p>`;
+      return;
+    }
+    produto = p;
+    $('.produto-nome', tela).textContent = p.nome ?? '';
+    $('.saldo-valor', tela).textContent = fmtQtd.format(p.saldo);
+    $('.saldo-valor', tela).classList.toggle('negativo', p.saldo < 0);
+    $('.saldo-unidade', tela).textContent = p.unidade ?? '';
+    // Preenche o formulário só uma vez para não apagar o que a pessoa está digitando
+    const form = $<HTMLFormElement>('#form-edit', tela);
+    if (!formPreenchido && form) {
+      (form.elements.namedItem('nome') as HTMLInputElement).value = p.nome ?? '';
+      (form.elements.namedItem('sku') as HTMLInputElement).value = p.sku ?? '';
+      (form.elements.namedItem('unidade') as HTMLInputElement).value = p.unidade ?? '';
+      formPreenchido = true;
+    }
+  }, signal);
+
+  repo.observarMovimentos(id, (movs: Movimentacao[]) => {
+    const ul = $('.historico', tela);
+    if (!ul) return;
+    ul.innerHTML = movs.length
+      ? movs
+          .map(
+            (m) => `
+          <li class="mov">
+            <span class="mov-qtd ${(m.quantidade ?? 0) < 0 ? 'negativo' : 'positivo'}">${(m.quantidade ?? 0) > 0 ? '+' : ''}${fmtQtd.format(m.quantidade ?? 0)}</span>
+            <span class="mov-info">${esc(data(m.criado_em))}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</span>
+            ${m.recebido_em ? '' : '<span class="mov-pendente" title="Ainda não enviado ao servidor">não enviado</span>'}
+          </li>`
+          )
+          .join('')
+      : `<li class="vazio">Nenhum movimento registrado.</li>`;
+  }, signal);
+
+  $<HTMLFormElement>('#form-mov', tela).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target as HTMLFormElement;
+    const tipo = ((e as SubmitEvent).submitter as HTMLButtonElement)?.value as 'entrada' | 'saida';
+    const qtd = numero((form.elements.namedItem('qtd') as HTMLInputElement).value);
+    if (!Number.isFinite(qtd) || qtd <= 0) return toast('Informe uma quantidade maior que zero', 'erro');
+    const obs = (form.elements.namedItem('obs') as HTMLInputElement).value.trim();
+    await repo.registrarMovimento(id, tipo, qtd, obs);
+    form.reset();
+    toast(tipo === 'entrada' ? 'Entrada registrada' : 'Saída registrada');
+  });
+
+  $<HTMLFormElement>('#form-edit', tela).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!produto) return;
+    const f = new FormData(e.target as HTMLFormElement);
+    const mudou = await repo.atualizarProduto(produto, {
+      nome: String(f.get('nome')).trim(),
+      sku: String(f.get('sku')).trim() || null,
+      unidade: String(f.get('unidade')).trim() || 'un'
+    });
+    toast(mudou ? 'Alterações salvas' : 'Nada para salvar');
+  });
+
+  $('#excluir', tela).addEventListener('click', async () => {
+    if (!confirm('Excluir este produto? O histórico de movimentos é mantido no servidor.')) return;
+    await repo.excluirProduto(id);
+    toast('Produto excluído');
+    location.replace('#/');
+  });
+};
+
+const telaConfig: Tela = (signal) => {
+  definirTopo('Configuração', true);
+  const tela = $('#tela');
+  tela.innerHTML = `
+    <form class="formulario" id="form-config">
+      <label>Endereço do servidor
+        <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
+      </label>
+      <label>Chave do app
+        <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
+      </label>
+      <button class="botao botao-primario" type="submit">Salvar e conectar</button>
+    </form>
+    <dl class="detalhes">
+      <dt>Conexão</dt><dd id="d-conexao"></dd>
+      <dt>Última sincronização</dt><dd id="d-sync"></dd>
+      <dt>Alterações aguardando envio</dt><dd id="d-pend"></dd>
+      <dt>Erro</dt><dd id="d-erro"></dd>
+      <dt>Identificador deste aparelho</dt><dd class="id">${esc(config.dispositivo)}</dd>
+    </dl>`;
+
+  const preencher = () => {
+    const s = ultimoStatus;
+    $('#d-conexao', tela).textContent = !config.completa ? 'Não configurado' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão com o servidor';
+    $('#d-sync', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
+    $('#d-pend', tela).textContent = String(qtdPendentes);
+    const erro = s?.dataFlowStatus.downloadError ?? s?.dataFlowStatus.uploadError;
+    $('#d-erro', tela).textContent = erro ? erro.message : 'Nenhum';
+  };
+  preencher();
+  document.addEventListener('status-atualizado', preencher, { signal });
+
+  $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    config.salvar(String(f.get('servidor')), String(f.get('appKey')));
+    await conectar();
+    atualizarStatus();
+    toast('Configuração salva. Conectando…');
+  });
+};
+
+// ── roteamento ─────────────────────────────────────────────────────────
+let abortAtual: AbortController | null = null;
+
+function rotear() {
+  abortAtual?.abort();
+  abortAtual = new AbortController();
+  const [, rota, param] = (location.hash.replace(/^#/, '') || '/').split('/');
+  window.scrollTo(0, 0);
+  if (rota === 'produto' && param) telaProduto(abortAtual.signal, param);
+  else if (rota === 'novo') telaNovo(abortAtual.signal);
+  else if (rota === 'config') telaConfig(abortAtual.signal);
+  else telaLista(abortAtual.signal);
+}
+
+export function iniciarUI() {
+  montarEstrutura();
+  db.registerListener({
+    statusChanged: (s) => {
+      ultimoStatus = s;
+      atualizarStatus();
+    }
+  });
+  aoRejeitar((r) =>
+    toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
+  );
+  setInterval(atualizarStatus, 3000);
+  window.addEventListener('hashchange', rotear);
+  if (!config.completa && !location.hash) location.hash = '#/config';
+  rotear();
+  atualizarStatus();
+}
+>>>>> FILE: app/tsconfig.json :: a1121a3c4cfd
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noUnusedLocals": true,
+    "isolatedModules": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src", "vite.config.ts", "capacitor.config.ts"]
+}
+>>>>> FILE: app/vite.config.ts :: 72ff813064a8
+import { defineConfig } from 'vite';
+
+// Configuração recomendada pelo PowerSync Web SDK (usado no navegador e como base no Capacitor)
+export default defineConfig({
+  optimizeDeps: {
+    exclude: ['@powersync/web']
+  },
+  worker: {
+    format: 'es'
+  },
+  build: {
+    target: 'es2022'
+  }
+});
+>>>>> FILE: db/init/01-schema.sql :: 82e184bff9cf
+-- Executado só na primeira vez que o volume do Postgres é criado.
+-- Para mudanças depois disso, rode migrações manualmente (ver README).
+
+-- Banco separado onde o PowerSync guarda o estado de sincronização
+CREATE DATABASE powersync_storage;
+
+-- ── Cadastro editável: mesclagem por campo no servidor ──────────────
+-- Toda tabela editável segue este padrão: id uuid, versao, atualizado_em, excluido_em.
+CREATE TABLE produtos (
+  id             uuid PRIMARY KEY,
+  nome           text NOT NULL,
+  sku            text,
+  unidade        text NOT NULL DEFAULT 'un',
+  versao         integer NOT NULL DEFAULT 1,       -- incrementada pelo servidor a cada alteração
+  criado_em      timestamptz NOT NULL DEFAULT now(),
+  atualizado_em  timestamptz NOT NULL DEFAULT now(),
+  excluido_em    timestamptz                       -- exclusão lógica
+);
+
+-- ── Movimentos: só inserção, nunca conflitam ────────────────────────
+-- quantidade é positiva na entrada e negativa na saída; o saldo é a soma.
+CREATE TABLE movimentacoes (
+  id              uuid PRIMARY KEY,
+  produto_id      uuid NOT NULL REFERENCES produtos(id),
+  tipo            text NOT NULL CHECK (tipo IN ('entrada', 'saida')),
+  quantidade      double precision NOT NULL,
+  observacao      text,
+  dispositivo_id  text,
+  criado_em       timestamptz NOT NULL DEFAULT now(),  -- quando aconteceu no aparelho
+  recebido_em     timestamptz NOT NULL DEFAULT now()   -- quando chegou ao servidor
+);
+CREATE INDEX movimentacoes_produto_idx ON movimentacoes (produto_id);
+
+-- ── Alterações que o servidor recusou (base para uma tela de revisão) ─
+CREATE TABLE sync_rejeicoes (
+  id              bigserial PRIMARY KEY,
+  tabela          text NOT NULL,
+  registro_id     text NOT NULL,
+  operacao        text NOT NULL,
+  dados           jsonb,
+  motivo          text NOT NULL,
+  dispositivo_id  text,
+  criado_em       timestamptz NOT NULL DEFAULT now()
+);
+
+-- O PowerSync lê as mudanças por esta publicação (o nome precisa ser "powersync")
+CREATE PUBLICATION powersync FOR ALL TABLES;
+>>>>> FILE: docker-compose.yml :: f3551557df7c
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  powersync:
+    image: journeyapps/powersync-service:latest
+    restart: unless-stopped
+    command: ["start", "-r", "unified"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      NODE_OPTIONS: --max-old-space-size=1000
+      PS_DATA_SOURCE_URI: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/app
+      PS_STORAGE_SOURCE_URI: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/powersync_storage
+      PS_JWT_SECRET: ${JWT_SECRET}
+    volumes:
+      - ./powersync:/config:ro
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/app
+      JWT_SECRET: ${JWT_SECRET}
+      APP_KEY: ${APP_KEY}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api, powersync]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+>>>>> FILE: powersync/service.yaml :: a955b47d7b1d
+# yaml-language-server: $schema=https://unpkg.com/@powersync/service-schema@latest/json-schema/powersync-config.json
+# Variáveis !env só funcionam com nomes começando por PS_ (definidas no docker-compose.yml).
+
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATA_SOURCE_URI
+      sslmode: disable # tráfego fica dentro da rede do Docker
+
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_SOURCE_URI
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: /config/sync-config.yaml
+
+# Os tokens são assinados pela API com o mesmo segredo (HS256).
+client_auth:
+  jwks:
+    keys:
+      - kty: oct
+        alg: HS256
+        kid: app-key-1
+        k: !env PS_JWT_SECRET
+  audience: ["powersync"]
+
+telemetry:
+  disable_telemetry_sharing: true
+>>>>> FILE: powersync/sync-config.yaml :: 84ed33046261
+# O que cada aparelho baixa. Depois de editar: docker compose restart powersync
+# Documentação: https://docs.powersync.com/sync/streams/overview
+config:
+  edition: 3
+
+streams:
+  estoque:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM produtos
+      - SELECT * FROM movimentacoes
