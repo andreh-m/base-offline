@@ -432,5 +432,102 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46284723797",
     "diff": "https://github.com/andreh-m/base-offline/compare/f675acb28c1c...e614fb36ba9b"
+  },
+  {
+    "build": 4,
+    "data_utc": "2026-11-29T17:24:27+00:00",
+    "commit": "efb466e20373a0771c4ae8d250afb730b86c4c35",
+    "commit_base": "e614fb36ba9b503f4364c58a51c1b1ecab632799",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 111,
+    "bundle_bytes": 3130120,
+    "bundle_sha256": "593f41e4fb9db56f647998f10c9fb916ea8565b5611c80a49c063037353df169",
+    "apk_bytes": 18052389,
+    "apk_sha256": "6afb0f61c06674bc78af6a6b8d4c0e8d7e9a895a06d25f21e0e60090375175f6",
+    "linhas_adicionadas": 412,
+    "linhas_removidas": 28,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/migracoes.js",
+        "linhas_adicionadas": 72,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 29,
+        "linhas_removidas": 19
+      },
+      {
+        "arquivo": "api/src/upload.js",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/src/db/connector.ts",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/db/database.ts",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/repo.ts",
+        "linhas_adicionadas": 44,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 184,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "db/init/01-schema.sql",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "efb466e20373a0771c4ae8d250afb730b86c4c35",
+        "autor": "andreh-m",
+        "data": "2026-11-29T14:22:23-03:00",
+        "mensagem": "Auditoria: trilha de alterações no banco, aba Auditoria e lixeira"
+      },
+      {
+        "commit": "7500b8f0699682a8c2d6a0a2232f1c33a7027f01",
+        "autor": "andreh-m",
+        "data": "2026-11-29T13:44:19-03:00",
+        "mensagem": "API: aceita excluido_por ao excluir movimento"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46289235805",
+    "diff": "https://github.com/andreh-m/base-offline/compare/e614fb36ba9b...efb466e20373"
   }
 ]
