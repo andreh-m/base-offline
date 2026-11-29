@@ -1257,5 +1257,56 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46303761588",
     "diff": "https://github.com/andreh-m/base-offline/compare/3ab26f462efc...71af4bf163c6"
+  },
+  {
+    "build": 17,
+    "data_utc": "2026-11-29T22:16:39+00:00",
+    "commit": "cde8239d364ea31bb4ee8a0d49ee5829e70e5ce6",
+    "commit_base": "71af4bf163c6407055f448f5188f648909e87dd6",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 15,
+    "bundle_bytes": 3137329,
+    "bundle_sha256": "a84e13446b2b15722264ab8a0513aa32db1cd4e80d46cdfcc659832146686574",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 202,
+    "linhas_removidas": 70,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 47,
+        "linhas_removidas": 18
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 145,
+        "linhas_removidas": 51
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "cde8239d364ea31bb4ee8a0d49ee5829e70e5ce6",
+        "autor": "andreh-m",
+        "data": "2026-11-29T19:16:08-03:00",
+        "mensagem": "Indicador único de conexão, cartão Conexão e histórico do ping"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46316843847",
+    "diff": "https://github.com/andreh-m/base-offline/compare/71af4bf163c6...cde8239d364e"
   }
 ]
