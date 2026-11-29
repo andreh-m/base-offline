@@ -99,7 +99,8 @@ jobs:
         run: |
           mkdir -p ../pages
           (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
-          echo '{"version":"${{ github.run_number }}","url":"https://andreh-m.github.io/base-offline/bundle-${{ github.run_number }}.zip"}' > ../pages/latest.json
+          SOMA=$(sha256sum ../pages/bundle-${{ github.run_number }}.zip | cut -d' ' -f1)
+          echo "{\"version\":\"${{ github.run_number }}\",\"url\":\"https://andreh-m.github.io/base-offline/bundle-${{ github.run_number }}.zip\",\"checksum\":\"$SOMA\"}" > ../pages/latest.json
 
       - name: Gerar registro de auditoria
         working-directory: ${{ github.workspace }}
