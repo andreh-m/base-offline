@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Ping do servidor a cada 1 s por padrão, ajustável por aparelho na aba Sincronização (1, 2, 5, 10 ou 30 s). Gráfico com as últimas 60 medições.
+
+## [10] — 29/11/2026
 - **Exige instalar o APK novo (a última vez pelo navegador).** Versões que exigem APK passam a ser baixadas pelo próprio app (servidor local primeiro, GitHub como plano B), com checksum conferido, e instaladas com **Instalar agora**; a tela inicial avisa quando o APK está pronto.
 - Pipeline: manifesto traz endereço, checksum e tamanho do APK.
 - Servidor: espelha também o APK da versão atual.

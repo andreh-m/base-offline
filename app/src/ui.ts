@@ -143,8 +143,12 @@ function estadoSync(): { estado: EstadoSync; texto: string } {
  * Ping do servidor: mede o tempo de resposta de /api/health a cada 5 s enquanto o app
  * estiver visível. Aparece no topo, no lugar do ícone de internet, e na aba Sincronização.
  */
-const INTERVALO_PING = 5000;
-const MAX_PING = 30;
+/** Opções do intervalo do ping, em segundos (ajustável por aparelho na aba Sincronização). */
+const OPCOES_PING_SEG = [1, 2, 5, 10, 30];
+const intervaloPing = () => config.intervaloPingSeg * 1000;
+/** Wi-Fi e internet são medidos com o balão aberto, no máximo a cada 5 s (a internet é o GitHub). */
+const INTERVALO_REDE = 5000;
+const MAX_PING = 60;
 /** medicoes: só os valores ok (média); serie: cada medição, null = sem resposta (gráfico). */
 const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[], serie: [] as (number | null)[] };
 let timerPing: ReturnType<typeof setTimeout> | undefined;
@@ -174,7 +178,7 @@ async function medirPing() {
     }
     pintarIndicadores();
   }
-  if (!document.hidden) timerPing = setTimeout(medirPing, INTERVALO_PING);
+  if (!document.hidden) timerPing = setTimeout(medirPing, intervaloPing());
 }
 
 /** Recomeça a medição do zero (servidor trocado, pausa, internet voltou). */
@@ -222,7 +226,7 @@ function graficoPing(serie: (number | null)[], mediaMs: number | null) {
     ${falhas}
     <text x="${L - m}" y="11" class="bs-escala">${Math.round(max)} ms</text>
   </svg>
-  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições (a cada ${INTERVALO_PING / 1000} s)</p>`;
+  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições (a cada ${config.intervaloPingSeg} s)</p>`;
 }
 
 const barras = (nivel: number, niveis: number) =>
@@ -584,6 +588,13 @@ const telaSync: Tela = (signal) => {
       <button class="botao botao-secundario" type="button" id="s-pausar"></button>
     </div>
 
+    <label class="opcao opcao-select">
+      <span>Medir o ping do servidor<small>O resultado aparece no sinal do topo e no gráfico do balão.</small></span>
+      <select id="s-intervalo-ping">
+        ${OPCOES_PING_SEG.map((s) => `<option value="${s}" ${s === config.intervaloPingSeg ? 'selected' : ''}>A cada ${s} s</option>`).join('')}
+      </select>
+    </label>
+
     <h2 class="secao">Servidor</h2>
     <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
     <form class="formulario" id="form-config">
@@ -617,6 +628,11 @@ const telaSync: Tela = (signal) => {
     $<HTMLButtonElement>('#s-testar', tela).disabled = !config.servidor;
   });
 
+  $<HTMLSelectElement>('#s-intervalo-ping', tela).addEventListener('change', (e) => {
+    config.intervaloPingSeg = Number((e.target as HTMLSelectElement).value);
+    reiniciarPing();
+    toast(`Ping a cada ${config.intervaloPingSeg} s`);
+  });
   $('#s-testar', tela).addEventListener('click', async () => {
     const r = await testarServidor();
     toast(r.ok ? `Servidor respondeu em ${r.ms} ms` : `Servidor não respondeu: ${r.erro}`, r.ok ? 'ok' : 'erro');
@@ -1089,7 +1105,7 @@ export function iniciarUI() {
     if (abrir) {
       pintarIndicadores();
       atualizarRede();
-      timerRede = setInterval(atualizarRede, INTERVALO_PING);
+      timerRede = setInterval(atualizarRede, INTERVALO_REDE);
     }
   };
   balao.addEventListener('click', async (e) => {

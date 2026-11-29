@@ -80,6 +80,14 @@ export const config = {
   set atualizarSoWifi(valor: boolean) {
     gravar('atualizarSoWifi', valor ? '1' : '0');
   },
+  /** De quantos em quantos segundos medir o ping do servidor (padrão 1). */
+  get intervaloPingSeg() {
+    const v = Number(ler('intervaloPingSeg'));
+    return Number.isFinite(v) && v >= 1 ? v : 1;
+  },
+  set intervaloPingSeg(valor: number) {
+    gravar('intervaloPingSeg', String(Math.max(1, Math.round(valor))));
+  },
   /** De quantos em quantos minutos verificar atualizações com o app aberto (0 = só ao abrir e ao voltar). */
   get intervaloAtualizacaoMin() {
     const v = Number(ler('intervaloAtualizacaoMin'));
