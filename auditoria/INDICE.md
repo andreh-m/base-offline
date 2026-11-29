@@ -1,0 +1,7 @@
+# Índice de auditoria
+
+Gerado automaticamente a cada build. Não edite à mão. Detalhes em [docs/auditoria.md](../docs/auditoria.md).
+
+| Build | Data (Brasília) | Entrega | Arquivos | Linhas | Pacote | APK | Duração |
+|---|---|---|---|---|---|---|---|
+| [13](build-13.md) | 28/11/2026 22:03 | Automática | 9 | +536 / −126 | 2.97 MB | 17.20 MB | 2 min 27 s |
