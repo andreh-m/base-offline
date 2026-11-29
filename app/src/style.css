@@ -276,3 +276,19 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .opcao-select { align-items: center; margin-top: .6rem; }
 .opcao-select span { flex: 1; }
 .opcao-select select { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; padding: .45rem .5rem; }
+
+/* Restaurar produto: escolha dos movimentos */
+.rs-resumo { margin: 1rem; }
+.rs-resumo h2 { margin: 0 0 .3rem; font-size: 1.15rem; }
+.rs-resumo p { margin: 0; color: var(--suave); font-size: .88rem; }
+.rs-saldo { font-size: 1.6rem; font-weight: 700; color: var(--tinta) !important; margin-top: .5rem !important; }
+.rs-acoes-lista { display: flex; gap: .5rem; margin: .5rem 1rem; }
+.rs-acoes-lista button { padding: .35rem .7rem; font-size: .82rem; }
+.rs-lista { list-style: none; margin: 0; padding: 0; }
+.rs-item { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 1rem; border-bottom: 1px solid var(--linha); background: var(--superficie); cursor: pointer; }
+.rs-item input { width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; accent-color: var(--primaria); flex: none; }
+.rs-item .lx-info b.negativo { color: var(--saida); }
+.rs-tag { display: inline-block; margin-left: .35rem; padding: 0 .4rem; border-radius: 999px; background: var(--fundo); color: var(--suave); font-size: .7rem; font-weight: 650; }
+.rs-rodape { display: flex; gap: .5rem; margin: 1rem; }
+.rs-rodape .botao { flex: 1; }
+a.lx-restaurar { text-decoration: none; }

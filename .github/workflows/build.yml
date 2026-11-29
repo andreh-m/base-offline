@@ -55,6 +55,8 @@ jobs:
           # não é reconhecido como novo e o app continua na última atualização baixada (ver docs/atualizacoes.md).
           sed -i -E "s/versionCode [0-9]+/versionCode $((1000 + ${{ github.run_number }}))/; s/versionName \"[^\"]*\"/versionName \"${{ github.run_number }}\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
+          # Ajustes nativos versionados (ex.: http liberado para o servidor local)
+          bash nativo/ajustar-android.sh
 
       - name: Compilar APK
         working-directory: app/android

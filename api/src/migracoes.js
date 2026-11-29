@@ -6,6 +6,8 @@ export const MIGRACOES = [
   // Exclusão lógica de movimentos (DT-08)
   `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_em timestamptz`,
   `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_por text`,
+  // Movimento excluído junto com o produto (sugerido ao restaurar o produto)
+  `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_com_produto boolean`,
 
   // ── Trilha de auditoria (DT-09) ───────────────────────────────────────
   // Gravada pelo próprio banco, por gatilhos: nada escapa, nem alteração feita direto no banco.

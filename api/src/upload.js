@@ -80,17 +80,19 @@ async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
   if (soExclusao && (op === 'DELETE' || op === 'PATCH')) {
     const campos = Object.keys(data ?? {});
     // excluido_por vem do aparelho só como informação; o servidor grava o aparelho do token
-    if (op === 'PATCH' && (!campos.includes('excluido_em') || campos.some((c) => c !== 'excluido_em' && c !== 'excluido_por'))) {
+    const aceitos = ['excluido_em', 'excluido_por', 'excluido_com_produto'];
+    if (op === 'PATCH' && (!campos.includes('excluido_em') || campos.some((c) => !aceitos.includes(c)))) {
       throw new Rejeicao(`Registros de ${table} não podem ser alterados; para corrigir, exclua ou registre um movimento contrário`);
     }
     // excluido_em nulo = restaurar (lixeira do app)
     const restaurar = op === 'PATCH' && data.excluido_em == null;
     const r = await cliente.query(
       restaurar
-        ? `UPDATE ${table} SET excluido_em = NULL, excluido_por = NULL WHERE id = $1`
-        : `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()), excluido_por = COALESCE(excluido_por, $2)
+        ? `UPDATE ${table} SET excluido_em = NULL, excluido_por = NULL, excluido_com_produto = NULL WHERE id = $1`
+        : `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()), excluido_por = COALESCE(excluido_por, $2),
+                  excluido_com_produto = CASE WHEN excluido_em IS NULL THEN $3 ELSE excluido_com_produto END
            WHERE id = $1`,
-      restaurar ? [id] : [id, dispositivo]
+      restaurar ? [id] : [id, dispositivo, Boolean(Number(data?.excluido_com_produto ?? 0))]
     );
     if (r.rowCount === 0) throw new Rejeicao('Registro não existe no servidor');
     return;

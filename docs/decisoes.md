@@ -55,6 +55,18 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** gatilhos no PostgreSQL gravam cada alteração de `produtos` e `movimentacoes` na tabela `auditoria`, com antes e depois e o aparelho (passado pela API em `app.dispositivo`). A trilha fica só no servidor e é consultada pela API; não é sincronizada para os aparelhos. A lixeira do app usa os dados locais e restaura limpando `excluido_em`.
 **Consequências:** nada escapa da trilha, nem alterações feitas direto no banco (que aparecem sem aparelho). A consulta da trilha exige conexão; a lixeira, não. A trilha só cobre o que aconteceu depois da implantação. Ela cresce sem limite; num uso real, definir retenção ou arquivamento.
 
+## DT-10 — http liberado na parte nativa do Android
+
+**Contexto:** o download das atualizações pelo servidor local falhava sempre. O plugin de atualização baixa pela parte nativa (OkHttp), e o Android bloqueia `http://` sem criptografia por padrão; a sincronização funcionava porque passa pela WebView. O servidor do notebook só tem `http`.
+**Decisão:** o pipeline aplica `android:usesCleartextTraffic="true"` no AndroidManifest (`app/nativo/ajustar-android.sh`); mudanças em `app/nativo/` marcam a versão como "exige APK". O espelho mantém `url` no GitHub (para APKs antigos) e o pacote local em `url_local`.
+**Consequências:** é preciso instalar o APK da v8 uma vez. O app aceita `http` para qualquer endereço; com servidor na nuvem, usar HTTPS e, no uso real, restringir com um network security config.
+
+## DT-11 — Excluir produto exclui os movimentos; restaurar com escolha
+
+**Contexto:** produtos excluídos deixavam movimentos ativos e invisíveis (e o saldo escondido). O responsável decidiu que excluir um produto deve excluir todos os movimentos dele e que, ao restaurar, quer escolher quais movimentos voltam, com os excluídos junto sugeridos por padrão.
+**Decisão:** excluir um produto marca, na mesma transação, os movimentos ativos dele como excluídos com `excluido_com_produto = true`. A tela de restaurar lista os movimentos excluídos do produto, com os excluídos junto já marcados e os excluídos antes desmarcados, e mostra o saldo resultante. Continua sendo exclusão lógica (DT-08); a trilha de auditoria registra cada movimento.
+**Consequências:** o histórico e o saldo voltam exatamente como estavam se a pessoa aceitar a sugestão. Um movimento registrado offline num produto que outro aparelho excluiu chega ativo num produto excluído; aparece na tela de restaurar como movimento ativo. Produtos excluídos antes desta mudança mantêm os movimentos ativos.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.

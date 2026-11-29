@@ -26,7 +26,8 @@ const movimentacoes = new Table(
     criado_em: column.text,
     recebido_em: column.text,
     excluido_em: column.text,
-    excluido_por: column.text
+    excluido_por: column.text,
+    excluido_com_produto: column.integer
   },
   { indexes: { produto: ['produto_id'] } }
 );

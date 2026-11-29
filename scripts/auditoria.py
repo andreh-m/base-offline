@@ -27,7 +27,7 @@ IGNORAR = [":(exclude)auditoria", ":(exclude)relatorio.md"]
 # Mudanças nestes caminhos exigem reinstalar o APK (código nativo/plugins/configuração)
 # Hash padrão do Git para uma árvore vazia: base de comparação da primeira versão
 ARVORE_VAZIA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-NATIVO = re.compile(r"^app/(package\.json|capacitor\.config\.ts|android/)")
+NATIVO = re.compile(r"^app/(package\.json|capacitor\.config\.ts|android/|nativo/)")
 
 
 def sh(*args: str) -> str:

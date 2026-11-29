@@ -29,7 +29,7 @@ Quando `exige_apk` é verdadeiro, o app não baixa o pacote: mostra o botão **B
 | Tipo de mudança | Entrega |
 |---|---|
 | Telas, textos, regras, consultas ao banco (`app/src/**`, `app/index.html`) | Automática |
-| Novos plugins, dependências nativas, permissões (`app/package.json`, `app/capacitor.config.ts`, `app/android/**`) | Novo APK |
+| Novos plugins, dependências nativas, permissões (`app/package.json`, `app/capacitor.config.ts`, `app/android/**`, ajustes em `app/nativo/**`) | Novo APK |
 
 O registro de auditoria de cada versão indica qual dos dois casos se aplica.
 
@@ -68,6 +68,8 @@ O servidor de sincronização (`api/src/atualizacoes.js`) funciona como espelho 
 Assim, basta o notebook do servidor ter internet de vez em quando. Estado do espelho: `http://SERVIDOR/api/atualizacoes/status`.
 
 Versões que exigem APK novo continuam apontando para a página da Release no GitHub.
+
+**Download pela rede local exige o APK a partir da v8.** O download do pacote é feito pela parte nativa do Android, que bloqueia `http://` sem criptografia a menos que o APK permita (`android:usesCleartextTraffic`, aplicado por `app/nativo/ajustar-android.sh`). Em APKs anteriores, o download local falha; por isso o manifesto do espelho mantém `url` apontando para o GitHub e põe o pacote local em `url_local`, que o app tenta primeiro e, se falhar, usa o GitHub.
 
 ## Limitações
 

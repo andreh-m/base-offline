@@ -438,10 +438,12 @@ const telaProduto: Tela = (signal, id) => {
 
   $('#excluir', tela).addEventListener('click', async () => {
     const saldo = produto?.saldo ?? 0;
-    const aviso = saldo ? `Este produto ainda tem saldo de ${fmtQtd.format(saldo)} ${produto?.unidade ?? ''}. ` : '';
-    if (!confirm(`${aviso}Excluir este produto? Os movimentos ficam guardados e ele pode ser restaurado pela Lixeira (aba Auditoria).`)) return;
+    const n = await repo.contarMovimentosAtivos(id);
+    const movs = n ? ` e ${n === 1 ? 'o movimento dele' : `os ${n} movimentos dele`}` : '';
+    const aviso = saldo ? ` O saldo atual é ${fmtQtd.format(saldo)} ${produto?.unidade ?? ''}.` : '';
+    if (!confirm(`Excluir este produto${movs}?${aviso} Dá para restaurar pela Lixeira (aba Auditoria), escolhendo quais movimentos voltam.`)) return;
     await repo.excluirProduto(id);
-    toast('Produto excluído');
+    toast(n ? `Produto e ${n} ${n === 1 ? 'movimento excluídos' : 'movimentos excluídos'}` : 'Produto excluído');
     location.replace('#/');
   });
 };
@@ -798,7 +800,7 @@ const telaLixeira: Tela = (signal) => {
           <li class="lx">
             <span class="lx-info"><b>${esc(p.nome)}</b>
               <small>Excluído em ${esc(data(p.excluido_em))} · ${p.movimentos} ${p.movimentos === 1 ? 'movimento' : 'movimentos'} · saldo ${esc(fmtQtd.format(p.saldo))} ${esc(p.unidade)}</small></span>
-            <button class="botao botao-secundario lx-restaurar" type="button" data-tipo="produto" data-id="${esc(p.id)}">${ICONE.restaurar}Restaurar</button>
+            <a class="botao botao-secundario lx-restaurar" href="#/restaurar/${esc(p.id)}">${ICONE.restaurar}Restaurar…</a>
           </li>`
           )
           .join('')
@@ -810,7 +812,9 @@ const telaLixeira: Tela = (signal) => {
           <li class="lx">
             <span class="lx-info"><b>${esc(qtdMov(m.quantidade, m.produto_unidade))}</b> · ${esc(m.produto_nome ?? 'Produto desconhecido')}${m.produto_excluido ? ' (produto excluído)' : ''}
               <small>Registrado em ${esc(data(m.criado_em))} por ${esc(config.nomeAparelho(m.dispositivo_id))} · excluído em ${esc(data(m.excluido_em))}${m.excluido_por ? ` por ${esc(config.nomeAparelho(m.excluido_por))}` : ''}</small></span>
-            <button class="botao botao-secundario lx-restaurar" type="button" data-tipo="movimento" data-id="${esc(m.id)}">${ICONE.restaurar}Restaurar</button>
+            ${m.produto_excluido
+              ? `<a class="botao botao-secundario lx-restaurar" href="#/restaurar/${esc(m.produto_id)}">${ICONE.restaurar}Pelo produto…</a>`
+              : `<button class="botao botao-secundario lx-restaurar" type="button" data-tipo="movimento" data-id="${esc(m.id)}">${ICONE.restaurar}Restaurar</button>`}
           </li>`
           )
           .join('')
@@ -827,6 +831,93 @@ const telaLixeira: Tela = (signal) => {
   });
 };
 
+/**
+ * Restaurar produto: lista os movimentos excluídos do produto para escolher quais voltam.
+ * Vêm marcados os que foram excluídos junto com o produto; os excluídos antes, desmarcados.
+ */
+const telaRestaurar: Tela = async (signal, id) => {
+  definirTopo('Restaurar produto', { voltar: true });
+  const tela = $('#tela');
+  tela.innerHTML = `<p class="nota">Carregando…</p>`;
+  const { produto, movimentos } = await repo.produtoParaRestaurar(id);
+  if (signal.aborted) return;
+  if (!produto) {
+    tela.innerHTML = `<p class="vazio">Produto não encontrado neste aparelho.</p>`;
+    return;
+  }
+  const un = produto.unidade ?? '';
+  const ativos = movimentos.filter((m) => !m.excluido_em);
+  const excluidos = movimentos.filter((m) => m.excluido_em);
+  const saldoAtivo = ativos.reduce((s, m) => s + (m.quantidade ?? 0), 0);
+  const juntos = excluidos.filter((m) => Number(m.excluido_com_produto) === 1).length;
+
+  tela.innerHTML = `
+    <section class="rs-resumo cartao">
+      <h2>${esc(produto.nome)}</h2>
+      <p>${produto.excluido_em ? `Excluído em ${esc(data(produto.excluido_em))}` : 'Este produto não está excluído'} · ${ativos.length} ${ativos.length === 1 ? 'movimento ativo' : 'movimentos ativos'}</p>
+      <p>Saldo após restaurar</p>
+      <p class="rs-saldo"><span id="rs-saldo"></span> ${esc(un)}</p>
+    </section>
+    <h3 class="secao">Movimentos excluídos: escolha quais restaurar</h3>
+    ${excluidos.length
+      ? `<p class="nota">${juntos ? `Marcamos os ${juntos === 1 ? '1 movimento excluído' : `${juntos} movimentos excluídos`} junto com o produto.` : 'Nenhum movimento foi excluído junto com o produto.'} Os excluídos antes vêm desmarcados.</p>
+         <div class="rs-acoes-lista">
+           <button class="botao botao-secundario" type="button" id="rs-todos">Marcar todos</button>
+           <button class="botao botao-secundario" type="button" id="rs-nenhum">Desmarcar todos</button>
+           <button class="botao botao-secundario" type="button" id="rs-sugeridos">Sugeridos</button>
+         </div>`
+      : ''}
+    <ul class="rs-lista">
+      ${excluidos.length
+        ? excluidos
+            .map((m) => {
+              const q = m.quantidade ?? 0;
+              const junto = Number(m.excluido_com_produto) === 1;
+              return `
+              <li><label class="rs-item">
+                <input type="checkbox" value="${esc(m.id)}" data-q="${q}" data-sugerido="${junto ? 1 : 0}" ${junto ? 'checked' : ''} />
+                <span class="lx-info"><b class="${q < 0 ? 'negativo' : ''}">${q > 0 ? '+' : ''}${esc(fmtQtd.format(q))} ${esc(un)}</b>${junto ? '<span class="rs-tag">excluído com o produto</span>' : ''}
+                  <small>Registrado em ${esc(data(m.criado_em))} por ${esc(config.nomeAparelho(m.dispositivo_id))}${m.observacao ? ` · ${esc(m.observacao)}` : ''}</small>
+                  <small>Excluído em ${esc(data(m.excluido_em))}${m.excluido_por ? ` por ${esc(config.nomeAparelho(m.excluido_por))}` : ''}</small></span>
+              </label></li>`;
+            })
+            .join('')
+        : `<li class="vazio">Nenhum movimento excluído deste produto.</li>`}
+    </ul>
+    <div class="rs-rodape">
+      <a class="botao botao-secundario" href="#/lixeira">Cancelar</a>
+      <button class="botao botao-primario" type="button" id="rs-confirmar"></button>
+    </div>`;
+
+  const caixas = () => [...tela.querySelectorAll<HTMLInputElement>('.rs-item input')];
+  const pintar = () => {
+    const marcadas = caixas().filter((c) => c.checked);
+    const saldo = saldoAtivo + marcadas.reduce((s, c) => s + Number(c.dataset.q), 0);
+    const el = $('#rs-saldo', tela);
+    el.textContent = fmtQtd.format(saldo);
+    el.classList.toggle('negativo', saldo < 0);
+    $('#rs-confirmar', tela).textContent = marcadas.length
+      ? `Restaurar produto e ${marcadas.length} ${marcadas.length === 1 ? 'movimento' : 'movimentos'}`
+      : 'Restaurar só o produto';
+  };
+  tela.addEventListener('change', pintar);
+  const marcar = (fn: (c: HTMLInputElement) => boolean) => {
+    caixas().forEach((c) => (c.checked = fn(c)));
+    pintar();
+  };
+  tela.querySelector('#rs-todos')?.addEventListener('click', () => marcar(() => true));
+  tela.querySelector('#rs-nenhum')?.addEventListener('click', () => marcar(() => false));
+  tela.querySelector('#rs-sugeridos')?.addEventListener('click', () => marcar((c) => c.dataset.sugerido === '1'));
+  $('#rs-confirmar', tela).addEventListener('click', async (e) => {
+    (e.target as HTMLButtonElement).disabled = true;
+    const ids = caixas().filter((c) => c.checked).map((c) => c.value);
+    await repo.restaurarProduto(id, ids);
+    toast(ids.length ? `Produto e ${ids.length} ${ids.length === 1 ? 'movimento restaurados' : 'movimentos restaurados'}` : 'Produto restaurado');
+    location.replace(`#/produto/${id}`);
+  });
+  pintar();
+};
+
 function rotear() {
   abortAtual?.abort();
   abortAtual = new AbortController();
@@ -838,6 +929,7 @@ function rotear() {
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
+  else if (rota === 'restaurar' && param) telaRestaurar(abortAtual.signal, param);
   else telaEstoque(abortAtual.signal);
 }
 

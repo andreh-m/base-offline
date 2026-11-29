@@ -80,7 +80,26 @@ export async function atualizarProduto(atual: Produto, novo: Partial<Pick<Produt
 
 /** Exclusão lógica: o registro some da lista, mas o histórico fica preservado. */
 export async function excluirProduto(id: string) {
-  await db.execute(`UPDATE produtos SET excluido_em = ? WHERE id = ?`, [new Date().toISOString(), id]);
+  // Exclui junto os movimentos ativos do produto, marcados para serem sugeridos ao restaurar.
+  // Tudo numa transação: o servidor recebe o lote junto e aplica de uma vez.
+  const agora = new Date().toISOString();
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE produtos SET excluido_em = ? WHERE id = ?`, [agora, id]);
+    await tx.execute(
+      `UPDATE movimentacoes SET excluido_em = ?, excluido_por = ?, excluido_com_produto = 1
+       WHERE produto_id = ? AND excluido_em IS NULL`,
+      [agora, config.dispositivo, id]
+    );
+  });
+}
+
+/** Quantos movimentos ativos o produto tem (para o aviso antes de excluir). */
+export async function contarMovimentosAtivos(id: string): Promise<number> {
+  const r = await db.getOptional<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM movimentacoes WHERE produto_id = ? AND excluido_em IS NULL`,
+    [id]
+  );
+  return r?.n ?? 0;
 }
 
 /** Movimento: o valor nunca muda. Para corrigir um erro, exclua o movimento ou registre um contrário. */
@@ -103,11 +122,35 @@ export async function excluirMovimento(id: string) {
 }
 
 /** Desfaz a exclusão lógica (lixeira). */
-export async function restaurarProduto(id: string) {
-  await db.execute(`UPDATE produtos SET excluido_em = NULL WHERE id = ?`, [id]);
+/** Restaura o produto e os movimentos escolhidos, numa transação. */
+export async function restaurarProduto(id: string, movimentos: string[] = []) {
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE produtos SET excluido_em = NULL WHERE id = ?`, [id]);
+    for (const m of movimentos) {
+      await tx.execute(
+        `UPDATE movimentacoes SET excluido_em = NULL, excluido_por = NULL, excluido_com_produto = NULL
+         WHERE id = ? AND produto_id = ?`,
+        [m, id]
+      );
+    }
+  });
 }
+
+/** Produto e todos os seus movimentos (ativos e excluídos), para a tela de restaurar. */
+export async function produtoParaRestaurar(id: string) {
+  const produto = await db.getOptional<Produto>(`SELECT * FROM produtos WHERE id = ?`, [id]);
+  const movimentos = await db.getAll<Movimentacao>(
+    `SELECT * FROM movimentacoes WHERE produto_id = ? ORDER BY criado_em DESC`,
+    [id]
+  );
+  return { produto, movimentos };
+}
+
 export async function restaurarMovimento(id: string) {
-  await db.execute(`UPDATE movimentacoes SET excluido_em = NULL, excluido_por = NULL WHERE id = ?`, [id]);
+  await db.execute(
+    `UPDATE movimentacoes SET excluido_em = NULL, excluido_por = NULL, excluido_com_produto = NULL WHERE id = ?`,
+    [id]
+  );
 }
 
 export type ProdutoExcluido = Produto & { saldo: number; movimentos: number };

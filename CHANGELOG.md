@@ -5,6 +5,13 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Excluir um produto exclui junto todos os movimentos dele.
+- Restaurar produto abre uma tela para escolher quais movimentos voltam; vêm marcados os excluídos junto com o produto, e o saldo resultante aparece antes de confirmar.
+- **Exige instalar o APK novo.** Libera `http` na parte nativa do Android, para o download de atualizações pelo servidor local funcionar (antes falhava sempre).
+- Atualização: o app baixa primeiro o pacote do servidor local (`url_local`) e, se falhar, o do GitHub.
+- Servidor: o manifesto do espelho mantém o download apontando para o GitHub, para que APKs antigos consigam se atualizar.
+
+## [7] — 29/11/2026
 - Intervalo de verificação de atualizações ajustável por aparelho (5, 15, 30, 60 min ou só ao abrir) na aba Atualizações.
 - Servidor: intervalo do espelho de atualizações configurável por `ATUALIZACOES_INTERVALO_MIN` no `.env` (padrão 10 min).
 

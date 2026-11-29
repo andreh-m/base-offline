@@ -82,6 +82,8 @@ Numa VPS, defina `SITE_ADDRESS` no `.env` com o domínio, aponte o DNS e libere 
 
 ## Problemas comuns
 
+- **Atualização não baixa pelo servidor local:** o APK precisa ser a v8 ou posterior (libera `http` na parte nativa). Em APKs antigos o app baixa pelo GitHub.
+
 - **Celular não conecta:** confira se está na mesma rede, se `http://IP/api/health` abre no navegador do celular e se o firewall do notebook permite redes privadas. A aba Sincronização tem o botão **Testar servidor**.
 - **PowerSync reinicia em loop:** `docker compose logs powersync`; geralmente erro no `sync-config.yaml` ou banco sem `wal_level=logical`.
 - **Mudanças em `db/init` sem efeito:** o script só roda num volume novo; `docker compose down -v` recria do zero e **apaga os dados**.

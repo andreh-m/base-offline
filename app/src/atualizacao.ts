@@ -41,6 +41,8 @@ export type FonteAtualizacao = 'local' | 'github';
 
 interface Manifesto extends InfoVersao {
   url: string;
+  /** Só no espelho do servidor local: o pacote servido pelo próprio servidor. */
+  url_local?: string;
   fonte?: FonteAtualizacao;
   checksum?: string;
   historico?: InfoVersao[];
@@ -197,7 +199,12 @@ async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs
   const res = await fetch(`${endereco}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`Servidor de atualizações respondeu ${res.status}`);
   const m = (await res.json()) as Manifesto;
-  return { ...m, url: new URL(m.url, endereco).href, fonte };
+  return {
+    ...m,
+    url: new URL(m.url, endereco).href,
+    url_local: m.url_local ? new URL(m.url_local, endereco).href : undefined,
+    fonte
+  };
 }
 
 /** Consulta o espelho local e o GitHub ao mesmo tempo e fica com a versão maior (no empate, o local). */
@@ -213,14 +220,17 @@ async function buscarManifesto(): Promise<Manifesto> {
       : Promise.reject(new Error('Sem servidor local'))
   ]);
   const doLocal = local.status === 'fulfilled' ? local.value : null;
+  // Do espelho, baixa primeiro o pacote local (rede local) e, se falhar, o endereço do GitHub
+  const peloLocal = (m: Manifesto): Manifesto[] =>
+    m.url_local && m.url_local !== m.url ? [{ ...m, url: m.url_local }, { ...m, fonte: 'github' }] : [m];
   if (github.status === 'fulfilled') {
     const m = github.value;
     const localIgual = doLocal && doLocal.version === m.version && doLocal.checksum === m.checksum;
-    fontesDownload = localIgual ? [doLocal, m] : [m];
+    fontesDownload = localIgual ? [...peloLocal(doLocal).slice(0, 1), m] : [m];
     return m;
   }
   if (doLocal) {
-    fontesDownload = [doLocal];
+    fontesDownload = peloLocal(doLocal);
     return doLocal;
   }
   throw github.reason;

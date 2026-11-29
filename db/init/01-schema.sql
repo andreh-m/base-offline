@@ -30,7 +30,8 @@ CREATE TABLE movimentacoes (
   criado_em       timestamptz NOT NULL DEFAULT now(),  -- quando aconteceu no aparelho
   recebido_em     timestamptz NOT NULL DEFAULT now(),  -- quando chegou ao servidor
   excluido_em     timestamptz,                         -- exclusão lógica (sai do saldo)
-  excluido_por    text                                 -- aparelho que excluiu
+  excluido_por    text,                                -- aparelho que excluiu
+  excluido_com_produto boolean                         -- excluído junto com o produto
 );
 CREATE INDEX movimentacoes_produto_idx ON movimentacoes (produto_id);
 

@@ -5,8 +5,10 @@
  * (latest.json + bundle-N.zip), confere o SHA-256 e guarda no volume. Os aparelhos da
  * rede local passam a baixar a atualização deste servidor, sem precisar de internet.
  *
- * O manifesto servido é o mesmo do GitHub (mesma versão, checksum e notas); só o campo
- * `url` vira relativo ("bundle-N.zip"), e o app o resolve a partir do endereço do servidor.
+ * O manifesto servido é o mesmo do GitHub (mesma versão, checksum e notas). O campo `url`
+ * continua apontando para o GitHub, para que apps antigos (até a v7), que só tentam `url`,
+ * consigam baixar; o pacote local vai em `url_local` ("bundle-N.zip"), que o app resolve a
+ * partir do endereço do servidor e tenta primeiro.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -43,7 +45,7 @@ export async function espelhar() {
     const arquivo = `bundle-${remoto.version}.zip`;
     if (atual?.version === String(remoto.version) && atual?.checksum === remoto.checksum) {
       // Mesma versão: só atualiza notas e histórico, se mudaram
-      await gravarManifesto({ ...remoto, url: arquivo });
+      await gravarManifesto({ ...remoto, url: new URL(remoto.url, ORIGEM).href, url_local: arquivo });
       ultimoErro = null;
       return;
     }
@@ -57,7 +59,7 @@ export async function espelhar() {
     await mkdir(PASTA, { recursive: true });
     await writeFile(join(PASTA, `${arquivo}.tmp`), dados);
     await rename(join(PASTA, `${arquivo}.tmp`), join(PASTA, arquivo));
-    await gravarManifesto({ ...remoto, url: arquivo });
+    await gravarManifesto({ ...remoto, url: new URL(remoto.url, ORIGEM).href, url_local: arquivo });
 
     // Mantém só o pacote da versão atual
     for (const nome of await readdir(PASTA)) {

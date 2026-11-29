@@ -52,7 +52,9 @@ Quando o endereço de um servidor é informado na tela **Sincronização**, o ap
 | Aparelhos editam o mesmo campo | Prevalece a alteração que chegar por último ao servidor |
 | Movimentos registrados offline em vários aparelhos | Todos são aceitos; o saldo é a soma |
 | Movimento excluído em um aparelho | Sai do saldo em todos; excluir de novo não muda nada |
-| Produto ou movimento restaurado pela Lixeira | Volta em todos os aparelhos |
+| Produto excluído | Os movimentos ativos dele são excluídos junto (marcados com `excluido_com_produto`), na mesma transação |
+| Produto restaurado pela Lixeira | Volta com os movimentos escolhidos na tela de restaurar (por padrão, os excluídos junto com ele) |
+| Movimento restaurado pela Lixeira | Volta em todos os aparelhos; se o produto estiver excluído, restaura-se pelo produto |
 | Reenvio da mesma alteração | Ignorado (operação idempotente) |
 | Alteração inválida | Recusada, registrada em `sync_rejeicoes` e revertida no aparelho |
 
