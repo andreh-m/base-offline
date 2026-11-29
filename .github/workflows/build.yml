@@ -140,4 +140,24 @@ jobs:
         with:
           path: pages
 
-      - uses: actions/deploy-pages@v4
+      # O GitHub às vezes ainda não enxerga o pacote recém-enviado ("No artifacts named
+      # github-pages"); isso falhou nas versões 2 e 4. Tenta de novo após uma pausa.
+      - id: publicar_pages
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Aguardar antes de tentar publicar de novo
+        if: steps.publicar_pages.outcome == 'failure'
+        run: sleep 45
+
+      - id: publicar_pages_2
+        if: steps.publicar_pages.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Aguardar antes da última tentativa
+        if: steps.publicar_pages.outcome == 'failure' && steps.publicar_pages_2.outcome == 'failure'
+        run: sleep 90
+
+      - if: steps.publicar_pages.outcome == 'failure' && steps.publicar_pages_2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
