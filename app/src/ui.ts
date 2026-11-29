@@ -68,6 +68,7 @@ const ICONE = {
   estoque: svg('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>'),
   atualizacoes: svg('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
   voltar: svg('<path d="M15 5l-7 7 7 7"/>'),
+  avancar: svg('<path d="M9 5l7 7-7 7"/>'),
   mais: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
   busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   auditoria: svg('<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 11h6"/><path d="M9 15h4"/>'),
@@ -78,19 +79,22 @@ const ICONE = {
   lixeira: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')
 };
 
-/** Barras de sinal (0 a 4 acesas) para o ping do servidor. */
-const iconeSinal = (acesas: number) =>
-  svg(
-    [
-      ['M4 20v-3', 1],
-      ['M9 20v-7', 2],
-      ['M14 20v-11', 3],
-      ['M19 20V5', 4]
-    ]
-      .map(([d, n]) => `<path d="${d}"${Number(n) > acesas ? ' opacity=".25"' : ''}/>`)
-      .join('')
-  );
-const barrasPing = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
+/**
+ * Ícone único de conexão: as setas de sincronização formam um anel e as barras de sinal ficam
+ * dentro dele. As setas giram ao sincronizar; as barras acendem conforme o ping (0 a 3).
+ */
+const iconeConexao = (barrasAcesas: number) =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g class="setas">
+      <path d="M3.5 11a8.5 8.5 0 0 1 14.6-5.1L20 8"/><path d="M20 3.5V8h-4.5"/>
+      <path d="M20.5 13a8.5 8.5 0 0 1-14.6 5.1L4 16"/><path d="M4 20.5V16h4.5"/>
+    </g>
+    <g class="barras">
+      ${[['M9 15.5v-1.5', 1], ['M12 15.5v-4', 2], ['M15 15.5v-6.5', 3]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".28"' : ''}/>`).join('')}
+    </g>
+  </svg>`;
+const barrasConexao = (ms: number) => (ms < 150 ? 3 : ms < 500 ? 2 : 1);
+
 
 // ── estrutura: topo, conteúdo e abas ───────────────────────────────────
 function montarEstrutura() {
@@ -99,7 +103,7 @@ function montarEstrutura() {
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
       <button class="botao-tema" type="button"></button>
-      <a class="ind ind-sync ind-conexao" href="#/sync">${ICONE.sync}<span class="mini-sinal" aria-hidden="true"></span><span class="selo" hidden></span></a>
+      <a class="ind ind-sync ind-conexao" href="#/sync"><span class="icone-conexao"></span><span class="selo" hidden></span></a>
       <a class="versao-app" href="#/atualizacoes" title="Versão do app: ver atualizações">${esc(ROTULO_VERSAO)}</a>
     </header>
     <main id="tela"></main>
@@ -369,9 +373,13 @@ function pintarIndicadores() {
   // Topo: um indicador só. O ícone de sincronização mostra o estado da sincronização e as
   // barras no canto mostram o sinal do servidor (ping); tocar leva à aba Sincronização.
   const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
-  const mini = $('.ind-conexao .mini-sinal');
-  mini.innerHTML = !conexao.online ? ICONE.semRede : comPing ? iconeSinal(ping.falhou ? 0 : barrasPing(ping.ms!)) : '';
-  mini.dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
+  const barras = !conexao.online || ping.falhou ? 0 : comPing ? barrasConexao(ping.ms!) : 3;
+  const icone = $('.ind-conexao .icone-conexao');
+  if (icone.dataset.barras !== String(barras)) {
+    icone.innerHTML = iconeConexao(barras);
+    icone.dataset.barras = String(barras);
+  }
+  $('.ind-conexao').dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
   const painel = document.querySelector<HTMLElement>('#painel-conexao');
   if (painel) painel.innerHTML = conteudoBalao();
 
@@ -477,7 +485,11 @@ const telaEstoque: Tela = (signal) => {
         (p) => `
         <li><a class="linha" href="#/produto/${esc(p.id)}">
           <span class="linha-nome">${esc(p.nome)}${p.sku ? `<small>${esc(p.sku)}</small>` : ''}</span>
-          <span class="saldo ${p.saldo < 0 ? 'negativo' : ''}">${fmtQtd.format(p.saldo)}<small>${esc(p.unidade)}</small></span>
+          <span class="saldo-coluna">
+            <span class="saldo ${p.saldo < 0 ? 'negativo' : ''}">${fmtQtd.format(p.saldo)}<small>${esc(p.unidade)}</small></span>
+            ${p.saldo < 0 ? '<span class="etiqueta etiqueta-saida">negativo</span>' : p.saldo === 0 ? '<span class="etiqueta">sem estoque</span>' : ''}
+          </span>
+          <span class="chevron" aria-hidden="true">${ICONE.avancar}</span>
         </a></li>`
       )
       .join('');
@@ -556,6 +568,7 @@ const telaProduto: Tela = (signal, id) => {
     }
     produto = p;
     $('.produto-nome', tela).textContent = p.nome ?? '';
+    $('.titulo').textContent = p.nome || 'Produto';
     $('.saldo-valor', tela).textContent = fmtQtd.format(p.saldo);
     $('.saldo-valor', tela).classList.toggle('negativo', p.saldo < 0);
     $('.saldo-unidade', tela).textContent = p.unidade ?? '';

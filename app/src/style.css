@@ -336,14 +336,7 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 .tabela-dados th { position: sticky; top: 0; background: var(--fundo); color: var(--suave); font-weight: 650; }
 .tabela-dados td i { color: var(--suave); }
 
-/* Indicador único no topo: sincronização + sinal do servidor no canto */
 .ind-conexao { width: 2.75rem; height: 2.75rem; }
-.mini-sinal { position: absolute; right: .1rem; bottom: .15rem; display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 4px; background: var(--superficie); color: var(--suave); }
-.mini-sinal:empty { display: none; }
-.mini-sinal svg { width: 13px; height: 13px; stroke-width: 2.6; animation: none !important; }
-.mini-sinal[data-nivel='bom'] { color: var(--entrada); }
-.mini-sinal[data-nivel='lento'] { color: var(--aviso); }
-.mini-sinal[data-nivel='ruim'] { color: var(--saida); }
 
 /* Cartões da aba Sincronização */
 .painel-conexao { font-size: .9rem; }
@@ -375,3 +368,21 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Ícone único de conexão: setas pela sincronização, barras pelo ping */
+.icone-conexao { display: grid; place-items: center; }
+.icone-conexao svg { width: 26px; height: 26px; overflow: visible; }
+.ind-conexao[data-estado='ativo'] svg { animation: none; }
+.ind-conexao[data-estado='ativo'] .setas { animation: girar 1.2s linear infinite; transform-box: view-box; transform-origin: 12px 12px; }
+.ind-conexao .barras { color: var(--suave); }
+.ind-conexao[data-nivel='bom'] .barras { color: var(--entrada); }
+.ind-conexao[data-nivel='lento'] .barras { color: var(--aviso); }
+.ind-conexao[data-nivel='ruim'] .barras { color: var(--saida); }
+
+/* Lista: saldo com rótulo em texto e seta indicando que a linha abre o produto */
+.saldo-coluna { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+.etiqueta { padding: .05rem .45rem; border-radius: 999px; background: var(--fundo); color: var(--suave); font-size: .7rem; font-weight: 650; white-space: nowrap; }
+.etiqueta-saida { color: var(--saida); }
+.chevron { display: grid; place-items: center; margin-left: .25rem; color: var(--suave); opacity: .6; }
+.chevron svg { width: 18px; height: 18px; }
+.linha-nome { flex: 1; }

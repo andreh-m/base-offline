@@ -5,6 +5,11 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Ícone único de conexão no topo: as setas de sincronização formam um anel com as barras de sinal dentro (setas pela sincronização, barras pelo ping).
+- Lista de estoque: rótulo em texto para saldo negativo ou sem estoque e seta indicando que a linha abre o produto.
+- Tela do produto mostra o nome do produto no título.
+
+## [17] — 29/11/2026
 - Topo: um único indicador de conexão (sincronização + sinal do servidor); tocar abre a aba Sincronização. O balão do sinal saiu.
 - Aba Sincronização: cartão Conexão (servidor, ping ao vivo com gráfico, Wi-Fi e internet) e Histórico do ping guardado no aparelho por 24 h (1 h / 24 h, média, pior, % sem resposta).
 - Polimento: alvos de toque maiores, retorno visual ao tocar, ícone de estado corrigido e respeito a "reduzir movimento".
