@@ -37,7 +37,7 @@ O registro de auditoria de cada versão indica qual dos dois casos se aplica.
 
 Todo commit na branch `main` que altere `app/**` ou o workflow dispara o pipeline `.github/workflows/build.yml`:
 
-1. Compila a camada web e o APK, e assina o APK.
+1. Compila a camada web. O APK só é compilado (e assinado) quando há mudança nativa desde a última release (`app/package.json`, `app/capacitor.config.ts`, `app/nativo/` ou o próprio pipeline); senão, reaproveita o APK da release anterior, que recebe as telas novas pela atualização automática. As dependências do Gradle ficam em cache entre execuções.
 2. Gera o pacote de atualização e o registro de auditoria.
 3. Publica uma Release `vN` com o APK e o relatório da versão.
 4. Versiona a auditoria em `auditoria/`.

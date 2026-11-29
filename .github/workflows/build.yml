@@ -35,10 +35,42 @@ jobs:
         with:
           node-version: 22
 
+      # Compilar o APK leva ~2 min. Só compila quando há mudança nativa (ou no pipeline) desde
+      # a última release; senão reaproveita o APK dela, que recebe as telas novas pela
+      # atualização automática. Se não der para baixar o APK anterior, compila.
+      - name: Decidir se compila o APK
+        id: apk
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ANTERIOR=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          NATIVO="app/package.json app/capacitor.config.ts app/nativo .github/workflows/build.yml"
+          if [ -n "$ANTERIOR" ] && git diff --quiet "$ANTERIOR" HEAD -- $NATIVO              && gh release download "$ANTERIOR" -p estoque.apk -O app/estoque.apk; then
+            echo "Sem mudança nativa desde $ANTERIOR: APK reaproveitado"
+            echo "compilar=false" >> "$GITHUB_OUTPUT"
+            echo "APK_REAPROVEITADO=$ANTERIOR" >> "$GITHUB_ENV"
+          else
+            echo "Mudança nativa desde ${ANTERIOR:-o início} (ou APK anterior indisponível): compila"
+            rm -f app/estoque.apk
+            echo "compilar=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-java@v4
+        if: steps.apk.outputs.compilar == 'true'
         with:
           distribution: temurin
           java-version: 21
+
+      # Dependências do Gradle guardadas entre execuções (compilação bem mais rápida)
+      - uses: actions/cache@v4
+        if: steps.apk.outputs.compilar == 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/package.json') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Build web
         env:
@@ -48,6 +80,7 @@ jobs:
           npm run build
 
       - name: Projeto Android
+        if: steps.apk.outputs.compilar == 'true'
         run: |
           [ -d android ] || npx cap add android
           npx cap sync android
@@ -59,12 +92,14 @@ jobs:
           bash nativo/ajustar-android.sh
 
       - name: Compilar APK
+        if: steps.apk.outputs.compilar == 'true'
         working-directory: app/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --build-cache
 
       - name: Assinar APK
+        if: steps.apk.outputs.compilar == 'true'
         working-directory: ${{ github.workspace }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

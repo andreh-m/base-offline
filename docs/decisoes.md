@@ -79,6 +79,12 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** plugin nativo próprio (`app/nativo/android/InstaladorApkPlugin.java`) que baixa o APK (servidor local primeiro, GitHub como plano B), confere o SHA-256 publicado no manifesto e abre a instalação do Android pelo FileProvider do Capacitor, com a permissão `REQUEST_INSTALL_PACKAGES`. O servidor espelha também o APK.
 **Consequências:** o Android sempre exige que a pessoa confirme a instalação e, na primeira vez, permita que o app instale apps. O próprio recurso exige instalar o APK da v10 manualmente uma última vez.
 
+## DT-14 — APK compilado só quando há mudança nativa
+
+**Contexto:** cada publicação levava cerca de 2 min 40 s, dos quais ~1 min 50 s compilando o APK, mesmo quando só mudavam telas e regras.
+**Decisão:** o pipeline compara a última release com o commit atual nos caminhos nativos (`app/package.json`, `app/capacitor.config.ts`, `app/nativo/`, `.github/workflows/build.yml`). Sem mudança, baixa o APK da release anterior e o anexa à nova; com mudança (ou se o download falhar), compila, com cache do Gradle.
+**Consequências:** publicações só de telas e regras ficam em torno de 1 minuto. A release dessas versões traz o APK anterior (o relatório avisa); quem o instala do zero recebe a versão nova pela atualização automática ao abrir.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.

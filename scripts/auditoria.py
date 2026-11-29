@@ -173,7 +173,7 @@ def main() -> None:
 ## Integridade dos artefatos (SHA-256)
 
 - Pacote de atualização `bundle-{n}.zip`: `{registro['bundle_sha256'] or '—'}`
-- APK `estoque.apk`: `{registro['apk_sha256'] or '—'}`
+- APK `estoque.apk`: `{registro['apk_sha256'] or '—'}`{f" (reaproveitado da {os.environ['APK_REAPROVEITADO']}: sem mudança nativa, recebe esta versão pela atualização automática)" if os.environ.get('APK_REAPROVEITADO') else ''}
 
 ## Links
 
