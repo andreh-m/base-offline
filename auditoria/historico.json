@@ -1083,5 +1083,41 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46299670343",
     "diff": "https://github.com/andreh-m/base-offline/compare/f2c6532ecb0a...a0fbf0221cb7"
+  },
+  {
+    "build": 13,
+    "data_utc": "2026-11-29T19:24:55+00:00",
+    "commit": "231994a15236964ef0eea74a24a9dca247037b89",
+    "commit_base": "a0fbf0221cb7f4b4c7820dcf0ad9c35742b85215",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 157,
+    "bundle_bytes": 3135194,
+    "bundle_sha256": "e2d5552ad563211a0c2cef68a15a4c6697078d41d9d094ad3fe216bcd9706cea",
+    "apk_bytes": 18056485,
+    "apk_sha256": "89a570f4b9fc7663c5a4653cc62474ae4a023701ea2eddeeccaaa02f1e101e45",
+    "linhas_adicionadas": 6,
+    "linhas_removidas": 4,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 4
+      }
+    ],
+    "commits": [
+      {
+        "commit": "231994a15236964ef0eea74a24a9dca247037b89",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:22:04-03:00",
+        "mensagem": "Balão do sinal acompanha o tema"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46300502376",
+    "diff": "https://github.com/andreh-m/base-offline/compare/a0fbf0221cb7...231994a15236"
   }
 ]
