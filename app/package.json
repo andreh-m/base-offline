@@ -13,6 +13,7 @@
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
+    "@capgo/capacitor-updater": "^8.54.2",
     "@powersync/capacitor": "^0.10.1",
     "@powersync/common": "^2.5.0",
     "@powersync/web": "^2.7.0"
