@@ -254,5 +254,23 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46214303160",
     "diff": "https://github.com/andreh-m/base-offline/compare/cdd5b14c3345...0cf914251083"
+  },
+  {
+    "build": 21,
+    "data_utc": "2026-11-29T02:14:37+00:00",
+    "commit": "1a6176f214b0211dd3afb4ca66589da08a392125",
+    "commit_base": "0cf914251083faa401a753483a7cf17bef754cb1",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 150,
+    "bundle_bytes": 3119134,
+    "bundle_sha256": "ecf9c06ae4d916a3ff9b53f79f0c256f92deea0d09293be03180c97b2a168670",
+    "apk_bytes": 18039945,
+    "apk_sha256": "9a552bab9c1018037a8e1421b711d1908f8ec5977b614707c7d3b31e08f11f89",
+    "linhas_adicionadas": 0,
+    "linhas_removidas": 0,
+    "arquivos": [],
+    "commits": [],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46214664276",
+    "diff": "https://github.com/andreh-m/base-offline/compare/0cf914251083...1a6176f214b0"
   }
 ]
