@@ -599,14 +599,15 @@ const telaAtualizacoes: Tela = (signal) => {
     $<HTMLButtonElement>('#a-baixar', tela).hidden = a.status !== 'disponivel';
     $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
     $<HTMLAnchorElement>('#a-apk', tela).hidden = a.status !== 'exige_apk';
-    const origem = a.fonte === 'local' ? ' · pelo servidor local' : a.fonte === 'github' ? ' · pela internet (GitHub)' : '';
+    const origem =
+      a.fonte === 'github' ? ' · pela internet (GitHub)' : a.fonte === 'local' ? ' · sem internet, pelo servidor local' : '';
     $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}${origem}` : '';
 
     $('#a-aplicadas', tela).innerHTML = a.aplicadas.length
       ? a.aplicadas
           .map(
             (r) => `<li><p><b>v${esc(r.de)} → v${esc(r.para)}</b><span>${esc(data(r.aplicadaEm))}</span></p>
-              <small>${tamanho(r.tamanho)} · download em ${duracao(r.duracaoDownloadMs)}${r.duracaoAplicacaoMs != null ? ` · aplicação em ${duracao(r.duracaoAplicacaoMs)}` : ''}</small></li>`
+              <small>${tamanho(r.tamanho)} · download em ${duracao(r.duracaoDownloadMs)}${r.baixadaDe === 'local' ? ' pelo servidor local' : r.baixadaDe === 'github' ? ' pela internet' : ''}${r.duracaoAplicacaoMs != null ? ` · aplicação em ${duracao(r.duracaoAplicacaoMs)}` : ''}</small></li>`
           )
           .join('')
       : `<li class="vazio">Nenhuma atualização aplicada ainda neste aparelho.</li>`;

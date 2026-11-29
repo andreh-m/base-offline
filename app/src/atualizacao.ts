@@ -13,10 +13,10 @@ import { config } from './config';
  * ou na próxima abertura. Cada atualização aplicada fica registrada neste aparelho com tamanho
  * e tempo gasto.
  *
- * Fontes: o GitHub Pages e o espelho do servidor de sincronização (/api/atualizacoes), quando
- * houver um servidor configurado. As duas são consultadas juntas e vale a versão maior; no empate,
- * o servidor local, para baixar pela rede local. Assim os aparelhos se atualizam sem internet,
- * desde que o servidor já tenha espelhado a versão (ver api/src/atualizacoes.js).
+ * Qual é a versão mais nova: com internet, decide sempre o GitHub Pages (fonte oficial).
+ * Sem internet, vale a versão mais nova do espelho do servidor local (/api/atualizacoes).
+ * O download sai do servidor local quando ele tem a mesma versão e checksum (rede local,
+ * sem gastar internet); se falhar, tenta pelo GitHub, e vice-versa (ver api/src/atualizacoes.js).
  */
 const MANIFESTO = 'https://andreh-m.github.io/base-offline/latest.json';
 export const PAGINA_APK = 'https://github.com/andreh-m/base-offline/releases/latest';
@@ -54,6 +54,8 @@ export interface RegistroAtualizacao {
   duracaoDownloadMs: number;
   aplicadaEm: string | null;
   duracaoAplicacaoMs: number | null;
+  /** De onde o pacote foi baixado (registros antigos não têm). */
+  baixadaDe?: FonteAtualizacao | null;
 }
 
 export type StatusAtualizacao =
@@ -77,8 +79,10 @@ export interface EstadoAtualizacao {
   ultimaVerificacao: string | null;
   erro: string | null;
   aplicadas: RegistroAtualizacao[];
-  /** De onde veio a última verificação: servidor local ou GitHub. */
+  /** Quem definiu a versão mais nova na última verificação: GitHub (online) ou servidor local (offline). */
   fonte: FonteAtualizacao | null;
+  /** De onde saiu o último download. */
+  fonteDownload: FonteAtualizacao | null;
 }
 
 function lerJson<T>(chave: string, padrao: T): T {
@@ -111,11 +115,14 @@ export const estado: EstadoAtualizacao = {
   ultimaVerificacao: salvo.ultimaVerificacao ?? null,
   erro: null,
   aplicadas: lerJson<RegistroAtualizacao[]>(CHAVE_APLICADAS, []),
-  fonte: salvo.fonte ?? null
+  fonte: salvo.fonte ?? null,
+  fonteDownload: salvo.fonteDownload ?? null
 };
 
 let idPronta: string | null = null;
 let manifestoAtual: Manifesto | null = null;
+/** Fontes de download da versão escolhida, em ordem de preferência (local primeiro). */
+let fontesDownload: Manifesto[] = [];
 const ouvintes = new Set<() => void>();
 
 export function aoMudarAtualizacao(fn: () => void) {
@@ -129,7 +136,8 @@ function atualizar(mudancas: Partial<EstadoAtualizacao>) {
     disponivel: estado.disponivel,
     historico: estado.historico,
     ultimaVerificacao: estado.ultimaVerificacao,
-    fonte: estado.fonte
+    fonte: estado.fonte,
+    fonteDownload: estado.fonteDownload
   });
   ouvintes.forEach((fn) => fn());
 }
@@ -192,13 +200,29 @@ async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs
 }
 
 /** Consulta o espelho local e o GitHub ao mesmo tempo e fica com a versão maior (no empate, o local). */
+/**
+ * Com internet, o GitHub define a versão; sem internet, o espelho local.
+ * Prepara também de onde baixar: o servidor local primeiro, se tiver a mesma versão e checksum.
+ */
 async function buscarManifesto(): Promise<Manifesto> {
-  const fontes = [lerManifesto(MANIFESTO, 'github', 15000)];
-  if (config.servidor) fontes.unshift(lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000));
-  const resultados = await Promise.allSettled(fontes);
-  const ok = resultados.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-  if (!ok.length) throw (resultados.at(-1) as PromiseRejectedResult).reason;
-  return ok.reduce((melhor, m) => (maior(m.version, melhor.version) ? m : melhor));
+  const [github, local] = await Promise.allSettled([
+    lerManifesto(MANIFESTO, 'github', 15000),
+    config.servidor
+      ? lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000)
+      : Promise.reject(new Error('Sem servidor local'))
+  ]);
+  const doLocal = local.status === 'fulfilled' ? local.value : null;
+  if (github.status === 'fulfilled') {
+    const m = github.value;
+    const localIgual = doLocal && doLocal.version === m.version && doLocal.checksum === m.checksum;
+    fontesDownload = localIgual ? [doLocal, m] : [m];
+    return m;
+  }
+  if (doLocal) {
+    fontesDownload = [doLocal];
+    return doLocal;
+  }
+  throw github.reason;
 }
 
 async function baixar() {
@@ -207,8 +231,24 @@ async function baixar() {
   if (!m.checksum) throw new Error('Manifesto de atualização sem checksum');
   const inicio = Date.now();
   atualizar({ status: 'baixando', progresso: 0, inicioDownload: inicio });
-  // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade)
-  const bundle = await CapacitorUpdater.download({ url: m.url, version: String(m.version), checksum: m.checksum });
+  // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade).
+  // Plano B: se a fonte escolhida falhar (ex.: servidor local reiniciando), tenta a outra fonte
+  // com a mesma versão e o mesmo checksum.
+  let bundle: Awaited<ReturnType<typeof CapacitorUpdater.download>> | null = null;
+  let baixadaDe: FonteAtualizacao | null = null;
+  let erro: unknown = null;
+  for (const fonte of fontesDownload.length ? fontesDownload : [m]) {
+    try {
+      atualizar({ fonteDownload: fonte.fonte ?? null, progresso: 0 });
+      bundle = await CapacitorUpdater.download({ url: fonte.url, version: String(m.version), checksum: m.checksum });
+      baixadaDe = fonte.fonte ?? null;
+      break;
+    } catch (err) {
+      console.warn(`[atualização] download pela fonte ${fonte.fonte} falhou`, err);
+      erro = err;
+    }
+  }
+  if (!bundle) throw erro;
   await CapacitorUpdater.next({ id: bundle.id }); // aplica sozinha ao sair e voltar para o app
   idPronta = bundle.id;
   gravarJson(CHAVE_PENDENTE, {
@@ -218,7 +258,8 @@ async function baixar() {
     baixadaEm: new Date().toISOString(),
     duracaoDownloadMs: Date.now() - inicio,
     aplicadaEm: null,
-    duracaoAplicacaoMs: null
+    duracaoAplicacaoMs: null,
+    baixadaDe
   } satisfies RegistroAtualizacao);
   atualizar({ status: 'pronta', progresso: null, inicioDownload: null });
 }
