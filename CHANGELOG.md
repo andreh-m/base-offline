@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Balão do sinal acompanha o tema: claro no tema claro, escuro no escuro.
+
+## [12] — 29/11/2026
 - Alternador de tema no topo: automático (segue o aparelho), claro ou escuro, guardado por aparelho.
 - Balão do sinal sempre com fundo escuro.
 

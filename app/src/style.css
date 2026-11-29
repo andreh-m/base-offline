@@ -81,11 +81,10 @@ svg { flex: none; }
 /* Sinal do servidor (ping) no lugar do ícone de internet; tocar mostra o balão */
 button.ind { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .balao-sinal {
-  /* Sempre escuro, em qualquer tema; cores do gráfico na versão clara para o fundo escuro */
-  --entrada: #5cc48a; --saida: #f0786c; --aviso: #e2a54a;
+  /* Acompanha o tema: claro no tema claro, escuro no escuro */
   position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; width: min(18rem, calc(100vw - 1.5rem));
-  padding: .55rem .75rem; border-radius: 10px; background: #0f1a1f; color: #e4ecef; border: 1px solid #2a3b43;
-  font-size: .82rem; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .35);
+  padding: .55rem .75rem; border-radius: 10px; background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha);
+  font-size: .82rem; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .18);
 }
 .balao-sinal[hidden] { display: none; }
 /* Versão do app sempre visível no topo */
