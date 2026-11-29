@@ -20,9 +20,9 @@ A versão em uso aparece no topo de todas as telas, por exemplo "v3". A aba Atua
 
 ### Manifesto (`latest.json`)
 
-Gerado pelo pipeline a partir do registro de auditoria. Campos: `version`, `data`, `tamanho` (bytes), `checksum` (SHA-256), `url`, `exige_apk`, `notas` (mensagens dos commits da versão) e `historico` (10 versões mais recentes, com os mesmos campos).
+Gerado pelo pipeline a partir do registro de auditoria. Campos: `version`, `data`, `tamanho` (bytes), `checksum` (SHA-256), `url`, `exige_apk`, `apk_url`, `apk_sha256`, `apk_tamanho`, `notas` (mensagens dos commits da versão) e `historico` (10 versões mais recentes, com os mesmos campos).
 
-Quando `exige_apk` é verdadeiro, o app não baixa o pacote: mostra o botão **Baixar APK**, que leva à página da Release, porque a versão depende de partes nativas que só chegam pelo APK.
+Quando `exige_apk` é verdadeiro, a versão depende de partes nativas que só chegam pelo APK. A partir do APK da v10, o próprio app baixa o APK (servidor local primeiro, GitHub como plano B, com a mesma regra do Wi-Fi), confere o SHA-256 (`apk_sha256` no manifesto) e mostra **Instalar agora**, que abre a instalação do Android; a pessoa só confirma. Na primeira vez, o Android pede para permitir que o app instale apps. Em APKs anteriores, o app mostra **Baixar APK no navegador**, que leva à página da Release.
 
 ## O que chega sozinho e o que exige novo APK
 
@@ -67,7 +67,7 @@ O servidor de sincronização (`api/src/atualizacoes.js`) funciona como espelho 
 
 Assim, basta o notebook do servidor ter internet de vez em quando. Estado do espelho: `http://SERVIDOR/api/atualizacoes/status`.
 
-Versões que exigem APK novo continuam apontando para a página da Release no GitHub.
+O servidor também espelha o APK da versão atual (`apk_local`), para os aparelhos instalarem versões que exigem APK sem internet.
 
 **Download pela rede local exige o APK a partir da v8.** O download do pacote é feito pela parte nativa do Android, que bloqueia `http://` sem criptografia a menos que o APK permita (`android:usesCleartextTraffic`, aplicado por `app/nativo/ajustar-android.sh`). Em APKs anteriores, o download local falha; por isso o manifesto do espelho mantém `url` apontando para o GitHub e põe o pacote local em `url_local`, que o app tenta primeiro e, se falhar, usa o GitHub.
 

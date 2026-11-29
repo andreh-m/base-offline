@@ -5,6 +5,11 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- **Exige instalar o APK novo (a última vez pelo navegador).** Versões que exigem APK passam a ser baixadas pelo próprio app (servidor local primeiro, GitHub como plano B), com checksum conferido, e instaladas com **Instalar agora**; a tela inicial avisa quando o APK está pronto.
+- Pipeline: manifesto traz endereço, checksum e tamanho do APK.
+- Servidor: espelha também o APK da versão atual.
+
+## [9] — 29/11/2026
 - **Exige instalar o APK novo.** Balão do sinal mostra o nome do Wi-Fi, o sinal (barras e dBm), a velocidade e a frequência (plugin nativo; o nome precisa da permissão de localização).
 - Balão do sinal: servidor, gráfico do ping com média (últimas 30 medições) e qualidade da internet (latência até a internet e estimativa do Android). Fica aberto até tocar fora.
 - Botão para limpar o histórico de atualizações do aparelho.

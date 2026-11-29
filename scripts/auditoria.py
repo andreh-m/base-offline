@@ -198,6 +198,10 @@ def main() -> None:
             **info(registro),
             "url": f"{os.environ.get('URL_PACOTES', 'https://andreh-m.github.io/base-offline')}/{bundle.name}",
             "checksum": registro["bundle_sha256"],
+            # APK da versão, para o app baixar e instalar sozinho quando a versão exige APK novo
+            "apk_url": f"https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'andreh-m/base-offline')}/releases/download/v{registro['build']}/estoque.apk",
+            "apk_sha256": registro["apk_sha256"],
+            "apk_tamanho": registro["apk_bytes"],
             "historico": [info(r) for r in reversed(historico[-10:])],
         }
         (bundle.parent / "latest.json").write_text(json.dumps(manifesto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -11,7 +11,7 @@
  * partir do endereço do servidor e tenta primeiro.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const ORIGEM = process.env.ATUALIZACOES_ORIGEM || 'https://andreh-m.github.io/base-offline/latest.json';
@@ -20,6 +20,7 @@ const PASTA = process.env.ATUALIZACOES_PASTA || '/data/atualizacoes';
 const INTERVALO_MIN = Math.max(1, Number(process.env.ATUALIZACOES_INTERVALO_MIN) || 10);
 const INTERVALO_MS = INTERVALO_MIN * 60 * 1000;
 const ARQUIVO_BUNDLE = /^bundle-\d+\.zip$/;
+const ARQUIVO_APK = /^estoque-\d+\.apk$/;
 
 let ultimaTentativa = null;
 let ultimoErro = null;
@@ -32,7 +33,22 @@ async function manifestoLocal() {
   }
 }
 
-/** Baixa a versão publicada se ela ainda não estiver no espelho. */
+/** Baixa um arquivo e confere o SHA-256; grava no espelho só se bater. */
+async function baixarConferido(url, sha256, nome, timeoutMs) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`Download de ${nome} respondeu ${res.status}`);
+  const dados = Buffer.from(await res.arrayBuffer());
+  const sha = createHash('sha256').update(dados).digest('hex');
+  if (sha !== sha256) throw new Error(`${nome} baixado com checksum diferente do manifesto; descartado`);
+  await mkdir(PASTA, { recursive: true });
+  await writeFile(join(PASTA, `${nome}.tmp`), dados);
+  await rename(join(PASTA, `${nome}.tmp`), join(PASTA, nome));
+  return dados.length;
+}
+
+const existe = (nome) => stat(join(PASTA, nome)).then(() => true, () => false);
+
+/** Baixa a versão publicada (pacote e, se houver, APK) se ainda não estiver no espelho. */
 export async function espelhar() {
   ultimaTentativa = new Date().toISOString();
   try {
@@ -43,30 +59,37 @@ export async function espelhar() {
 
     const atual = await manifestoLocal();
     const arquivo = `bundle-${remoto.version}.zip`;
-    if (atual?.version === String(remoto.version) && atual?.checksum === remoto.checksum) {
-      // Mesma versão: só atualiza notas e histórico, se mudaram
-      await gravarManifesto({ ...remoto, url: new URL(remoto.url, ORIGEM).href, url_local: arquivo });
-      ultimoErro = null;
-      return;
+    const urlPacote = new URL(remoto.url, ORIGEM).href;
+    if (!(atual?.checksum === remoto.checksum && (await existe(arquivo)))) {
+      const bytes = await baixarConferido(urlPacote, remoto.checksum, arquivo, 5 * 60 * 1000);
+      console.log(`[atualizações] v${remoto.version} espelhada (${bytes} bytes)`);
     }
 
-    const pacote = await fetch(new URL(remoto.url, ORIGEM), { signal: AbortSignal.timeout(5 * 60 * 1000) });
-    if (!pacote.ok) throw new Error(`Download do pacote respondeu ${pacote.status}`);
-    const dados = Buffer.from(await pacote.arrayBuffer());
-    const sha = createHash('sha256').update(dados).digest('hex');
-    if (sha !== remoto.checksum) throw new Error('Pacote baixado com checksum diferente do manifesto; descartado');
+    // APK da versão (para o app instalar sozinho quando a versão exige APK novo).
+    // Falha aqui não impede o pacote: o app baixa o APK pelo GitHub.
+    let apkLocal;
+    if (remoto.apk_url && remoto.apk_sha256) {
+      const nomeApk = `estoque-${remoto.version}.apk`;
+      try {
+        if (!(atual?.apk_sha256 === remoto.apk_sha256 && (await existe(nomeApk)))) {
+          const bytes = await baixarConferido(remoto.apk_url, remoto.apk_sha256, nomeApk, 10 * 60 * 1000);
+          console.log(`[atualizações] APK v${remoto.version} espelhado (${bytes} bytes)`);
+        }
+        apkLocal = nomeApk;
+      } catch (err) {
+        console.warn(`[atualizações] APK não espelhado: ${err?.message ?? err}`);
+      }
+    }
 
-    await mkdir(PASTA, { recursive: true });
-    await writeFile(join(PASTA, `${arquivo}.tmp`), dados);
-    await rename(join(PASTA, `${arquivo}.tmp`), join(PASTA, arquivo));
-    await gravarManifesto({ ...remoto, url: new URL(remoto.url, ORIGEM).href, url_local: arquivo });
+    await gravarManifesto({ ...remoto, url: urlPacote, url_local: arquivo, ...(apkLocal && { apk_local: apkLocal }) });
 
-    // Mantém só o pacote da versão atual
+    // Mantém só os arquivos da versão atual
     for (const nome of await readdir(PASTA)) {
-      if (ARQUIVO_BUNDLE.test(nome) && nome !== arquivo) await rm(join(PASTA, nome), { force: true });
+      if ((ARQUIVO_BUNDLE.test(nome) && nome !== arquivo) || (ARQUIVO_APK.test(nome) && nome !== apkLocal)) {
+        await rm(join(PASTA, nome), { force: true });
+      }
     }
     ultimoErro = null;
-    console.log(`[atualizações] v${remoto.version} espelhada (${dados.length} bytes)`);
   } catch (err) {
     ultimoErro = err?.message ?? String(err);
     // Sem internet é esperado: os aparelhos seguem usando a última versão espelhada
@@ -92,11 +115,12 @@ export function rotasAtualizacoes(app) {
 
   app.get('/api/atualizacoes/status', async (_req, res) => {
     const m = await manifestoLocal();
-    res.json({ origem: ORIGEM, versao: m?.version ?? null, intervaloMin: INTERVALO_MIN, ultimaTentativa, ultimoErro });
+    res.json({ origem: ORIGEM, versao: m?.version ?? null, apk: m?.apk_local ?? null, intervaloMin: INTERVALO_MIN, ultimaTentativa, ultimoErro });
   });
 
   app.get('/api/atualizacoes/:arquivo', (req, res) => {
-    if (!ARQUIVO_BUNDLE.test(req.params.arquivo)) return res.status(404).json({ erro: 'Arquivo não encontrado' });
+    if (!ARQUIVO_BUNDLE.test(req.params.arquivo) && !ARQUIVO_APK.test(req.params.arquivo)) return res.status(404).json({ erro: 'Arquivo não encontrado' });
+    if (ARQUIVO_APK.test(req.params.arquivo)) res.type('application/vnd.android.package-archive');
     res.sendFile(req.params.arquivo, { root: PASTA }, (err) => {
       if (err && !res.headersSent) res.status(404).json({ erro: 'Arquivo não encontrado' });
     });

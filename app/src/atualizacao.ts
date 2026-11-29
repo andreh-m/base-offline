@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { conexao, aoMudarConexao } from './conexao';
 import { config } from './config';
@@ -35,6 +35,7 @@ export interface InfoVersao {
   tamanho?: number;
   notas?: string[];
   exige_apk?: boolean;
+  apk_tamanho?: number;
 }
 
 export type FonteAtualizacao = 'local' | 'github';
@@ -43,6 +44,11 @@ interface Manifesto extends InfoVersao {
   url: string;
   /** Só no espelho do servidor local: o pacote servido pelo próprio servidor. */
   url_local?: string;
+  /** APK da versão (GitHub Releases) e checksum, gerados pelo pipeline. */
+  apk_url?: string;
+  apk_sha256?: string;
+  /** Só no espelho do servidor local: o APK servido pelo próprio servidor. */
+  apk_local?: string;
   fonte?: FonteAtualizacao;
   checksum?: string;
   historico?: InfoVersao[];
@@ -68,6 +74,8 @@ export type StatusAtualizacao =
   | 'baixando'
   | 'pronta' // baixada e conferida, aguardando aplicação
   | 'exige_apk' // a versão nova muda partes nativas: só instalando o APK
+  | 'baixando_apk' // baixando o APK pelo próprio app
+  | 'apk_pronto' // APK baixado e conferido: falta a pessoa confirmar a instalação
   | 'atualizado'
   | 'offline'
   | 'erro';
@@ -126,6 +134,8 @@ let idPronta: string | null = null;
 let manifestoAtual: Manifesto | null = null;
 /** Fontes de download da versão escolhida, em ordem de preferência (local primeiro). */
 let fontesDownload: Manifesto[] = [];
+/** Último manifesto lido do servidor local (para baixar o APK pela rede local). */
+let manifestoDoServidor: Manifesto | null = null;
 const ouvintes = new Set<() => void>();
 
 export function aoMudarAtualizacao(fn: () => void) {
@@ -180,7 +190,16 @@ export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}):
       };
 
       if (!maior(m.version, VERSAO)) return atualizar({ status: 'atualizado', ...comum });
-      if (m.exige_apk) return atualizar({ status: 'exige_apk', ...comum });
+      if (m.exige_apk) {
+        // Versão que exige APK: com o instalador (APK da v10 em diante), o app baixa o APK
+        // sozinho (mesma regra do Wi-Fi) e só falta a pessoa confirmar a instalação.
+        if (!instaladorDisponivel()) return atualizar({ status: 'exige_apk', ...comum });
+        const { baixado } = await InstaladorApk.baixado({ versao: String(m.version) }).catch(() => ({ baixado: false }));
+        if (baixado) return atualizar({ status: 'apk_pronto', ...comum });
+        atualizar({ status: 'exige_apk', ...comum });
+        if (opcoes.forcarDownload || podeBaixarAgora()) await baixarApk();
+        return;
+      }
       if (idPronta && pendente?.version === String(m.version)) return atualizar({ status: 'pronta', ...comum });
 
       atualizar({ status: 'disponivel', ...comum });
@@ -203,6 +222,7 @@ async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs
     ...m,
     url: new URL(m.url, endereco).href,
     url_local: m.url_local ? new URL(m.url_local, endereco).href : undefined,
+    apk_local: m.apk_local ? new URL(m.apk_local, endereco).href : undefined,
     fonte
   };
 }
@@ -220,6 +240,7 @@ async function buscarManifesto(): Promise<Manifesto> {
       : Promise.reject(new Error('Sem servidor local'))
   ]);
   const doLocal = local.status === 'fulfilled' ? local.value : null;
+  manifestoDoServidor = doLocal;
   // Do espelho, baixa primeiro o pacote local (rede local) e, se falhar, o endereço do GitHub
   const peloLocal = (m: Manifesto): Manifesto[] =>
     m.url_local && m.url_local !== m.url ? [{ ...m, url: m.url_local }, { ...m, fonte: 'github' }] : [m];
@@ -273,6 +294,58 @@ async function baixar() {
     baixadaDe
   } satisfies RegistroAtualizacao);
   atualizar({ status: 'pronta', progresso: null, inicioDownload: null });
+}
+
+// ── APK de versões que exigem instalação ─────────────────────────────────
+interface InstaladorApkPlugin {
+  baixar(opcoes: { urls: string[]; sha256?: string; versao: string }): Promise<{ origem: string; bytes: number }>;
+  baixado(opcoes: { versao: string }): Promise<{ baixado: boolean }>;
+  instalar(opcoes: { versao: string }): Promise<{ status: 'instalador' | 'permissao' }>;
+  addListener(evento: 'progresso', fn: (e: { percent: number }) => void): Promise<{ remove: () => void }>;
+}
+const InstaladorApk = registerPlugin<InstaladorApkPlugin>('InstaladorApk');
+
+/** O APK instalado tem o instalador próprio (plugin nativo, a partir do APK da v10)? */
+export const instaladorDisponivel = () => nativo && Capacitor.isPluginAvailable('InstaladorApk');
+
+/** Baixa o APK da versão nova: servidor local primeiro, GitHub como plano B, conferindo o SHA-256. */
+async function baixarApk() {
+  const m = manifestoAtual;
+  if (!m) return;
+  const versao = String(m.version);
+  const local = manifestoDoServidor && String(manifestoDoServidor.version) === versao ? manifestoDoServidor.apk_local : undefined;
+  const github = m.apk_url ?? `https://github.com/andreh-m/base-offline/releases/download/v${versao}/estoque.apk`;
+  const urls = [local, github].filter((u): u is string => Boolean(u));
+  atualizar({ status: 'baixando_apk', progresso: 0, inicioDownload: Date.now(), fonteDownload: local ? 'local' : 'github' });
+  try {
+    const r = await InstaladorApk.baixar({ urls, sha256: m.apk_sha256, versao });
+    atualizar({
+      status: 'apk_pronto',
+      progresso: null,
+      inicioDownload: null,
+      fonteDownload: r.origem === 'cache' ? estado.fonteDownload : local && r.origem === local ? 'local' : 'github'
+    });
+  } catch (err) {
+    atualizar({ status: 'erro', progresso: null, inicioDownload: null, erro: String((err as Error)?.message ?? err) });
+  }
+}
+
+/** Baixa agora o APK da versão disponível, mesmo em dados móveis. */
+export function baixarApkAgora() {
+  if (estado.status === 'baixando_apk') return Promise.resolve();
+  if (manifestoAtual?.exige_apk) return baixarApk();
+  return verificarAtualizacao({ forcarDownload: true });
+}
+
+/**
+ * Abre a instalação do APK baixado. Na primeira vez, o Android pede para permitir que o app
+ * instale apps: devolve 'permissao' e a pessoa toca em Instalar de novo depois de permitir.
+ */
+export async function instalarApk(): Promise<'instalador' | 'permissao' | null> {
+  const versao = estado.disponivel?.version;
+  if (!versao || !instaladorDisponivel()) return null;
+  const r = await InstaladorApk.instalar({ versao: String(versao) });
+  return r.status;
 }
 
 /** Baixa agora a versão disponível, mesmo em dados móveis. */
@@ -329,6 +402,11 @@ export async function iniciarAtualizacoes() {
   CapacitorUpdater.addListener('download', (e) => {
     if (estado.status === 'baixando') atualizar({ progresso: e.percent });
   });
+  if (instaladorDisponivel()) {
+    InstaladorApk.addListener('progresso', (e) => {
+      if (estado.status === 'baixando_apk') atualizar({ progresso: e.percent });
+    });
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') verificarAtualizacao();
   });

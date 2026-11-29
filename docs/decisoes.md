@@ -73,6 +73,12 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** serviço `adminer` no `docker-compose.yml`, preso a `127.0.0.1` (só no notebook) e protegido pela senha do Postgres; as edições diretas são capturadas pela trilha de auditoria. Para o Wi-Fi, um plugin nativo próprio (`app/nativo/android/WifiInfoPlugin.java`), copiado e registrado pelo pipeline, com as permissões de Wi-Fi e localização (o Android só revela o nome da rede com localização).
 **Consequências:** edições pelo Adminer não passam pelas regras da API. O plugin exige APK novo (v9) e a permissão de localização, pedida só quando a pessoa toca no botão do balão.
 
+## DT-13 — Download e instalação do APK pelo próprio app
+
+**Contexto:** versões que exigem APK novo mandavam a pessoa para o navegador, e o download não era automático.
+**Decisão:** plugin nativo próprio (`app/nativo/android/InstaladorApkPlugin.java`) que baixa o APK (servidor local primeiro, GitHub como plano B), confere o SHA-256 publicado no manifesto e abre a instalação do Android pelo FileProvider do Capacitor, com a permissão `REQUEST_INSTALL_PACKAGES`. O servidor espelha também o APK.
+**Consequências:** o Android sempre exige que a pessoa confirme a instalação e, na primeira vez, permita que o app instale apps. O próprio recurso exige instalar o APK da v10 manualmente uma última vez.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.

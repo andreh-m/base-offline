@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WifiInfoPlugin.class);
+        registerPlugin(InstaladorApkPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

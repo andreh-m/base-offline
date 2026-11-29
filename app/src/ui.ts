@@ -11,6 +11,9 @@ import {
   baixarAgora,
   aplicarAgora,
   reagendarVerificacao,
+  instaladorDisponivel,
+  baixarApkAgora,
+  instalarApk,
   limparHistoricoAplicadas,
   OPCOES_INTERVALO_MIN,
   type InfoVersao
@@ -302,7 +305,7 @@ function pintarIndicadores() {
   selo.hidden = !qtdPendentes;
   selo.textContent = qtdPendentes > 99 ? '99+' : String(qtdPendentes);
 
-  $<HTMLElement>('.ponto-aviso').hidden = !['disponivel', 'pronta', 'exige_apk'].includes(atualizacao.status);
+  $<HTMLElement>('.ponto-aviso').hidden = !['disponivel', 'pronta', 'exige_apk', 'apk_pronto'].includes(atualizacao.status);
   document.dispatchEvent(new CustomEvent('indicadores'));
 }
 
@@ -313,6 +316,18 @@ async function atualizarPendentes() {
     /* banco ainda iniciando */
   }
   pintarIndicadores();
+}
+
+/** Abre a instalação do APK; na primeira vez, explica a permissão que o Android pede. */
+async function instalarComAviso() {
+  try {
+    const r = await instalarApk();
+    if (r === 'permissao') {
+      toast('Permita que o Estoque instale apps e depois toque em Instalar agora de novo');
+    }
+  } catch (err) {
+    toast(`Não foi possível abrir a instalação: ${(err as Error)?.message ?? err}`, 'erro');
+  }
 }
 
 // ── telas ──────────────────────────────────────────────────────────────
@@ -345,8 +360,12 @@ const telaEstoque: Tela = (signal) => {
   const aviso = $('.aviso-atualizacao', tela);
   enquantoAberta(signal, aoMudarAtualizacao, () => {
     const pronta = atualizacao.status === 'pronta';
-    aviso.hidden = !pronta;
-    if (pronta) {
+    const apk = atualizacao.status === 'apk_pronto';
+    aviso.hidden = !pronta && !apk;
+    if (apk) {
+      aviso.innerHTML = `<span>Nova versão <b>v${esc(atualizacao.disponivel?.version)}</b> baixada. Falta instalar o APK.</span><button class="botao botao-primario" type="button">Instalar agora</button>`;
+      $('button', aviso).addEventListener('click', instalarComAviso);
+    } else if (pronta) {
       aviso.innerHTML = `<span>Nova versão <b>v${esc(atualizacao.disponivel?.version)}</b> pronta para uso.</span><button class="botao botao-primario" type="button">Atualizar agora</button>`;
       $('button', aviso).addEventListener('click', aplicarAgora);
     }
@@ -627,7 +646,9 @@ const TEXTO_STATUS: Record<string, string> = {
   disponivel: 'Versão nova disponível',
   baixando: 'Baixando…',
   pronta: 'Baixada e conferida, pronta para uso',
-  exige_apk: 'Esta versão precisa ser instalada pelo APK',
+  exige_apk: 'Esta versão precisa de APK novo',
+  baixando_apk: 'Baixando o APK…',
+  apk_pronto: 'APK baixado e conferido: toque em Instalar agora',
   atualizado: 'Você está na versão mais recente',
   offline: 'Sem internet; verifica de novo quando a conexão voltar',
   erro: 'Falha na verificação'
@@ -650,7 +671,9 @@ const telaAtualizacoes: Tela = (signal) => {
         <button class="botao botao-secundario" type="button" id="a-verificar">Verificar agora</button>
         <button class="botao botao-primario" type="button" id="a-baixar" hidden>Baixar agora</button>
         <button class="botao botao-primario" type="button" id="a-aplicar" hidden>Atualizar agora</button>
-        <a class="botao botao-primario" id="a-apk" href="${PAGINA_APK}" target="_blank" rel="noopener" hidden>Baixar APK</a>
+        <button class="botao botao-primario" type="button" id="a-baixar-apk" hidden>Baixar APK</button>
+        <button class="botao botao-primario" type="button" id="a-instalar-apk" hidden>Instalar agora</button>
+        <a class="botao botao-primario" id="a-apk" href="${PAGINA_APK}" target="_blank" rel="noopener" hidden>Baixar APK no navegador</a>
       </div>
       <p class="nota" id="a-ultima"></p>
     </section>
@@ -683,27 +706,31 @@ const telaAtualizacoes: Tela = (signal) => {
     const nova = d && Number(d.version) > Number(VERSAO) ? d : null;
     $('#a-status', tela).textContent = TEXTO_STATUS[a.status] + (a.status === 'erro' && a.erro ? `: ${a.erro}` : '');
     $('#a-novidade', tela).innerHTML = nova
-      ? `<div class="novidade"><p><b>v${esc(nova.version)}</b> · ${tamanho(nova.tamanho)} para baixar${nova.data ? ` · publicada em ${esc(data(nova.data))}` : ''}</p>${notas(nova)}</div>`
+      ? `<div class="novidade"><p><b>v${esc(nova.version)}</b> · ${tamanho(nova.exige_apk && nova.apk_tamanho ? nova.apk_tamanho : nova.tamanho)} para baixar${nova.exige_apk ? ' (APK)' : ''}${nova.data ? ` · publicada em ${esc(data(nova.data))}` : ''}</p>${notas(nova)}</div>`
       : '';
 
     const prog = $('#a-progresso', tela);
-    prog.hidden = a.status !== 'baixando';
-    if (a.status === 'baixando') {
+    const baixando = a.status === 'baixando' || a.status === 'baixando_apk';
+    prog.hidden = !baixando;
+    if (baixando) {
       const pct = a.progresso ?? 0;
       const barra = $('.barra', prog);
       barra.setAttribute('aria-valuenow', String(pct));
       $<HTMLElement>('.barra span', prog).style.width = `${pct}%`;
-      const total = nova?.tamanho;
+      const total = a.status === 'baixando_apk' ? nova?.apk_tamanho : nova?.tamanho;
       $('#a-bytes', tela).textContent = total ? `${tamanho((total * pct) / 100)} de ${tamanho(total)} (${pct}%)` : `${pct}%`;
       const decorrido = a.inicioDownload ? Date.now() - a.inicioDownload : 0;
       const restante = pct > 3 ? (decorrido * (100 - pct)) / pct : null;
       $('#a-tempo', tela).textContent = `${duracao(decorrido)} decorridos${restante != null ? ` · faltam ~${duracao(restante)}` : ''}`;
     }
 
-    $<HTMLButtonElement>('#a-verificar', tela).disabled = ['verificando', 'baixando', 'indisponivel'].includes(a.status);
+    $<HTMLButtonElement>('#a-verificar', tela).disabled = ['verificando', 'baixando', 'baixando_apk', 'indisponivel'].includes(a.status);
     $<HTMLButtonElement>('#a-baixar', tela).hidden = a.status !== 'disponivel';
     $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
-    $<HTMLAnchorElement>('#a-apk', tela).hidden = a.status !== 'exige_apk';
+    const comInstalador = instaladorDisponivel();
+    $<HTMLButtonElement>('#a-baixar-apk', tela).hidden = !(a.status === 'exige_apk' && comInstalador);
+    $<HTMLButtonElement>('#a-instalar-apk', tela).hidden = a.status !== 'apk_pronto';
+    $<HTMLAnchorElement>('#a-apk', tela).hidden = !(a.status === 'exige_apk' && !comInstalador);
     const origem =
       a.fonte === 'github' ? ' · pela internet (GitHub)' : a.fonte === 'local' ? ' · sem internet, pelo servidor local' : '';
     $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}${origem}` : '';
@@ -735,6 +762,8 @@ const telaAtualizacoes: Tela = (signal) => {
   $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
   $('#a-baixar', tela).addEventListener('click', () => baixarAgora());
   $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
+  $('#a-baixar-apk', tela).addEventListener('click', () => baixarApkAgora());
+  $('#a-instalar-apk', tela).addEventListener('click', instalarComAviso);
   $('#a-limpar', tela).addEventListener('click', () => {
     if (!atualizacao.aplicadas.length) return toast('O histórico já está vazio');
     if (!confirm('Apagar a lista de atualizações aplicadas neste aparelho? Não dá para desfazer.')) return;
