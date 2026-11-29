@@ -148,5 +148,69 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46212056081",
     "diff": "https://github.com/andreh-m/base-offline/compare/7648ec67979d...d4b265526c1d"
+  },
+  {
+    "build": 18,
+    "data_utc": "2026-11-29T01:47:56+00:00",
+    "commit": "cdd5b14c3345e3de4c37ebc5a784793efb5554bd",
+    "commit_base": "d4b265526c1d1299c8fef2e4066f050fd55cf6f8",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 147,
+    "bundle_bytes": 3119148,
+    "bundle_sha256": "4eb6813d12eb170b1f4337ff6742ae061f08b50736addf30b85426f380128f55",
+    "apk_bytes": 18039945,
+    "apk_sha256": "a0929fe9e1ba390be2b80723b707d8142cfd0d3faf48e7f28fb1927f49497589",
+    "linhas_adicionadas": 213,
+    "linhas_removidas": 25,
+    "arquivos": [
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 130,
+        "linhas_removidas": 11
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 15,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 66,
+        "linhas_removidas": 12
+      }
+    ],
+    "commits": [
+      {
+        "commit": "cdd5b14c3345e3de4c37ebc5a784793efb5554bd",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:45:01-03:00",
+        "mensagem": "Tela de Status: atualizações pendentes, verificação manual e sincronização"
+      },
+      {
+        "commit": "d308bef1909856bcbb93a01006cffc553ddc7437",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:43:48-03:00",
+        "mensagem": "Estilos do aviso de atualização e da tela de status"
+      },
+      {
+        "commit": "69159eb7e0d52aef51e64f35b3dea3b89cd5198d",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:43:33-03:00",
+        "mensagem": "Inicia as verificações automáticas de atualização"
+      },
+      {
+        "commit": "467f20770868f5aec74b4eb9e9c5d7622f19b869",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:43:12-03:00",
+        "mensagem": "Atualização: estado consultável, verificação manual e aplicação imediata"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46212604188",
+    "diff": "https://github.com/andreh-m/base-offline/compare/d4b265526c1d...cdd5b14c3345"
   }
 ]
