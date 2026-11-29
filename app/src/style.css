@@ -143,3 +143,18 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .toast-erro { background: var(--saida); color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* status: atualizações e sincronização */
+.aviso-atualizacao {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+  margin: 1rem; padding: .8rem 1rem; border-radius: var(--raio);
+  background: color-mix(in srgb, var(--primaria) 12%, var(--superficie)); border: 1px solid var(--primaria);
+}
+.aviso-atualizacao[hidden] { display: none; }
+.aviso-atualizacao .botao { min-height: 2.5rem; padding: .5rem .9rem; }
+.acoes { display: flex; gap: .6rem; flex-wrap: wrap; margin: .9rem 1rem 0; }
+.acoes .botao { flex: 1; }
+.acoes .botao[hidden] { display: none; }
+.botao-secundario { background: transparent; color: var(--primaria); border: 1px solid var(--primaria); }
+.botao:disabled { opacity: .5; cursor: default; }
+.nota { margin: 1rem 1rem 0; color: var(--suave); font-size: .9rem; }
