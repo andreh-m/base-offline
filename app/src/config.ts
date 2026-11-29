@@ -124,3 +124,7 @@ export function aplicarTema() {
   if (t === 'auto') delete document.documentElement.dataset.tema;
   else document.documentElement.dataset.tema = t;
 }
+
+/** Leitura e gravação livres no armazenamento deste aparelho (separadas por aparelho simulado). */
+export const lerLocal = (chave: string) => ler(chave);
+export const gravarLocal = (chave: string, valor: string) => gravar(chave, valor);

@@ -76,22 +76,11 @@ svg { flex: none; }
 .ind[data-estado='erro'] { color: var(--saida); }
 .ind[data-estado='ativo'] { color: var(--primaria); }
 .ind[data-estado='ativo'] svg { animation: girar 1.2s linear infinite; }
-.ind-internet[data-estado='ok'] { color: var(--suave); }
-.ind-internet[data-estado='offline'] { color: var(--saida); }
 /* Sinal do servidor (ping) no lugar do ícone de internet; tocar mostra o balão */
 button.ind { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
-.balao-sinal {
-  /* Acompanha o tema: claro no tema claro, escuro no escuro */
-  position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; width: min(18rem, calc(100vw - 1.5rem));
-  padding: .55rem .75rem; border-radius: 10px; background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha);
-  font-size: .82rem; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .18);
-}
-.balao-sinal[hidden] { display: none; }
+
 /* Versão do app sempre visível no topo */
 .versao-app { padding: .1rem .45rem; border: 1px solid var(--linha); border-radius: 999px; color: var(--suave); font-size: .72rem; font-weight: 650; white-space: nowrap; }
-.ind-internet[data-estado='bom'] { color: var(--entrada); }
-.ind-internet[data-estado='lento'] { color: var(--aviso); }
-.ind-internet[data-estado='ruim'] { color: var(--saida); }
 .selo {
   position: absolute; top: .1rem; right: .05rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem;
   border-radius: 999px; background: var(--aviso); color: #fff; font-size: .68rem; font-weight: 700; line-height: 1.1rem; text-align: center;
@@ -309,12 +298,12 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 a.lx-restaurar { text-decoration: none; }
 
 /* Balão do sinal: servidor, gráfico do ping, Wi-Fi e internet */
-.balao-sinal p { margin: .15rem 0; }
-.balao-sinal .bs-titulo { margin-bottom: .35rem; font-weight: 700; }
-.balao-sinal .bs-titulo span { display: block; font-weight: 500; opacity: .8; font-size: .78rem; overflow-wrap: anywhere; }
-.balao-sinal .bs-sub { font-size: .76rem; opacity: .9; }
-.balao-sinal .bs-suave { opacity: .7; }
-.balao-sinal .bs-vazio { opacity: .7; font-size: .76rem; }
+.painel-conexao p { margin: .15rem 0; }
+.painel-conexao .bs-titulo { margin-bottom: .35rem; font-weight: 700; }
+.painel-conexao .bs-titulo span { display: block; font-weight: 500; opacity: .8; font-size: .78rem; overflow-wrap: anywhere; }
+.painel-conexao .bs-sub { font-size: .76rem; opacity: .9; }
+.painel-conexao .bs-suave { opacity: .7; }
+.painel-conexao .bs-vazio { opacity: .7; font-size: .76rem; }
 .bs-grafico { display: block; width: 100%; height: auto; margin: .35rem 0 .1rem; }
 .bs-grafico .bs-eixo { stroke: currentColor; stroke-opacity: .25; }
 .bs-grafico .bs-linha { fill: none; stroke: var(--entrada); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -346,3 +335,43 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 .tabela-dados th, .tabela-dados td { padding: .35rem .55rem; border-bottom: 1px solid var(--linha); text-align: left; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 .tabela-dados th { position: sticky; top: 0; background: var(--fundo); color: var(--suave); font-weight: 650; }
 .tabela-dados td i { color: var(--suave); }
+
+/* Indicador único no topo: sincronização + sinal do servidor no canto */
+.ind-conexao { width: 2.75rem; height: 2.75rem; }
+.mini-sinal { position: absolute; right: .1rem; bottom: .15rem; display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 4px; background: var(--superficie); color: var(--suave); }
+.mini-sinal:empty { display: none; }
+.mini-sinal svg { width: 13px; height: 13px; stroke-width: 2.6; animation: none !important; }
+.mini-sinal[data-nivel='bom'] { color: var(--entrada); }
+.mini-sinal[data-nivel='lento'] { color: var(--aviso); }
+.mini-sinal[data-nivel='ruim'] { color: var(--saida); }
+
+/* Cartões da aba Sincronização */
+.painel-conexao { font-size: .9rem; }
+.cartao-titulo { margin: 0 0 .5rem; font-size: 1rem; }
+.cartao-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .25rem; }
+.cartao-cabecalho .cartao-titulo { margin: 0; }
+.alternador { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--fundo); border: 1px solid var(--linha); }
+.alternador button { min-width: 3rem; min-height: 2.25rem; border: 0; border-radius: 999px; background: transparent; color: var(--suave); font: inherit; font-size: .82rem; font-weight: 650; cursor: pointer; }
+.alternador button[aria-pressed='true'] { background: var(--primaria); color: var(--primaria-tinta); }
+.bs-barra { fill: var(--primaria); opacity: .85; }
+.bs-falha-barra { fill: var(--saida); }
+.bs-eixo-tempo { display: flex; justify-content: space-between; }
+.bs-resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; margin: .6rem 0 0 !important; font-size: .72rem; color: var(--suave); }
+.bs-resumo span { display: flex; flex-direction: column; }
+.bs-resumo b { color: var(--tinta); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.botao-texto { margin-top: .5rem; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--primaria); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
+
+/* Polimento: ícone de estado, alvos de toque, retorno ao tocar, movimento reduzido */
+.estado-icone { display: grid; place-items: center; border-radius: 50%; color: var(--suave); }
+.estado-icone[data-estado='ok'] { color: var(--entrada); }
+.estado-icone[data-estado='offline'], .estado-icone[data-estado='pausada'] { color: var(--aviso); }
+.estado-icone[data-estado='erro'] { color: var(--saida); }
+.estado-icone[data-estado='ativo'] { color: var(--primaria); }
+.mov-excluir { width: 2.75rem; height: 2.75rem; }
+.botao, .linha, .ind, .mov-excluir, .botao-tema, .segmentos a, .abas a, .alternador button { -webkit-tap-highlight-color: transparent; transition: transform .12s ease-out, opacity .12s ease-out, background-color .15s; }
+.botao:active, .ind:active, .mov-excluir:active, .botao-tema:active, .alternador button:active { transform: scale(.96); }
+.linha:active, .segmentos a:active, .abas a:active { opacity: .7; }
+.botao:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

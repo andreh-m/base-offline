@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
-import { config } from './config';
+import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
 import {
   VERSAO,
@@ -99,9 +99,7 @@ function montarEstrutura() {
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
       <button class="botao-tema" type="button"></button>
-      <button class="ind ind-internet" type="button" aria-haspopup="true" aria-expanded="false"></button>
-      <div class="balao-sinal" role="status" hidden></div>
-      <a class="ind ind-sync" href="#/sync" role="img">${ICONE.sync}<span class="selo" hidden></span></a>
+      <a class="ind ind-sync ind-conexao" href="#/sync">${ICONE.sync}<span class="mini-sinal" aria-hidden="true"></span><span class="selo" hidden></span></a>
       <a class="versao-app" href="#/atualizacoes" title="Versão do app: ver atualizações">${esc(ROTULO_VERSAO)}</a>
     </header>
     <main id="tela"></main>
@@ -161,6 +159,84 @@ let medindo = false;
 const pingAtivo = () => Boolean(config.servidor) && !config.pausada && conexao.online;
 const nivelPing = (ms: number) => (ms < 150 ? 'bom' : ms < 500 ? 'lento' : 'ruim');
 
+interface MinutoPing { t: number; n: number; f: number; soma: number; min: number; max: number }
+const CHAVE_HIST_PING = 'historicoPing';
+const MINUTOS_HIST = 24 * 60;
+let historicoPing: MinutoPing[] = (() => {
+  try {
+    const h = JSON.parse(lerLocal(CHAVE_HIST_PING) || '[]');
+    return Array.isArray(h) ? h : [];
+  } catch {
+    return [];
+  }
+})();
+let gravacaoPendente: ReturnType<typeof setTimeout> | undefined;
+
+/** Soma a medição no minuto atual e guarda (no máximo a cada 10 s) as últimas 24 h. */
+function registrarHistoricoPing(ms: number | null) {
+  const t = Math.floor(Date.now() / 60000);
+  let u = historicoPing[historicoPing.length - 1];
+  if (!u || u.t !== t) {
+    u = { t, n: 0, f: 0, soma: 0, min: 0, max: 0 };
+    historicoPing.push(u);
+    historicoPing = historicoPing.filter((m) => m.t > t - MINUTOS_HIST);
+  }
+  if (ms == null) u.f++;
+  else {
+    u.min = u.n ? Math.min(u.min, ms) : ms;
+    u.max = Math.max(u.max, ms);
+    u.n++;
+    u.soma += ms;
+  }
+  gravacaoPendente ??= setTimeout(() => {
+    gravacaoPendente = undefined;
+    gravarLocal(CHAVE_HIST_PING, JSON.stringify(historicoPing));
+  }, 10000);
+}
+
+function limparHistoricoPing() {
+  historicoPing = [];
+  gravarLocal(CHAVE_HIST_PING, '[]');
+}
+
+/** Gráfico de barras do histórico: média por intervalo; vermelho onde houve falhas. */
+function graficoHistorico(janelaMin: number) {
+  const agora = Math.floor(Date.now() / 60000);
+  const passo = janelaMin <= 60 ? 1 : 15; // 1 h: por minuto; 24 h: a cada 15 min
+  const colunas = Math.ceil(janelaMin / passo);
+  const grupos = Array.from({ length: colunas }, () => ({ n: 0, f: 0, soma: 0, max: 0 }));
+  for (const m of historicoPing) {
+    const idade = agora - m.t;
+    if (idade < 0 || idade >= janelaMin) continue;
+    const g = grupos[colunas - 1 - Math.floor(idade / passo)];
+    g.n += m.n; g.f += m.f; g.soma += m.soma; g.max = Math.max(g.max, m.max);
+  }
+  const com = grupos.filter((g) => g.n);
+  if (!com.length && !grupos.some((g) => g.f)) return `<p class="bs-vazio">Ainda não há medições nesse período. O histórico é guardado neste aparelho enquanto o app está aberto.</p>`;
+  const medias = grupos.map((g) => (g.n ? g.soma / g.n : 0));
+  const total = grupos.reduce((a, g) => ({ n: a.n + g.n, f: a.f + g.f, soma: a.soma + g.soma, max: Math.max(a.max, g.max) }), { n: 0, f: 0, soma: 0, max: 0 });
+  const max = Math.max(50, ...medias) * 1.15;
+  const L = 300, A = 72, m = 4, larg = (L - 2 * m) / colunas;
+  const barras = grupos
+    .map((g, i) => {
+      const x = (m + i * larg).toFixed(1);
+      const w = Math.max(larg - 1, 1).toFixed(1);
+      const falha = g.f ? `<rect x="${x}" y="${m}" width="${w}" height="4" class="bs-falha-barra"/>` : '';
+      if (!g.n) return falha;
+      const h = Math.max(((g.soma / g.n) / max) * (A - 2 * m - 6), 1);
+      return `<rect x="${x}" y="${(A - m - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" class="bs-barra"/>${falha}`;
+    })
+    .join('');
+  const hora = (min: number) => new Date(min * 60000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const pctFalha = total.n + total.f ? Math.round((total.f * 100) / (total.n + total.f)) : 0;
+  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Histórico do ping: média ${total.n ? Math.round(total.soma / total.n) : '—'} ms, máximo ${total.max} ms, ${pctFalha}% sem resposta">
+      <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>${barras}
+      <text x="${L - m}" y="16" class="bs-escala">${Math.round(max)} ms</text>
+    </svg>
+    <p class="bs-legenda bs-eixo-tempo"><span>${hora(agora - janelaMin + 1)}</span><span>agora</span></p>
+    <p class="bs-resumo"><span><b>${total.n ? Math.round(total.soma / total.n) : '—'} ms</b> média</span><span><b>${total.max || '—'} ms</b> pior</span><span><b>${pctFalha}%</b> sem resposta</span><span><b>${total.n + total.f}</b> medições</span></p>`;
+}
+
 async function medirPing() {
   clearTimeout(timerPing);
   if (medindo) return;
@@ -169,6 +245,7 @@ async function medirPing() {
     const r = await testarServidor();
     medindo = false;
     ping.serie.push(r.ok ? r.ms : null);
+    registrarHistoricoPing(r.ok ? r.ms : null);
     if (ping.serie.length > MAX_PING) ping.serie.shift();
     if (r.ok) {
       ping.medicoes.push(r.ms);
@@ -289,26 +366,21 @@ function conteudoBalao() {
 }
 
 function pintarIndicadores() {
-  // Topo: barras de sinal pelo ping do servidor; sem medição, o ícone da internet.
-  // Tocar no ícone mostra um balão com o ping (ver iniciarUI).
-  const net = $('.ind-internet');
+  // Topo: um indicador só. O ícone de sincronização mostra o estado da sincronização e as
+  // barras no canto mostram o sinal do servidor (ping); tocar leva à aba Sincronização.
   const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
-  net.innerHTML = !conexao.online
-    ? ICONE.semRede
-    : comPing
-      ? iconeSinal(ping.falhou ? 0 : barrasPing(ping.ms!))
-      : conexao.tipo === 'wifi' ? ICONE.wifi : conexao.tipo === 'cellular' ? ICONE.dados : ICONE.rede;
-  net.dataset.estado = !conexao.online ? 'offline' : comPing ? (ping.falhou ? 'ruim' : nivelPing(ping.ms!)) : 'ok';
-  const rotulo = `Internet: ${textoConexao()}${pingAtivo() ? ` · Ping do servidor: ${textoPing()}` : ''}`;
-  net.setAttribute('aria-label', rotulo);
-  const balao = $('.balao-sinal');
-  if (!balao.hidden) balao.innerHTML = conteudoBalao();
+  const mini = $('.ind-conexao .mini-sinal');
+  mini.innerHTML = !conexao.online ? ICONE.semRede : comPing ? iconeSinal(ping.falhou ? 0 : barrasPing(ping.ms!)) : '';
+  mini.dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
+  const painel = document.querySelector<HTMLElement>('#painel-conexao');
+  if (painel) painel.innerHTML = conteudoBalao();
 
   const { estado, texto } = estadoSync();
-  const sync = $('.ind-sync');
+  const sync = $('.ind-conexao');
   sync.dataset.estado = estado;
-  sync.setAttribute('aria-label', texto);
-  sync.title = texto;
+  const rotulo = `${texto} · Internet: ${textoConexao()}${pingAtivo() ? ` · Ping do servidor: ${textoPing()}` : ''}`;
+  sync.setAttribute('aria-label', `${rotulo}. Abrir Sincronização`);
+  sync.title = rotulo;
   const selo = $('.selo', sync);
   selo.hidden = !qtdPendentes;
   selo.textContent = qtdPendentes > 99 ? '99+' : String(qtdPendentes);
@@ -577,6 +649,23 @@ const telaSync: Tela = (signal) => {
       <div><p class="estado-titulo" id="s-titulo"></p><p class="estado-sub" id="s-sub"></p></div>
     </section>
 
+    <section class="cartao painel-conexao" aria-labelledby="t-conexao">
+      <h2 class="cartao-titulo" id="t-conexao">Conexão</h2>
+      <div id="painel-conexao"></div>
+    </section>
+
+    <section class="cartao painel-conexao" aria-labelledby="t-historico">
+      <div class="cartao-cabecalho">
+        <h2 class="cartao-titulo" id="t-historico">Histórico do ping</h2>
+        <div class="alternador" role="group" aria-label="Período">
+          <button type="button" data-janela="60" aria-pressed="true">1 h</button>
+          <button type="button" data-janela="1440" aria-pressed="false">24 h</button>
+        </div>
+      </div>
+      <div id="historico-ping"></div>
+      <button class="botao-texto" type="button" id="s-limpar-ping">Limpar histórico do ping</button>
+    </section>
+
     <dl class="detalhes">
       <dt>Internet</dt><dd id="s-internet"></dd>
       <dt>Servidor</dt><dd id="s-servidor"></dd>
@@ -593,7 +682,7 @@ const telaSync: Tela = (signal) => {
     </div>
 
     <label class="opcao opcao-select">
-      <span>Medir o ping do servidor<small>O resultado aparece no sinal do topo e no gráfico do balão.</small></span>
+      <span>Medir o ping do servidor<small>O resultado aparece no indicador do topo e nos gráficos acima.</small></span>
       <select id="s-intervalo-ping">
         ${OPCOES_PING_SEG.map((s) => `<option value="${s}" ${s === config.intervaloPingSeg ? 'selected' : ''}>A cada ${s} s</option>`).join('')}
       </select>
@@ -630,6 +719,41 @@ const telaSync: Tela = (signal) => {
     pausar.textContent = config.pausada ? 'Retomar sincronização' : 'Pausar sincronização';
     pausar.disabled = !config.completa;
     $<HTMLButtonElement>('#s-testar', tela).disabled = !config.servidor;
+  });
+
+  // Wi-Fi e internet: medidos a cada 5 s enquanto esta tela está aberta
+  const atualizarRede = async () => {
+    await Promise.all([lerWifi(), conexao.online ? medirInternet() : Promise.resolve()]);
+    if (!signal.aborted) pintarIndicadores();
+  };
+  atualizarRede();
+  const timerRede = setInterval(atualizarRede, INTERVALO_REDE);
+  signal.addEventListener('abort', () => clearInterval(timerRede));
+  $('#painel-conexao', tela).addEventListener('click', async (e) => {
+    if ((e.target as HTMLElement).closest('[data-acao="permitir-wifi"]')) {
+      await permitirLocalizacaoWifi();
+      pintarIndicadores();
+    }
+  });
+
+  // Histórico do ping: 1 h ou 24 h, redesenhado a cada 10 s
+  let janela = 60;
+  const pintarHistorico = () => ($('#historico-ping', tela).innerHTML = graficoHistorico(janela));
+  tela.querySelectorAll<HTMLButtonElement>('[data-janela]').forEach((b) =>
+    b.addEventListener('click', () => {
+      janela = Number(b.dataset.janela);
+      tela.querySelectorAll('[data-janela]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      pintarHistorico();
+    })
+  );
+  pintarHistorico();
+  const timerHist = setInterval(pintarHistorico, 10000);
+  signal.addEventListener('abort', () => clearInterval(timerHist));
+  $('#s-limpar-ping', tela).addEventListener('click', () => {
+    if (!confirm('Apagar o histórico do ping deste aparelho?')) return;
+    limparHistoricoPing();
+    pintarHistorico();
+    toast('Histórico do ping apagado');
   });
 
   $<HTMLSelectElement>('#s-intervalo-ping', tela).addEventListener('change', (e) => {
@@ -1144,36 +1268,6 @@ export function iniciarUI() {
     toast(`Tema ${NOME_TEMA[config.tema]}`);
   });
   pintarTema();
-  // Balão do sinal: abre ao tocar no ícone e fica aberto até tocar fora. Enquanto aberto,
-  // mede também o Wi-Fi e a internet a cada 5 s (fechado, só o ping do servidor roda).
-  let timerRede: ReturnType<typeof setInterval> | undefined;
-  const balao = $('.balao-sinal');
-  const atualizarRede = async () => {
-    await Promise.all([lerWifi(), conexao.online ? medirInternet() : Promise.resolve()]);
-    if (!balao.hidden) pintarIndicadores();
-  };
-  const mostrarBalao = (abrir: boolean) => {
-    clearInterval(timerRede);
-    balao.hidden = !abrir;
-    $('.ind-internet').setAttribute('aria-expanded', String(abrir));
-    if (abrir) {
-      pintarIndicadores();
-      atualizarRede();
-      timerRede = setInterval(atualizarRede, INTERVALO_REDE);
-    }
-  };
-  balao.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    if ((e.target as HTMLElement).closest('[data-acao="permitir-wifi"]')) {
-      await permitirLocalizacaoWifi();
-      pintarIndicadores();
-    }
-  });
-  $('.ind-internet').addEventListener('click', (e) => {
-    e.stopPropagation();
-    mostrarBalao(balao.hidden);
-  });
-  document.addEventListener('click', () => !balao.hidden && mostrarBalao(false));
   document.addEventListener('visibilitychange', () => !document.hidden && medirPing());
   aoMudarAtualizacao(pintarIndicadores);
   setInterval(atualizarPendentes, 3000);
