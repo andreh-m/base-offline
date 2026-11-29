@@ -37,6 +37,18 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** o pipeline gera o registro em cada versão e o versiona no Git, em vez de depender de anotações manuais.
 **Consequências:** o registro é completo e à prova de esquecimento. Os commits de auditoria aparecem no histórico do repositório.
 
+## DT-07 — Espelho de atualizações no servidor local
+
+**Contexto:** o responsável quer que os aparelhos da rede local se atualizem sem depender de internet, bastando o servidor estar atualizado.
+**Decisão:** a API espelha o `latest.json` e o pacote do GitHub Pages (conferindo o SHA-256) e os serve em `/api/atualizacoes/`. O app consulta o espelho e o GitHub juntos e fica com a versão maior; no empate, baixa do espelho.
+**Consequências:** a numeração, o checksum e a auditoria continuam vindo só do pipeline, então não há versões locais concorrentes. Um aparelho só recebe pela rede local o que o servidor já espelhou. A mudança no app chega uma vez pelo caminho normal (GitHub).
+
+## DT-08 — Exclusão lógica de movimentos
+
+**Contexto:** o responsável pediu para poder apagar registros. Os movimentos eram só de inserção (DT-02).
+**Decisão:** movimentos podem ser excluídos logicamente (`excluido_em`, `excluido_por`); o valor continua imutável. Excluídos saem do saldo e do histórico em todos os aparelhos e ficam guardados no servidor.
+**Consequências:** a exclusão é idempotente e não conflita, mesmo offline. Não há tela para desfazer uma exclusão; o registro pode ser recuperado no banco. A API cria as colunas novas sozinha em bancos já existentes.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.

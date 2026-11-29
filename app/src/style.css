@@ -64,10 +64,16 @@ svg { flex: none; }
 .ind[data-estado='ativo'] svg { animation: girar 1.2s linear infinite; }
 .ind-internet[data-estado='ok'] { color: var(--suave); }
 .ind-internet[data-estado='offline'] { color: var(--saida); }
-/* Ping do servidor no lugar do ícone de internet */
-.ind-internet:has(.ping) { width: auto; min-width: 2.5rem; padding: 0 .35rem; border-radius: 999px; }
-.ping { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ping small { margin-left: .1rem; font-size: .68rem; font-weight: 600; }
+/* Sinal do servidor (ping) no lugar do ícone de internet; tocar mostra o balão */
+button.ind { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
+.balao-sinal {
+  position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; max-width: 16rem;
+  padding: .55rem .75rem; border-radius: 10px; background: var(--tinta); color: var(--fundo);
+  font-size: .82rem; line-height: 1.45; box-shadow: 0 6px 18px rgb(0 0 0 / .2);
+}
+.balao-sinal[hidden] { display: none; }
+/* Versão do app sempre visível no topo */
+.versao-app { padding: .1rem .45rem; border: 1px solid var(--linha); border-radius: 999px; color: var(--suave); font-size: .72rem; font-weight: 650; white-space: nowrap; }
 .ind-internet[data-estado='bom'] { color: var(--entrada); }
 .ind-internet[data-estado='lento'] { color: var(--aviso); }
 .ind-internet[data-estado='ruim'] { color: var(--saida); }
@@ -237,3 +243,8 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .toast-erro { background: var(--saida); color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Excluir movimento */
+.mov-excluir { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: .25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; }
+.mov-excluir:hover, .mov-excluir:focus-visible { color: var(--saida); background: var(--fundo); }
+.mov-excluir svg { width: 18px; height: 18px; }

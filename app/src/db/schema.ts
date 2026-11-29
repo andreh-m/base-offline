@@ -24,7 +24,9 @@ const movimentacoes = new Table(
     observacao: column.text,
     dispositivo_id: column.text,
     criado_em: column.text,
-    recebido_em: column.text
+    recebido_em: column.text,
+    excluido_em: column.text,
+    excluido_por: column.text
   },
   { indexes: { produto: ['produto_id'] } }
 );

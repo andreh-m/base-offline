@@ -5,7 +5,8 @@
  *  - Tabelas editáveis (ex.: produtos): mesclagem por campo. Só os campos alterados
  *    chegam no PATCH, então duas pessoas editando campos diferentes não se atrapalham.
  *    No mesmo campo, vale a ordem de chegada ao servidor. O servidor incrementa `versao`.
- *  - Tabelas de movimento (ex.: movimentacoes): só inserção. Nunca conflitam.
+ *  - Tabelas de movimento (ex.: movimentacoes): inserção e exclusão lógica. O valor nunca
+ *    muda e nada conflita: excluir duas vezes, ou num aparelho offline, dá o mesmo resultado.
  *  - Exclusão é sempre lógica (excluido_em).
  *
  * Uma alteração recusada (dado inválido, regra de negócio) não trava a fila do aparelho:
@@ -26,7 +27,8 @@ const REGRAS = {
   },
   movimentacoes: {
     criar: ['produto_id', 'tipo', 'quantidade', 'observacao', 'criado_em'],
-    editar: null, // imutável: para corrigir, registre um movimento contrário
+    editar: null, // o valor é imutável: para corrigir, exclua ou registre um movimento contrário
+    excluir: true, // exclusão lógica (excluido_em), que tira o movimento do saldo
     validar(campos) {
       const q = Number(campos.quantidade);
       if (!Number.isFinite(q) || q === 0) throw new Rejeicao('Quantidade inválida');
@@ -70,6 +72,22 @@ async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
        ON CONFLICT (id) DO NOTHING`,
       valores
     );
+    return;
+  }
+
+  // Tabelas só de inserção que aceitam exclusão: o aparelho grava excluido_em (PATCH) ou apaga (DELETE)
+  const soExclusao = !regra.editar && regra.excluir;
+  if (soExclusao && (op === 'DELETE' || op === 'PATCH')) {
+    const campos = Object.keys(data ?? {});
+    if (op === 'PATCH' && (campos.length === 0 || campos.some((c) => c !== 'excluido_em'))) {
+      throw new Rejeicao(`Registros de ${table} não podem ser alterados; para corrigir, exclua ou registre um movimento contrário`);
+    }
+    const r = await cliente.query(
+      `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()), excluido_por = COALESCE(excluido_por, $2)
+       WHERE id = $1`,
+      [id, dispositivo]
+    );
+    if (r.rowCount === 0) throw new Rejeicao('Registro não existe no servidor');
     return;
   }
 

@@ -2,13 +2,13 @@
 
 ## Como o app se atualiza
 
-1. Ao abrir, ao voltar para o app, quando a internet volta e a cada 30 minutos, o app consulta `https://andreh-m.github.io/base-offline/latest.json`.
+1. Ao abrir, ao voltar para o app, quando a internet volta e a cada 30 minutos, o app consulta `https://andreh-m.github.io/base-offline/latest.json` e, se houver servidor configurado, o espelho local `/api/atualizacoes/latest.json`. Vale a versão maior; no empate, o download sai do servidor local, pela rede local (ver "Atualização pela rede local").
 2. Se houver versão maior que a instalada, o app mostra o número, o **tamanho do download** e as notas da versão.
 3. O download começa sozinho no Wi-Fi. Em dados móveis, por padrão, ele espera você tocar em **Baixar agora** (opção "Baixar atualizações automaticamente só no Wi-Fi").
 4. Durante o download aparecem a **barra de progresso**, os megabytes baixados, o tempo decorrido e uma estimativa do tempo restante.
 5. O pacote é conferido pelo SHA-256; se não bater, é descartado.
 6. A versão nova é aplicada ao tocar em **Atualizar agora**, ao sair e voltar para o app ou na próxima abertura.
-7. Sem internet, o app continua com a última versão baixada.
+7. Sem internet e sem servidor local, o app continua com a última versão baixada.
 
 ### Aba Atualizações
 
@@ -16,7 +16,7 @@
 - **Atualizações aplicadas neste aparelho:** de qual versão para qual, data, tamanho, tempo de download e tempo de aplicação (últimas 20).
 - **Versões publicadas:** as 10 mais recentes, com data, tamanho, notas e se exigem APK.
 
-O título da tela inicial mostra a versão em uso, por exemplo "Meu Estoque (v3)". Quando há versão pronta, um aviso com o botão "Atualizar agora" aparece também na tela inicial, e a aba Atualizações ganha um ponto de destaque.
+A versão em uso aparece no topo de todas as telas, por exemplo "v3". A aba Atualizações mostra se a última verificação foi pelo servidor local ou pela internet. Quando há versão pronta, um aviso com o botão "Atualizar agora" aparece também na tela inicial, e a aba Atualizações ganha um ponto de destaque.
 
 ### Manifesto (`latest.json`)
 
@@ -56,6 +56,18 @@ Não existe "voltar" no aparelho: a reversão é feita publicando uma versão no
 3. Os aparelhos recebem essa versão pela atualização automática.
 
 Para reverter um APK (mudança nativa), siga o mesmo processo e reinstale o APK da nova Release.
+
+## Atualização pela rede local
+
+O servidor de sincronização (`api/src/atualizacoes.js`) funciona como espelho das atualizações:
+
+1. Ao iniciar e a cada 10 minutos, se tiver internet, ele baixa o `latest.json` e o pacote da versão publicada no GitHub Pages, confere o SHA-256 e guarda no volume `atualizacoes`.
+2. Os aparelhos com esse servidor configurado baixam a versão dele, pela rede local, sem precisar de internet.
+3. A versão, o pacote e o checksum são os mesmos do GitHub; a numeração e a auditoria continuam vindo do pipeline.
+
+Assim, basta o notebook do servidor ter internet de vez em quando. Estado do espelho: `http://SERVIDOR/api/atualizacoes/status`.
+
+Versões que exigem APK novo continuam apontando para a página da Release no GitHub.
 
 ## Limitações
 

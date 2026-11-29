@@ -12,6 +12,11 @@ import { config } from './config';
  * conferida pelo SHA-256 e aplicada ao tocar em "Atualizar agora", ao sair e voltar para o app
  * ou na próxima abertura. Cada atualização aplicada fica registrada neste aparelho com tamanho
  * e tempo gasto.
+ *
+ * Fontes: o GitHub Pages e o espelho do servidor de sincronização (/api/atualizacoes), quando
+ * houver um servidor configurado. As duas são consultadas juntas e vale a versão maior; no empate,
+ * o servidor local, para baixar pela rede local. Assim os aparelhos se atualizam sem internet,
+ * desde que o servidor já tenha espelhado a versão (ver api/src/atualizacoes.js).
  */
 const MANIFESTO = 'https://andreh-m.github.io/base-offline/latest.json';
 export const PAGINA_APK = 'https://github.com/andreh-m/base-offline/releases/latest';
@@ -31,8 +36,11 @@ export interface InfoVersao {
   exige_apk?: boolean;
 }
 
+export type FonteAtualizacao = 'local' | 'github';
+
 interface Manifesto extends InfoVersao {
   url: string;
+  fonte?: FonteAtualizacao;
   checksum?: string;
   historico?: InfoVersao[];
 }
@@ -69,6 +77,8 @@ export interface EstadoAtualizacao {
   ultimaVerificacao: string | null;
   erro: string | null;
   aplicadas: RegistroAtualizacao[];
+  /** De onde veio a última verificação: servidor local ou GitHub. */
+  fonte: FonteAtualizacao | null;
 }
 
 function lerJson<T>(chave: string, padrao: T): T {
@@ -100,7 +110,8 @@ export const estado: EstadoAtualizacao = {
   inicioDownload: null,
   ultimaVerificacao: salvo.ultimaVerificacao ?? null,
   erro: null,
-  aplicadas: lerJson<RegistroAtualizacao[]>(CHAVE_APLICADAS, [])
+  aplicadas: lerJson<RegistroAtualizacao[]>(CHAVE_APLICADAS, []),
+  fonte: salvo.fonte ?? null
 };
 
 let idPronta: string | null = null;
@@ -117,7 +128,8 @@ function atualizar(mudancas: Partial<EstadoAtualizacao>) {
   gravarJson(CHAVE_ESTADO, {
     disponivel: estado.disponivel,
     historico: estado.historico,
-    ultimaVerificacao: estado.ultimaVerificacao
+    ultimaVerificacao: estado.ultimaVerificacao,
+    fonte: estado.fonte
   });
   ouvintes.forEach((fn) => fn());
 }
@@ -137,9 +149,7 @@ export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}):
 
       let m: Manifesto;
       try {
-        const res = await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`Servidor de atualizações respondeu ${res.status}`);
-        m = await res.json();
+        m = await buscarManifesto();
       } catch (err) {
         const semRede = err instanceof TypeError || !conexao.online;
         atualizar({
@@ -150,8 +160,13 @@ export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}):
       }
 
       manifestoAtual = m;
-      const { url: _u, checksum: _c, historico, ...info } = m;
-      const comum = { disponivel: info, historico: historico ?? [], ultimaVerificacao: new Date().toISOString() };
+      const { url: _u, checksum: _c, fonte, historico, ...info } = m;
+      const comum = {
+        disponivel: info,
+        historico: historico ?? [],
+        ultimaVerificacao: new Date().toISOString(),
+        fonte: fonte ?? null
+      };
 
       if (!maior(m.version, VERSAO)) return atualizar({ status: 'atualizado', ...comum });
       if (m.exige_apk) return atualizar({ status: 'exige_apk', ...comum });
@@ -166,6 +181,24 @@ export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}):
     }
   })();
   return emAndamento;
+}
+
+/** Lê um manifesto e resolve a URL do pacote (relativa no espelho local). */
+async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs: number): Promise<Manifesto> {
+  const res = await fetch(`${endereco}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`Servidor de atualizações respondeu ${res.status}`);
+  const m = (await res.json()) as Manifesto;
+  return { ...m, url: new URL(m.url, endereco).href, fonte };
+}
+
+/** Consulta o espelho local e o GitHub ao mesmo tempo e fica com a versão maior (no empate, o local). */
+async function buscarManifesto(): Promise<Manifesto> {
+  const fontes = [lerManifesto(MANIFESTO, 'github', 15000)];
+  if (config.servidor) fontes.unshift(lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000));
+  const resultados = await Promise.allSettled(fontes);
+  const ok = resultados.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  if (!ok.length) throw (resultados.at(-1) as PromiseRejectedResult).reason;
+  return ok.reduce((melhor, m) => (maior(m.version, melhor.version) ? m : melhor));
 }
 
 async function baixar() {

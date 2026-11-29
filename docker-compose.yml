@@ -42,6 +42,9 @@ services:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/app
       JWT_SECRET: ${JWT_SECRET}
       APP_KEY: ${APP_KEY}
+    volumes:
+      # Espelho das atualizações do app para os aparelhos da rede local
+      - atualizacoes:/data/atualizacoes
 
   caddy:
     # Caddy com a versão web do app embutida (ver web/Dockerfile)
@@ -61,5 +64,6 @@ services:
 
 volumes:
   pgdata:
+  atualizacoes:
   caddy_data:
   caddy_config:

@@ -39,13 +39,17 @@ Roteiro sugerido para testar sincronização e conflitos:
 
 Cada aparelho simulado é identificado pelo parâmetro `?dispositivo=Nome` na URL, que separa a configuração e o banco local no navegador.
 
+## Atualização dos aparelhos pela rede local
+
+O servidor também guarda uma cópia da última versão do app publicada no GitHub e a entrega aos aparelhos que estiverem configurados com ele. Basta o notebook ter internet de vez em quando; os celulares se atualizam pela rede local. Detalhes em [atualizacoes.md](atualizacoes.md#atualização-pela-rede-local).
+
 ## Componentes
 
 | Serviço | Função |
 |---|---|
 | `db` (PostgreSQL 18) | Banco central, com replicação lógica habilitada |
 | `powersync` | Transmite as mudanças do banco para os aparelhos (rota `/powersync`) |
-| `api` (Node.js 22) | Emite tokens e aplica as regras de conflito (rota `/api`, código em `api/src/upload.js`) |
+| `api` (Node.js 22) | Emite tokens, aplica as regras de conflito (`api/src/upload.js`) e espelha as atualizações do app (`api/src/atualizacoes.js`) |
 | `caddy` | Ponto de entrada único; serve a versão web e o simulador; HTTPS automático com domínio |
 
 ## Nuvem

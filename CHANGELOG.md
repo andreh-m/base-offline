@@ -4,6 +4,16 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
+## [Próxima versão]
+- Ping do servidor: sinal em barras no topo, no lugar do ícone de internet; tocar mostra o ping em ms. Linha "Ping" na aba Sincronização.
+- Versão do app sempre visível no topo.
+- Exclusão de movimentos pelo histórico do produto (exclusão lógica, sincronizada).
+- Atualização pela rede local: o servidor espelha a última versão do GitHub e os aparelhos baixam dele, sem internet.
+- Servidor: porta HTTPS configurável (`PORTA_HTTPS`) e erros da API em JSON.
+
+## [2] — 29/11/2026
+- Ping do servidor no topo, no lugar do ícone de internet, e na aba Sincronização.
+
 ## [1] — 29/11/2026
 - Base do app: controle de estoque offline, com produtos e movimentos de entrada e saída salvos no aparelho.
 - Abas Estoque, Sincronização e Atualizações.

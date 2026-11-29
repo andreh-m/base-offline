@@ -17,8 +17,9 @@ CREATE TABLE produtos (
   excluido_em    timestamptz                       -- exclusão lógica
 );
 
--- ── Movimentos: só inserção, nunca conflitam ────────────────────────
--- quantidade é positiva na entrada e negativa na saída; o saldo é a soma.
+-- ── Movimentos: inserção e exclusão lógica, nunca conflitam ─────────
+-- quantidade é positiva na entrada e negativa na saída; o saldo é a soma dos não excluídos.
+-- O valor de um movimento nunca muda: para corrigir, exclua ou registre um movimento contrário.
 CREATE TABLE movimentacoes (
   id              uuid PRIMARY KEY,
   produto_id      uuid NOT NULL REFERENCES produtos(id),
@@ -27,7 +28,9 @@ CREATE TABLE movimentacoes (
   observacao      text,
   dispositivo_id  text,
   criado_em       timestamptz NOT NULL DEFAULT now(),  -- quando aconteceu no aparelho
-  recebido_em     timestamptz NOT NULL DEFAULT now()   -- quando chegou ao servidor
+  recebido_em     timestamptz NOT NULL DEFAULT now(),  -- quando chegou ao servidor
+  excluido_em     timestamptz,                         -- exclusão lógica (sai do saldo)
+  excluido_por    text                                 -- aparelho que excluiu
 );
 CREATE INDEX movimentacoes_produto_idx ON movimentacoes (produto_id);
 

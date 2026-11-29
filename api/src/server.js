@@ -3,6 +3,7 @@ import pg from 'pg';
 import { timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify, base64url } from 'jose';
 import { aplicarLote } from './upload.js';
+import { rotasAtualizacoes } from './atualizacoes.js';
 
 const { DATABASE_URL, JWT_SECRET, APP_KEY, PORT = '6060' } = process.env;
 for (const [nome, valor] of Object.entries({ DATABASE_URL, JWT_SECRET, APP_KEY })) {
@@ -93,6 +94,9 @@ app.post('/api/upload', autenticar, async (req, res) => {
   }
 });
 
+// Espelho local das atualizações do app (ver src/atualizacoes.js)
+rotasAtualizacoes(app);
+
 // Erros fora das rotas (ex.: JSON malformado) respondem em JSON, sem expor detalhes internos
 app.use((err, _req, res, _next) => {
   const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
@@ -100,4 +104,23 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ erro: status === 500 ? 'Erro interno' : 'Requisição inválida' });
 });
 
+// Migrações idempotentes para bancos criados antes de cada mudança (db/init só roda num volume novo)
+const MIGRACOES = [
+  `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_em timestamptz`,
+  `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_por text`
+];
+async function migrar() {
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      for (const sql of MIGRACOES) await pool.query(sql);
+      return;
+    } catch (err) {
+      if (tentativa >= 10) throw err;
+      console.warn(`[migração] tentativa ${tentativa} falhou: ${err.message}`);
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
+}
+
+await migrar();
 app.listen(Number(PORT), () => console.log(`API ouvindo na porta ${PORT}`));

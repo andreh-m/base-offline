@@ -12,7 +12,7 @@ export type ProdutoComSaldo = Produto & { saldo: number };
 const SQL_PRODUTOS = `
   SELECT p.*, COALESCE(SUM(m.quantidade), 0) AS saldo
   FROM produtos p
-  LEFT JOIN movimentacoes m ON m.produto_id = p.id
+  LEFT JOIN movimentacoes m ON m.produto_id = p.id AND m.excluido_em IS NULL
   WHERE p.excluido_em IS NULL
   GROUP BY p.id
   ORDER BY p.nome COLLATE NOCASE`;
@@ -36,7 +36,7 @@ export function observarProdutos(aoMudar: (p: ProdutoComSaldo[]) => void, signal
 
 export function observarProduto(id: string, aoMudar: (p: ProdutoComSaldo | null) => void, signal: AbortSignal) {
   observar<ProdutoComSaldo>(
-    `SELECT p.*, COALESCE((SELECT SUM(quantidade) FROM movimentacoes WHERE produto_id = p.id), 0) AS saldo
+    `SELECT p.*, COALESCE((SELECT SUM(quantidade) FROM movimentacoes WHERE produto_id = p.id AND excluido_em IS NULL), 0) AS saldo
      FROM produtos p WHERE p.id = ?`,
     [id],
     (linhas) => aoMudar(linhas[0] ?? null),
@@ -46,7 +46,7 @@ export function observarProduto(id: string, aoMudar: (p: ProdutoComSaldo | null)
 
 export function observarMovimentos(produtoId: string, aoMudar: (m: Movimentacao[]) => void, signal: AbortSignal) {
   observar(
-    `SELECT * FROM movimentacoes WHERE produto_id = ? ORDER BY criado_em DESC LIMIT 100`,
+    `SELECT * FROM movimentacoes WHERE produto_id = ? AND excluido_em IS NULL ORDER BY criado_em DESC LIMIT 100`,
     [produtoId],
     aoMudar,
     signal
@@ -83,7 +83,7 @@ export async function excluirProduto(id: string) {
   await db.execute(`UPDATE produtos SET excluido_em = ? WHERE id = ?`, [new Date().toISOString(), id]);
 }
 
-/** Movimento: só inserção. Para corrigir um erro, registre um movimento contrário. */
+/** Movimento: o valor nunca muda. Para corrigir um erro, exclua o movimento ou registre um contrário. */
 export async function registrarMovimento(produtoId: string, tipo: 'entrada' | 'saida', quantidade: number, observacao = '') {
   const valor = tipo === 'saida' ? -Math.abs(quantidade) : Math.abs(quantidade);
   await db.execute(
@@ -91,6 +91,15 @@ export async function registrarMovimento(produtoId: string, tipo: 'entrada' | 's
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [novoUuid(), produtoId, tipo, valor, observacao || null, config.dispositivo, new Date().toISOString()]
   );
+}
+
+/** Exclusão lógica do movimento: sai do saldo e do histórico em todos os aparelhos. */
+export async function excluirMovimento(id: string) {
+  await db.execute(`UPDATE movimentacoes SET excluido_em = ?, excluido_por = ? WHERE id = ? AND excluido_em IS NULL`, [
+    new Date().toISOString(),
+    config.dispositivo,
+    id
+  ]);
 }
 
 export async function pendentes(): Promise<number> {

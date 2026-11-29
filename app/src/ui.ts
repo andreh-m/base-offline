@@ -62,8 +62,23 @@ const ICONE = {
   atualizacoes: svg('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
   voltar: svg('<path d="M15 5l-7 7 7 7"/>'),
   mais: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
-  busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')
+  busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  lixeira: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')
 };
+
+/** Barras de sinal (0 a 4 acesas) para o ping do servidor. */
+const iconeSinal = (acesas: number) =>
+  svg(
+    [
+      ['M4 20v-3', 1],
+      ['M9 20v-7', 2],
+      ['M14 20v-11', 3],
+      ['M19 20V5', 4]
+    ]
+      .map(([d, n]) => `<path d="${d}"${Number(n) > acesas ? ' opacity=".25"' : ''}/>`)
+      .join('')
+  );
+const barrasPing = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
 
 // ── estrutura: topo, conteúdo e abas ───────────────────────────────────
 function montarEstrutura() {
@@ -71,7 +86,9 @@ function montarEstrutura() {
     <header class="topo">
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
-      <span class="ind ind-internet" role="img"></span>
+      <span class="versao-app" title="Versão do app">${esc(ROTULO_VERSAO)}</span>
+      <button class="ind ind-internet" type="button" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="balao-sinal" role="status" hidden></div>
       <a class="ind ind-sync" href="#/sync" role="img">${ICONE.sync}<span class="selo" hidden></span></a>
     </header>
     <main id="tela"></main>
@@ -163,18 +180,20 @@ function textoPing() {
 }
 
 function pintarIndicadores() {
-  // Topo: ping do servidor quando houver medição; senão, o ícone da internet
+  // Topo: barras de sinal pelo ping do servidor; sem medição, o ícone da internet.
+  // Tocar no ícone mostra um balão com o ping (ver iniciarUI).
   const net = $('.ind-internet');
   const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
   net.innerHTML = !conexao.online
     ? ICONE.semRede
     : comPing
-      ? `<span class="ping">${ping.falhou ? '—' : ping.ms}<small>ms</small></span>`
+      ? iconeSinal(ping.falhou ? 0 : barrasPing(ping.ms!))
       : conexao.tipo === 'wifi' ? ICONE.wifi : conexao.tipo === 'cellular' ? ICONE.dados : ICONE.rede;
   net.dataset.estado = !conexao.online ? 'offline' : comPing ? (ping.falhou ? 'ruim' : nivelPing(ping.ms!)) : 'ok';
   const rotulo = `Internet: ${textoConexao()}${pingAtivo() ? ` · Ping do servidor: ${textoPing()}` : ''}`;
   net.setAttribute('aria-label', rotulo);
-  net.title = rotulo;
+  const balao = $('.balao-sinal');
+  if (!balao.hidden) balao.innerHTML = `<b>Ping do servidor:</b> ${esc(pingAtivo() ? textoPing() : textoPing().replace(/^— \(|\)$/g, ''))}<br><b>Internet:</b> ${esc(textoConexao())}`;
 
   const { estado, texto } = estadoSync();
   const sync = $('.ind-sync');
@@ -213,7 +232,7 @@ const aoIndicadores = (fn: () => void) => {
 };
 
 const telaEstoque: Tela = (signal) => {
-  definirTopo(`Meu Estoque (${ROTULO_VERSAO})`, { aba: 'estoque' });
+  definirTopo('Meu Estoque', { aba: 'estoque' });
   const tela = $('#tela');
   tela.innerHTML = `
     <div class="aviso-atualizacao" hidden></div>
@@ -363,11 +382,23 @@ const telaProduto: Tela = (signal, id) => {
             <span class="mov-qtd ${(m.quantidade ?? 0) < 0 ? 'negativo' : 'positivo'}">${(m.quantidade ?? 0) > 0 ? '+' : ''}${fmtQtd.format(m.quantidade ?? 0)}</span>
             <span class="mov-info">${esc(data(m.criado_em))}<small>${esc(config.nomeAparelho(m.dispositivo_id))}${m.observacao ? ` · ${esc(m.observacao)}` : ''}</small></span>
             ${m.recebido_em || !config.completa ? '' : '<span class="mov-pendente" title="Ainda não enviado ao servidor">não enviado</span>'}
+            <button class="mov-excluir" type="button" data-id="${esc(m.id)}" aria-label="Excluir movimento" title="Excluir movimento">${ICONE.lixeira}</button>
           </li>`
           )
           .join('')
       : `<li class="vazio">Nenhum movimento registrado.</li>`;
   }, signal);
+
+  // Excluir movimento: toque na lixeira de uma linha do histórico
+  $('.historico', tela).addEventListener('click', async (e) => {
+    const botao = (e.target as HTMLElement).closest<HTMLButtonElement>('.mov-excluir');
+    if (!botao?.dataset.id) return;
+    const linha = botao.closest('.mov');
+    const qtd = linha?.querySelector('.mov-qtd')?.textContent ?? '';
+    if (!confirm(`Excluir o movimento de ${qtd} ${produto?.unidade ?? ''}? Ele sai do saldo em todos os aparelhos.`)) return;
+    await repo.excluirMovimento(botao.dataset.id);
+    toast('Movimento excluído');
+  });
 
   $<HTMLFormElement>('#form-mov', tela).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -562,7 +593,8 @@ const telaAtualizacoes: Tela = (signal) => {
     $<HTMLButtonElement>('#a-baixar', tela).hidden = a.status !== 'disponivel';
     $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
     $<HTMLAnchorElement>('#a-apk', tela).hidden = a.status !== 'exige_apk';
-    $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}` : '';
+    const origem = a.fonte === 'local' ? ' · pelo servidor local' : a.fonte === 'github' ? ' · pela internet (GitHub)' : '';
+    $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}${origem}` : '';
 
     $('#a-aplicadas', tela).innerHTML = a.aplicadas.length
       ? a.aplicadas
@@ -624,6 +656,23 @@ export function iniciarUI() {
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
   aoMudarConexao(reiniciarPing);
+  // Balão do ping: abre ao tocar no ícone de sinal e fecha sozinho ou ao tocar fora
+  let fecharBalao: ReturnType<typeof setTimeout> | undefined;
+  const balao = $('.balao-sinal');
+  const mostrarBalao = (abrir: boolean) => {
+    clearTimeout(fecharBalao);
+    balao.hidden = !abrir;
+    $('.ind-internet').setAttribute('aria-expanded', String(abrir));
+    if (abrir) {
+      pintarIndicadores();
+      fecharBalao = setTimeout(() => mostrarBalao(false), 5000);
+    }
+  };
+  $('.ind-internet').addEventListener('click', (e) => {
+    e.stopPropagation();
+    mostrarBalao(balao.hidden);
+  });
+  document.addEventListener('click', () => !balao.hidden && mostrarBalao(false));
   document.addEventListener('visibilitychange', () => !document.hidden && medirPing());
   aoMudarAtualizacao(pintarIndicadores);
   setInterval(atualizarPendentes, 3000);
