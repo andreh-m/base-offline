@@ -1165,5 +1165,61 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46300962631",
     "diff": "https://github.com/andreh-m/base-offline/compare/231994a15236...63e1eddb1106"
+  },
+  {
+    "build": 15,
+    "data_utc": "2026-11-29T19:41:55+00:00",
+    "commit": "3ab26f462efcdc5c3a80175f074f36884ca5cd86",
+    "commit_base": "63e1eddb110689691c1365dc3bc45d6a537ed20b",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 17,
+    "bundle_bytes": 3135894,
+    "bundle_sha256": "9bf812fbdbb78f931ea83403fc8d8f5376801b1bb9f99fc679b61cd86ea1e3c8",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 51,
+    "linhas_removidas": 6,
+    "arquivos": [
+      {
+        "arquivo": ".env.example",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 29,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "3ab26f462efcdc5c3a80175f074f36884ca5cd86",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:41:26-03:00",
+        "mensagem": "Versão no canto do topo, ordem das abas, Tabelas e Adminer na rede"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46302303503",
+    "diff": "https://github.com/andreh-m/base-offline/compare/63e1eddb1106...3ab26f462efc"
   }
 ]
