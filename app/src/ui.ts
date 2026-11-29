@@ -78,7 +78,7 @@ async function atualizarStatus() {
 type Tela = (signal: AbortSignal, ...args: string[]) => void;
 
 const telaLista: Tela = (signal) => {
-  definirTopo('Meu Estoque', false);
+  definirTopo(`Meu Estoque (v${VERSAO})`, false);
   const tela = $('#tela');
   tela.innerHTML = `
     <ul class="lista" aria-label="Produtos"></ul>
