@@ -85,7 +85,7 @@ export function verificarAtualizacao(): Promise<void> {
         idPronta = pendente.id;
       }
 
-      let manifesto: { version: string; url: string };
+      let manifesto: { version: string; url: string; checksum?: string };
       try {
         const res = await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Servidor de atualizações respondeu ${res.status}`);
@@ -110,7 +110,13 @@ export function verificarAtualizacao(): Promise<void> {
       }
 
       atualizar({ status: 'baixando', disponivel: manifesto.version, progresso: 0, ultimaVerificacao: agora });
-      const bundle = await CapacitorUpdater.download({ url: manifesto.url, version: String(manifesto.version) });
+      if (!manifesto.checksum) throw new Error('Manifesto de atualização sem checksum');
+      // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade)
+      const bundle = await CapacitorUpdater.download({
+        url: manifesto.url,
+        version: String(manifesto.version),
+        checksum: manifesto.checksum
+      });
       await CapacitorUpdater.next({ id: bundle.id }); // aplica sozinha ao sair e voltar para o app
       idPronta = bundle.id;
       atualizar({ status: 'pronta', progresso: null });
