@@ -1016,5 +1016,72 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46298137793",
     "diff": "https://github.com/andreh-m/base-offline/compare/cb524819c5cc...f2c6532ecb0a"
+  },
+  {
+    "build": 12,
+    "data_utc": "2026-11-29T19:15:59+00:00",
+    "commit": "a0fbf0221cb7f4b4c7820dcf0ad9c35742b85215",
+    "commit_base": "f2c6532ecb0a164d292e2f26b0e1b2e3fe7104aa",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 148,
+    "bundle_bytes": 3135232,
+    "bundle_sha256": "3e93882ecebfa20cffd1a8f8e4f41cfc4d5d5497baab7c147d9ce8e231d96060",
+    "apk_bytes": 18056485,
+    "apk_sha256": "88a7a7e458717e5ee0c41a4454092fadb6f293f74f3d2a50142220f0463cfcfb",
+    "linhas_adicionadas": 95,
+    "linhas_removidas": 12,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 28,
+        "linhas_removidas": 8
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 20,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "a0fbf0221cb7f4b4c7820dcf0ad9c35742b85215",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:13:17-03:00",
+        "mensagem": "Alternador de tema e balão do sinal com fundo escuro"
+      },
+      {
+        "commit": "0c2e4417171c8aaa61f28dde710b1a856c8d464c",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:06:00-03:00",
+        "mensagem": "Servidor: espelho baixa em fluxo, sem travar a API"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46299670343",
+    "diff": "https://github.com/andreh-m/base-offline/compare/f2c6532ecb0a...a0fbf0221cb7"
   }
 ]
