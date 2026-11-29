@@ -10,6 +10,8 @@ import {
   verificarAtualizacao,
   baixarAgora,
   aplicarAgora,
+  reagendarVerificacao,
+  OPCOES_INTERVALO_MIN,
   type InfoVersao
 } from './atualizacao';
 import * as repo from './repo';
@@ -563,6 +565,13 @@ const telaAtualizacoes: Tela = (signal) => {
       <span>Baixar atualizações automaticamente só no Wi-Fi<small>Em dados móveis, o app mostra o tamanho e espera você tocar em “Baixar agora”.</small></span>
     </label>
 
+    <label class="opcao opcao-select">
+      <span>Verificar atualizações com o app aberto<small>Além disso, o app sempre verifica ao abrir e ao voltar para ele.</small></span>
+      <select id="a-intervalo">
+        ${OPCOES_INTERVALO_MIN.map((m) => `<option value="${m}" ${m === config.intervaloAtualizacaoMin ? 'selected' : ''}>${m ? `A cada ${m} min` : 'Só ao abrir'}</option>`).join('')}
+      </select>
+    </label>
+
     <h2 class="secao">Atualizações aplicadas neste aparelho</h2>
     <ul class="registros" id="a-aplicadas"></ul>
 
@@ -630,6 +639,11 @@ const telaAtualizacoes: Tela = (signal) => {
   $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
   $('#a-baixar', tela).addEventListener('click', () => baixarAgora());
   $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
+  $<HTMLSelectElement>('#a-intervalo', tela).addEventListener('change', (e) => {
+    config.intervaloAtualizacaoMin = Number((e.target as HTMLSelectElement).value);
+    reagendarVerificacao();
+    toast(config.intervaloAtualizacaoMin ? `Verificação a cada ${config.intervaloAtualizacaoMin} min` : 'Verificação só ao abrir o app');
+  });
   $<HTMLInputElement>('#a-wifi', tela).addEventListener('change', (e) => {
     config.atualizarSoWifi = (e.target as HTMLInputElement).checked;
     if (!config.atualizarSoWifi && atualizacao.status === 'disponivel') baixarAgora();

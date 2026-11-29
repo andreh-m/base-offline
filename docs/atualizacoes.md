@@ -2,7 +2,7 @@
 
 ## Como o app se atualiza
 
-1. Ao abrir, ao voltar para o app, quando a internet volta e a cada 30 minutos, o app consulta `https://andreh-m.github.io/base-offline/latest.json` e, se houver servidor configurado, o espelho local `/api/atualizacoes/latest.json`. Com internet, quem define a versão mais nova é sempre o GitHub; sem internet, vale a versão mais nova do servidor local. O download sai do servidor local quando ele tem a mesma versão (rede local, sem gastar internet), com o GitHub como plano B (ver "Atualização pela rede local").
+1. Ao abrir, ao voltar para o app, quando a internet volta e periodicamente com o app aberto (padrão: a cada 30 minutos; ajustável por aparelho na aba Atualizações entre 5, 15, 30, 60 minutos ou só ao abrir), o app consulta `https://andreh-m.github.io/base-offline/latest.json` e, se houver servidor configurado, o espelho local `/api/atualizacoes/latest.json`. Com internet, quem define a versão mais nova é sempre o GitHub; sem internet, vale a versão mais nova do servidor local. O download sai do servidor local quando ele tem a mesma versão (rede local, sem gastar internet), com o GitHub como plano B (ver "Atualização pela rede local").
 2. Se houver versão maior que a instalada, o app mostra o número, o **tamanho do download** e as notas da versão.
 3. O download começa sozinho no Wi-Fi. Em dados móveis, por padrão, ele espera você tocar em **Baixar agora** (opção "Baixar atualizações automaticamente só no Wi-Fi").
 4. Durante o download aparecem a **barra de progresso**, os megabytes baixados, o tempo decorrido e uma estimativa do tempo restante.
@@ -61,7 +61,7 @@ Para reverter um APK (mudança nativa), siga o mesmo processo e reinstale o APK 
 
 O servidor de sincronização (`api/src/atualizacoes.js`) funciona como espelho das atualizações:
 
-1. Ao iniciar e a cada 10 minutos, se tiver internet, ele baixa o `latest.json` e o pacote da versão publicada no GitHub Pages, confere o SHA-256 e guarda no volume `atualizacoes`.
+1. Ao iniciar e a cada 10 minutos (ajustável por `ATUALIZACOES_INTERVALO_MIN` no `.env`), se tiver internet, ele baixa o `latest.json` e o pacote da versão publicada no GitHub Pages, confere o SHA-256 e guarda no volume `atualizacoes`.
 2. Os aparelhos com esse servidor configurado baixam a versão dele, pela rede local, sem precisar de internet. Com internet, a versão mais nova é sempre a do GitHub; o servidor local só define a versão quando não há internet. Se o download pelo servidor local falhar (por exemplo, servidor reiniciando), o app tenta na hora pelo GitHub, com o mesmo checksum. A aba Atualizações mostra se a verificação foi pela internet ou pelo servidor local e, em cada atualização aplicada, de onde veio o download.
 3. A versão, o pacote e o checksum são os mesmos do GitHub; a numeração e a auditoria continuam vindo do pipeline.
 

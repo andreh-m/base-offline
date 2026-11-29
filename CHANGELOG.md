@@ -5,6 +5,10 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Intervalo de verificação de atualizações ajustável por aparelho (5, 15, 30, 60 min ou só ao abrir) na aba Atualizações.
+- Servidor: intervalo do espelho de atualizações configurável por `ATUALIZACOES_INTERVALO_MIN` no `.env` (padrão 10 min).
+
+## [6] — 29/11/2026
 - Atualização: com internet, a versão mais nova é sempre a do GitHub; sem internet, a do servidor local. O download sai do servidor local quando ele tem a mesma versão e, se falhar, tenta na hora pelo GitHub.
 - Aba Atualizações mostra se a verificação foi pela internet ou pelo servidor local, e de onde veio cada atualização aplicada.
 

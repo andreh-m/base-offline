@@ -20,7 +20,8 @@ import { config } from './config';
  */
 const MANIFESTO = 'https://andreh-m.github.io/base-offline/latest.json';
 export const PAGINA_APK = 'https://github.com/andreh-m/base-offline/releases/latest';
-const INTERVALO_MS = 30 * 60 * 1000;
+/** Opções do intervalo de verificação, em minutos (0 = só ao abrir e ao voltar para o app). */
+export const OPCOES_INTERVALO_MIN = [5, 15, 30, 60, 0];
 const CHAVE_ESTADO = 'atualizacao.estado';
 const CHAVE_PENDENTE = 'atualizacao.pendente';
 const CHAVE_APLICADAS = 'atualizacao.aplicadas';
@@ -290,6 +291,15 @@ function registrarAplicacao() {
   estado.aplicadas = aplicadas;
 }
 
+let timerVerificacao: ReturnType<typeof setInterval> | undefined;
+
+/** (Re)agenda a verificação periódica conforme config.intervaloAtualizacaoMin. */
+export function reagendarVerificacao() {
+  clearInterval(timerVerificacao);
+  const min = config.intervaloAtualizacaoMin;
+  if (min > 0) timerVerificacao = setInterval(verificarAtualizacao, min * 60 * 1000);
+}
+
 /** Inicia o controle de versões. Chamar uma vez, na abertura do app. */
 export async function iniciarAtualizacoes() {
   if (!nativo) return;
@@ -309,6 +319,6 @@ export async function iniciarAtualizacoes() {
   aoMudarConexao(() => {
     if (conexao.online && ['offline', 'erro', 'disponivel'].includes(estado.status)) verificarAtualizacao();
   });
-  setInterval(verificarAtualizacao, INTERVALO_MS);
+  reagendarVerificacao();
   verificarAtualizacao();
 }

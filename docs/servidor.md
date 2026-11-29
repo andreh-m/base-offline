@@ -41,7 +41,7 @@ Cada aparelho simulado é identificado pelo parâmetro `?dispositivo=Nome` na UR
 
 ## Atualização dos aparelhos pela rede local
 
-O servidor também guarda uma cópia da última versão do app publicada no GitHub e a entrega aos aparelhos que estiverem configurados com ele. Basta o notebook ter internet de vez em quando; os celulares se atualizam pela rede local. Detalhes em [atualizacoes.md](atualizacoes.md#atualização-pela-rede-local).
+O servidor também guarda uma cópia da última versão do app publicada no GitHub e a entrega aos aparelhos que estiverem configurados com ele. Basta o notebook ter internet de vez em quando; os celulares se atualizam pela rede local. O servidor busca versão nova a cada 10 minutos; para mudar, defina `ATUALIZACOES_INTERVALO_MIN` no `.env` e rode `docker compose up -d api`. Detalhes em [atualizacoes.md](atualizacoes.md#atualização-pela-rede-local).
 
 ## Auditoria dos dados
 

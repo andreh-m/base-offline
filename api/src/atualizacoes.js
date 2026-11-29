@@ -14,7 +14,9 @@ import { join } from 'node:path';
 
 const ORIGEM = process.env.ATUALIZACOES_ORIGEM || 'https://andreh-m.github.io/base-offline/latest.json';
 const PASTA = process.env.ATUALIZACOES_PASTA || '/data/atualizacoes';
-const INTERVALO_MS = 10 * 60 * 1000;
+// Intervalo entre buscas no GitHub, em minutos (ATUALIZACOES_INTERVALO_MIN no .env; padrão 10, mínimo 1)
+const INTERVALO_MIN = Math.max(1, Number(process.env.ATUALIZACOES_INTERVALO_MIN) || 10);
+const INTERVALO_MS = INTERVALO_MIN * 60 * 1000;
 const ARQUIVO_BUNDLE = /^bundle-\d+\.zip$/;
 
 let ultimaTentativa = null;
@@ -88,7 +90,7 @@ export function rotasAtualizacoes(app) {
 
   app.get('/api/atualizacoes/status', async (_req, res) => {
     const m = await manifestoLocal();
-    res.json({ origem: ORIGEM, versao: m?.version ?? null, ultimaTentativa, ultimoErro });
+    res.json({ origem: ORIGEM, versao: m?.version ?? null, intervaloMin: INTERVALO_MIN, ultimaTentativa, ultimoErro });
   });
 
   app.get('/api/atualizacoes/:arquivo', (req, res) => {

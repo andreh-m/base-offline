@@ -80,6 +80,14 @@ export const config = {
   set atualizarSoWifi(valor: boolean) {
     gravar('atualizarSoWifi', valor ? '1' : '0');
   },
+  /** De quantos em quantos minutos verificar atualizações com o app aberto (0 = só ao abrir e ao voltar). */
+  get intervaloAtualizacaoMin() {
+    const v = Number(ler('intervaloAtualizacaoMin'));
+    return ler('intervaloAtualizacaoMin') !== '' && Number.isFinite(v) && v >= 0 ? v : 30;
+  },
+  set intervaloAtualizacaoMin(valor: number) {
+    gravar('intervaloAtualizacaoMin', String(Math.max(0, Math.round(valor))));
+  },
   salvar(servidor: string, appKey: string) {
     gravar('servidor', limparUrl(servidor));
     gravar('appKey', appKey.trim());

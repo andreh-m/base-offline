@@ -271,3 +271,8 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .lx-restaurar svg { width: 16px; height: 16px; }
 .link-auditoria { display: flex; align-items: center; gap: .5rem; margin: .75rem 1rem 0; color: var(--primaria); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .link-auditoria svg { width: 18px; height: 18px; }
+
+/* Intervalo de verificação de atualizações */
+.opcao-select { align-items: center; margin-top: .6rem; }
+.opcao-select span { flex: 1; }
+.opcao-select select { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; padding: .45rem .5rem; }

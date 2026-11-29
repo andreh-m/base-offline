@@ -42,6 +42,7 @@ services:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/app
       JWT_SECRET: ${JWT_SECRET}
       APP_KEY: ${APP_KEY}
+      ATUALIZACOES_INTERVALO_MIN: ${ATUALIZACOES_INTERVALO_MIN:-10}
     volumes:
       # Espelho das atualizações do app para os aparelhos da rede local
       - atualizacoes:/data/atualizacoes
