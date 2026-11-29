@@ -1,0 +1,143 @@
+name: Build e publicação
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # histórico completo, para comparar com o build anterior na auditoria
+
+      - name: Registrar início
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web
+        env:
+          VITE_BUILD: ${{ github.run_number }}
+        run: |
+          npm install
+          npm run build
+
+      - name: Projeto Android
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+          # Número de build do Android crescente a cada versão. Sem isso, um APK novo instalado por cima
+          # não é reconhecido como novo e o app continua na última atualização baixada (ver docs/atualizacoes.md).
+          sed -i -E "s/versionCode [0-9]+/versionCode $((1000 + ${{ github.run_number }}))/; s/versionName \"[^\"]*\"/versionName \"${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Compilar APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Assinar APK
+        working-directory: ${{ github.workspace }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            # Chave própria cadastrada nos secrets (recomendado fora de testes)
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/app.jks
+            SENHA="$KEYSTORE_PASSWORD"
+          else
+            # Chave gerada pelo próprio build no primeiro uso e guardada no repositório (ver docs/decisoes.md)
+            if [ ! -f .signing/estoque.jks ]; then
+              mkdir -p .signing
+              openssl rand -hex 24 > .signing/senha.txt
+              keytool -genkeypair -noprompt -keystore .signing/estoque.jks -storetype PKCS12 \
+                -alias estoque -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$(cat .signing/senha.txt)" -keypass "$(cat .signing/senha.txt)" \
+                -dname "CN=base-offline, O=Teste, C=BR"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add .signing
+              git commit -m "Gera chave de assinatura de teste"
+              git pull --rebase
+              git push
+            fi
+            cp .signing/estoque.jks /tmp/app.jks
+            SENHA="$(cat .signing/senha.txt)"
+          fi
+          export SENHA
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          UNSIGNED=app/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/app.jks --ks-pass env:SENHA \
+            --out app/estoque.apk /tmp/aligned.apk
+          rm /tmp/app.jks
+
+      - name: Preparar atualização automática
+        run: |
+          mkdir -p ../pages
+          (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
+          # O manifesto (latest.json) é gerado no passo de auditoria, com tamanho, checksum e notas
+
+      - name: Gerar registro de auditoria e manifesto
+        working-directory: ${{ github.workspace }}
+        env:
+          BUILD: ${{ github.run_number }}
+          URL_PACOTES: https://andreh-m.github.io/base-offline
+        run: python3 scripts/auditoria.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estoque-apk
+          path: app/estoque.apk
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Estoque v${{ github.run_number }}
+          body_path: relatorio.md
+          files: app/estoque.apk
+          make_latest: true
+
+      - name: Versionar auditoria no repositório
+        working-directory: ${{ github.workspace }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add auditoria
+          git commit -m "Auditoria: v${{ github.run_number }}"
+          git pull --rebase --autostash
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+
+      - uses: actions/deploy-pages@v4
