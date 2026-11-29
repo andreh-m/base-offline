@@ -79,7 +79,8 @@ async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
   const soExclusao = !regra.editar && regra.excluir;
   if (soExclusao && (op === 'DELETE' || op === 'PATCH')) {
     const campos = Object.keys(data ?? {});
-    if (op === 'PATCH' && (campos.length === 0 || campos.some((c) => c !== 'excluido_em'))) {
+    // excluido_por vem do aparelho só como informação; o servidor grava o aparelho do token
+    if (op === 'PATCH' && (!campos.includes('excluido_em') || campos.some((c) => c !== 'excluido_em' && c !== 'excluido_por'))) {
       throw new Rejeicao(`Registros de ${table} não podem ser alterados; para corrigir, exclua ou registre um movimento contrário`);
     }
     const r = await cliente.query(
