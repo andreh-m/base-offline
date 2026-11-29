@@ -1081,8 +1081,16 @@ const telaTabelas: Tela = async (signal, escolhida = '') => {
     <div class="tabela-rolagem"><table class="tabela-dados"></table></div>
     <p class="nota">Dados do banco local deste aparelho, incluindo excluídos (coluna excluido_em). Para ver e editar o banco do servidor, abra o Adminer no navegador: no notebook, http://localhost:8091; no celular, ${esc(config.servidor ? config.servidor.replace(/:\d+$/, '') : 'http://IP-DO-NOTEBOOK')}:8091 (se liberado na rede).</p>`;
   $<HTMLSelectElement>('#t-tabela', tela).addEventListener('change', (e) => location.replace(`#/tabelas/${(e.target as HTMLSelectElement).value}`));
-  const linhas = await db.getAll<Record<string, unknown>>(`SELECT * FROM ${tabela} ORDER BY rowid DESC LIMIT 500`);
-  const total = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabela}`);
+  // As tabelas do PowerSync são views (sem rowid): ordena pela data de criação
+  let linhas: Record<string, unknown>[];
+  let total: { n: number };
+  try {
+    linhas = await db.getAll<Record<string, unknown>>(`SELECT * FROM ${tabela} ORDER BY criado_em DESC LIMIT 500`);
+    total = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabela}`);
+  } catch (err) {
+    if (!signal.aborted) $('#t-info', tela).textContent = `Não foi possível ler a tabela: ${(err as Error)?.message ?? err}`;
+    return;
+  }
   if (signal.aborted) return;
   const colunas = linhas.length ? Object.keys(linhas[0]) : [];
   $('#t-info', tela).textContent = `${total.n} ${total.n === 1 ? 'linha' : 'linhas'}${total.n > 500 ? ' (mostrando as 500 mais recentes)' : ''}`;

@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Corrige Auditoria › Tabelas, que ficava em "Carregando…".
+
+## [15] — 29/11/2026
 - Versão no canto do topo, depois do ícone de sincronização; tocar leva à aba Atualizações.
 - Abas na ordem Estoque, Sincronização, Atualizações, Auditoria.
 - Servidor: Adminer pode ser liberado na rede local (`BANCO_ENDERECO=0.0.0.0`) para ver e editar o banco pelo celular.
