@@ -25,7 +25,7 @@ jobs:
             gh release delete "$tag" --yes --cleanup-tag
           done
           git fetch --tags
-          for tag in $(git tag --list 'build-*'); do
+          for tag in $(git tag --list 'build-*' 'v*'); do
             echo "Apagando tag $tag"
             git push origin --delete "$tag" || true
           done
