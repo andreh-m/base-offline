@@ -11,6 +11,9 @@
  * partir do endereço do servidor e tenta primeiro.
  */
 import { createHash } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -33,17 +36,34 @@ async function manifestoLocal() {
   }
 }
 
-/** Baixa um arquivo e confere o SHA-256; grava no espelho só se bater. */
+/**
+ * Baixa um arquivo em fluxo (sem carregar tudo na memória), calculando o SHA-256 durante o
+ * download, e só o põe no espelho se bater. Assim a API segue respondendo (ping, sincronização)
+ * enquanto baixa o APK, que tem dezenas de MB.
+ */
 async function baixarConferido(url, sha256, nome, timeoutMs) {
   const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-  if (!res.ok) throw new Error(`Download de ${nome} respondeu ${res.status}`);
-  const dados = Buffer.from(await res.arrayBuffer());
-  const sha = createHash('sha256').update(dados).digest('hex');
-  if (sha !== sha256) throw new Error(`${nome} baixado com checksum diferente do manifesto; descartado`);
+  if (!res.ok || !res.body) throw new Error(`Download de ${nome} respondeu ${res.status}`);
   await mkdir(PASTA, { recursive: true });
-  await writeFile(join(PASTA, `${nome}.tmp`), dados);
-  await rename(join(PASTA, `${nome}.tmp`), join(PASTA, nome));
-  return dados.length;
+  const tmp = join(PASTA, `${nome}.tmp`);
+  const hash = createHash('sha256');
+  let bytes = 0;
+  const contar = new Transform({
+    transform(pedaco, _enc, pronto) {
+      hash.update(pedaco);
+      bytes += pedaco.length;
+      pronto(null, pedaco);
+    }
+  });
+  try {
+    await pipeline(Readable.fromWeb(res.body), contar, createWriteStream(tmp));
+    if (hash.digest('hex') !== sha256) throw new Error(`${nome} baixado com checksum diferente do manifesto; descartado`);
+    await rename(tmp, join(PASTA, nome));
+  } catch (err) {
+    await rm(tmp, { force: true });
+    throw err;
+  }
+  return bytes;
 }
 
 const existe = (nome) => stat(join(PASTA, nome)).then(() => true, () => false);
