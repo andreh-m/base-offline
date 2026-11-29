@@ -606,5 +606,81 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46290951101",
     "diff": "https://github.com/andreh-m/base-offline/compare/143df7a96eb7...c5970932171f"
+  },
+  {
+    "build": 7,
+    "data_utc": "2026-11-29T17:48:50+00:00",
+    "commit": "e4ea22e95a1fe48832bb55d83a53e50ccb21452c",
+    "commit_base": "c5970932171f76d347eddfd40bfad18554674385",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 130,
+    "bundle_bytes": 3130576,
+    "bundle_sha256": "5d579f0242e94f80f60e4ee90a888b29ba5798629b1e3d6cb10bff416b490e78",
+    "apk_bytes": 18052389,
+    "apk_sha256": "abd717b68f271322219cdf3b57a7bf49e8acbecb1c2320a0128138ef297905c6",
+    "linhas_adicionadas": 54,
+    "linhas_removidas": 7,
+    "arquivos": [
+      {
+        "arquivo": ".env.example",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 14,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "e4ea22e95a1fe48832bb55d83a53e50ccb21452c",
+        "autor": "andreh-m",
+        "data": "2026-11-29T14:46:23-03:00",
+        "mensagem": "Intervalos de verificação de atualizações configuráveis"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46291467008",
+    "diff": "https://github.com/andreh-m/base-offline/compare/c5970932171f...e4ea22e95a1f"
   }
 ]
