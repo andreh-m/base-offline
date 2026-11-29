@@ -1,6 +1,7 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar } from './db/database';
 import { config } from './config';
+import { VERSAO } from './atualizacao';
 import * as repo from './repo';
 import type { Movimentacao } from './db/schema';
 
@@ -248,6 +249,7 @@ const telaConfig: Tela = (signal) => {
       <dt>Última sincronização</dt><dd id="d-sync"></dd>
       <dt>Alterações aguardando envio</dt><dd id="d-pend"></dd>
       <dt>Erro</dt><dd id="d-erro"></dd>
+      <dt>Versão do app</dt><dd>${esc(VERSAO)}</dd>
       <dt>Identificador deste aparelho</dt><dd class="id">${esc(config.dispositivo)}</dd>
     </dl>`;
 
