@@ -67,7 +67,7 @@ svg { flex: none; }
 /* Sinal do servidor (ping) no lugar do ícone de internet; tocar mostra o balão */
 button.ind { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .balao-sinal {
-  position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; max-width: 16rem;
+  position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; width: min(18rem, calc(100vw - 1.5rem));
   padding: .55rem .75rem; border-radius: 10px; background: var(--tinta); color: var(--fundo);
   font-size: .82rem; line-height: 1.45; box-shadow: 0 6px 18px rgb(0 0 0 / .2);
 }
@@ -292,3 +292,29 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .rs-rodape { display: flex; gap: .5rem; margin: 1rem; }
 .rs-rodape .botao { flex: 1; }
 a.lx-restaurar { text-decoration: none; }
+
+/* Balão do sinal: servidor, gráfico do ping, Wi-Fi e internet */
+.balao-sinal p { margin: .15rem 0; }
+.balao-sinal .bs-titulo { margin-bottom: .35rem; font-weight: 700; }
+.balao-sinal .bs-titulo span { display: block; font-weight: 500; opacity: .8; font-size: .78rem; overflow-wrap: anywhere; }
+.balao-sinal .bs-sub { font-size: .76rem; opacity: .9; }
+.balao-sinal .bs-suave { opacity: .7; }
+.balao-sinal .bs-vazio { opacity: .7; font-size: .76rem; }
+.bs-grafico { display: block; width: 100%; height: auto; margin: .35rem 0 .1rem; }
+.bs-grafico .bs-eixo { stroke: currentColor; stroke-opacity: .25; }
+.bs-grafico .bs-linha { fill: none; stroke: var(--entrada); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.bs-grafico .bs-media { stroke: var(--aviso); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.bs-grafico .bs-falha { stroke: var(--saida); stroke-width: 2; }
+.bs-grafico .bs-escala { fill: currentColor; fill-opacity: .6; font-size: 9px; text-anchor: end; }
+.bs-legenda { font-size: .7rem; opacity: .75; }
+.bs-legenda i { display: inline-block; width: .9rem; height: 0; margin: 0 .25rem .2rem .4rem; vertical-align: middle; border-top: 2px solid var(--entrada); }
+.bs-legenda i:first-child { margin-left: 0; }
+.bs-legenda .bs-l-media { border-top: 2px dashed var(--aviso); }
+.bs-barras { display: inline-flex; align-items: flex-end; gap: 2px; height: .8rem; margin-right: .25rem; vertical-align: -1px; }
+.bs-barras i { width: 4px; background: currentColor; opacity: .25; border-radius: 1px; }
+.bs-barras i:nth-child(1) { height: 30%; } .bs-barras i:nth-child(2) { height: 55%; } .bs-barras i:nth-child(3) { height: 80%; } .bs-barras i:nth-child(4) { height: 100%; }
+.bs-barras i.on { opacity: 1; }
+.bs-q { display: inline-block; padding: 0 .4rem; border-radius: 999px; font-size: .7rem; font-weight: 700; color: #fff; }
+.bs-q-boa { background: var(--entrada); } .bs-q-regular { background: var(--aviso); } .bs-q-ruim { background: var(--saida); }
+.bs-botao { margin-top: .3rem; width: 100%; padding: .4rem .5rem; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .76rem; cursor: pointer; }
+.botao-limpar { margin: .75rem 1rem 0; }

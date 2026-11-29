@@ -11,10 +11,12 @@ import {
   baixarAgora,
   aplicarAgora,
   reagendarVerificacao,
+  limparHistoricoAplicadas,
   OPCOES_INTERVALO_MIN,
   type InfoVersao
 } from './atualizacao';
 import * as repo from './repo';
+import { rede, lerWifi, permitirLocalizacaoWifi, medirInternet, estimativaConexao, media } from './rede';
 import type { Movimentacao } from './db/schema';
 
 // ── utilidades ─────────────────────────────────────────────────────────
@@ -139,7 +141,9 @@ function estadoSync(): { estado: EstadoSync; texto: string } {
  * estiver visível. Aparece no topo, no lugar do ícone de internet, e na aba Sincronização.
  */
 const INTERVALO_PING = 5000;
-const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[] };
+const MAX_PING = 30;
+/** medicoes: só os valores ok (média); serie: cada medição, null = sem resposta (gráfico). */
+const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[], serie: [] as (number | null)[] };
 let timerPing: ReturnType<typeof setTimeout> | undefined;
 let medindo = false;
 
@@ -153,9 +157,11 @@ async function medirPing() {
     medindo = true;
     const r = await testarServidor();
     medindo = false;
+    ping.serie.push(r.ok ? r.ms : null);
+    if (ping.serie.length > MAX_PING) ping.serie.shift();
     if (r.ok) {
       ping.medicoes.push(r.ms);
-      if (ping.medicoes.length > 10) ping.medicoes.shift();
+      if (ping.medicoes.length > MAX_PING) ping.medicoes.shift();
       ping.ms = r.ms;
       ping.media = Math.round(ping.medicoes.reduce((a, b) => a + b, 0) / ping.medicoes.length);
       ping.falhou = false;
@@ -170,7 +176,7 @@ async function medirPing() {
 
 /** Recomeça a medição do zero (servidor trocado, pausa, internet voltou). */
 function reiniciarPing() {
-  Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [] });
+  Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [], serie: [] });
   pintarIndicadores();
   medirPing();
 }
@@ -182,6 +188,93 @@ function textoPing() {
   if (ping.falhou) return 'sem resposta';
   if (ping.ms == null) return 'medindo…';
   return `${ping.ms} ms${ping.medicoes.length > 1 ? ` · média ${ping.media} ms` : ''}`;
+}
+
+/** Gráfico de linha do ping (últimas medições) com a média tracejada; falhas como marcas vermelhas. */
+function graficoPing(serie: (number | null)[], mediaMs: number | null) {
+  const L = 240, A = 64, m = 4;
+  if (serie.length < 2) return `<p class="bs-vazio">Coletando medições…</p>`;
+  const valores = serie.filter((v): v is number => v != null);
+  const max = Math.max(50, ...valores, mediaMs ?? 0) * 1.15;
+  const x = (i: number) => m + (i * (L - 2 * m)) / (MAX_PING - 1);
+  const y = (v: number) => A - m - (v / max) * (A - 2 * m);
+  const desloc = MAX_PING - serie.length;
+  const trechos: string[] = [];
+  let atual: string[] = [];
+  serie.forEach((v, i) => {
+    if (v == null) {
+      if (atual.length) trechos.push(atual.join(' '));
+      atual = [];
+    } else atual.push(`${x(i + desloc).toFixed(1)},${y(v).toFixed(1)}`);
+  });
+  if (atual.length) trechos.push(atual.join(' '));
+  const falhas = serie
+    .map((v, i) => (v == null ? `<line x1="${x(i + desloc)}" x2="${x(i + desloc)}" y1="${A - m - 10}" y2="${A - m}" class="bs-falha"/>` : ''))
+    .join('');
+  const linhaMedia = mediaMs != null ? `<line x1="${m}" x2="${L - m}" y1="${y(mediaMs)}" y2="${y(mediaMs)}" class="bs-media"/>` : '';
+  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Gráfico do ping: últimas ${serie.length} medições, média ${mediaMs ?? '—'} ms">
+    <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>
+    ${linhaMedia}
+    ${trechos.map((p) => `<polyline points="${p}" class="bs-linha"/>`).join('')}
+    ${falhas}
+    <text x="${L - m}" y="11" class="bs-escala">${Math.round(max)} ms</text>
+  </svg>
+  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições (a cada ${INTERVALO_PING / 1000} s)</p>`;
+}
+
+const barras = (nivel: number, niveis: number) =>
+  Array.from({ length: Math.max(niveis - 1, 1) }, (_, i) => `<i class="${i < nivel ? 'on' : ''}"></i>`).join('');
+
+/** Conteúdo do balão do sinal: servidor, ping com gráfico, Wi-Fi e internet. */
+function conteudoBalao() {
+  const servidor = config.servidor ? config.servidor.replace(/^https?:\/\//, '') : '';
+  const partes: string[] = [];
+  partes.push(`<p class="bs-titulo">Servidor <span>${esc(servidor || 'não configurado')}</span></p>`);
+  if (pingAtivo()) {
+    partes.push(`<p><b>Ping</b> ${esc(textoPing())}</p>`);
+    partes.push(graficoPing(ping.serie, ping.media));
+  } else {
+    partes.push(`<p><b>Ping</b> ${esc(textoPing().replace(/^— \(|\)$/g, ''))}</p>`);
+  }
+
+  // Wi-Fi
+  const w = rede.wifi;
+  if (conexao.tipo === 'wifi' || w?.ssid) {
+    if (w && w.rssi != null && w.rssi > -127) {
+      const nome = w.ssid ? `“${esc(w.ssid)}”` : '<span class="bs-suave">nome oculto</span>';
+      const ghz = w.frequenciaMHz && w.frequenciaMHz > 0 ? ` · ${(w.frequenciaMHz / 1000).toFixed(1).replace('.', ',')} GHz` : '';
+      const vel = w.velocidadeMbps && w.velocidadeMbps > 0 ? ` · ${w.velocidadeMbps} Mbps` : '';
+      partes.push(`<p><b>Wi-Fi</b> ${nome}</p>
+        <p class="bs-sub"><span class="bs-barras">${barras(w.nivel ?? 0, w.niveis ?? 5)}</span> sinal ${w.nivel ?? 0} de ${(w.niveis ?? 5) - 1} (${w.rssi} dBm)${vel}${ghz}</p>`);
+      if (!w.ssid && !w.permissaoLocalizacao) {
+        partes.push(`<button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o nome do Wi-Fi</button>`);
+      } else if (!w.ssid) {
+        partes.push(`<p class="bs-sub bs-suave">Ligue a localização do aparelho para o Android mostrar o nome da rede.</p>`);
+      }
+    } else {
+      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">${esc(rede.wifiIndisponivel || 'lendo…')}</span></p>`);
+    }
+  } else {
+    partes.push(`<p><b>Conexão</b> ${esc(textoConexao())}</p>`);
+  }
+
+  // Internet
+  const est = estimativaConexao();
+  const i = rede.internet;
+  const mediaInternet = media(i.medicoes);
+  const latencia = !conexao.online
+    ? 'sem internet'
+    : i.falhou
+      ? 'sem resposta da internet'
+      : i.ms == null
+        ? 'medindo…'
+        : `${i.ms} ms${i.medicoes.length > 1 ? ` · média ${mediaInternet} ms` : ''}`;
+  const qualidade = !conexao.online || i.falhou ? 'ruim' : i.ms == null ? '' : i.ms < 150 ? 'boa' : i.ms < 400 ? 'regular' : 'ruim';
+  partes.push(`<p><b>Internet</b> ${qualidade ? `<span class="bs-q bs-q-${qualidade}">${qualidade}</span> ` : ''}${esc(latencia)}</p>`);
+  if (est && (est.tipo || est.mbps)) {
+    partes.push(`<p class="bs-sub bs-suave">Estimativa do Android: ${est.tipo ? esc(est.tipo.toUpperCase()) : ''}${est.mbps ? ` · ~${String(est.mbps).replace('.', ',')} Mbps` : ''}${est.rtt ? ` · ${est.rtt} ms` : ''}</p>`);
+  }
+  return partes.join('');
 }
 
 function pintarIndicadores() {
@@ -198,7 +291,7 @@ function pintarIndicadores() {
   const rotulo = `Internet: ${textoConexao()}${pingAtivo() ? ` · Ping do servidor: ${textoPing()}` : ''}`;
   net.setAttribute('aria-label', rotulo);
   const balao = $('.balao-sinal');
-  if (!balao.hidden) balao.innerHTML = `<b>Ping do servidor:</b> ${esc(pingAtivo() ? textoPing() : textoPing().replace(/^— \(|\)$/g, ''))}<br><b>Internet:</b> ${esc(textoConexao())}`;
+  if (!balao.hidden) balao.innerHTML = conteudoBalao();
 
   const { estado, texto } = estadoSync();
   const sync = $('.ind-sync');
@@ -576,6 +669,7 @@ const telaAtualizacoes: Tela = (signal) => {
 
     <h2 class="secao">Atualizações aplicadas neste aparelho</h2>
     <ul class="registros" id="a-aplicadas"></ul>
+    <button class="botao botao-secundario botao-limpar" type="button" id="a-limpar">Limpar histórico deste aparelho</button>
 
     <h2 class="secao">Versões publicadas</h2>
     <ul class="registros" id="a-historico"></ul>`;
@@ -641,6 +735,12 @@ const telaAtualizacoes: Tela = (signal) => {
   $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
   $('#a-baixar', tela).addEventListener('click', () => baixarAgora());
   $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
+  $('#a-limpar', tela).addEventListener('click', () => {
+    if (!atualizacao.aplicadas.length) return toast('O histórico já está vazio');
+    if (!confirm('Apagar a lista de atualizações aplicadas neste aparelho? Não dá para desfazer.')) return;
+    limparHistoricoAplicadas();
+    toast('Histórico de atualizações apagado');
+  });
   $<HTMLSelectElement>('#a-intervalo', tela).addEventListener('change', (e) => {
     config.intervaloAtualizacaoMin = Number((e.target as HTMLSelectElement).value);
     reagendarVerificacao();
@@ -945,18 +1045,31 @@ export function iniciarUI() {
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
   aoMudarConexao(reiniciarPing);
-  // Balão do ping: abre ao tocar no ícone de sinal e fecha sozinho ou ao tocar fora
-  let fecharBalao: ReturnType<typeof setTimeout> | undefined;
+  // Balão do sinal: abre ao tocar no ícone e fica aberto até tocar fora. Enquanto aberto,
+  // mede também o Wi-Fi e a internet a cada 5 s (fechado, só o ping do servidor roda).
+  let timerRede: ReturnType<typeof setInterval> | undefined;
   const balao = $('.balao-sinal');
+  const atualizarRede = async () => {
+    await Promise.all([lerWifi(), conexao.online ? medirInternet() : Promise.resolve()]);
+    if (!balao.hidden) pintarIndicadores();
+  };
   const mostrarBalao = (abrir: boolean) => {
-    clearTimeout(fecharBalao);
+    clearInterval(timerRede);
     balao.hidden = !abrir;
     $('.ind-internet').setAttribute('aria-expanded', String(abrir));
     if (abrir) {
       pintarIndicadores();
-      fecharBalao = setTimeout(() => mostrarBalao(false), 5000);
+      atualizarRede();
+      timerRede = setInterval(atualizarRede, INTERVALO_PING);
     }
   };
+  balao.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if ((e.target as HTMLElement).closest('[data-acao="permitir-wifi"]')) {
+      await permitirLocalizacaoWifi();
+      pintarIndicadores();
+    }
+  });
   $('.ind-internet').addEventListener('click', (e) => {
     e.stopPropagation();
     mostrarBalao(balao.hidden);

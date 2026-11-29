@@ -47,6 +47,20 @@ services:
       # Espelho das atualizações do app para os aparelhos da rede local
       - atualizacoes:/data/atualizacoes
 
+  adminer:
+    # Administração do banco (ver tabelas e valores, editar direto). Só no próprio notebook:
+    # a porta fica presa a 127.0.0.1 e o login pede a senha do Postgres (POSTGRES_PASSWORD).
+    # Alterações feitas aqui entram na trilha de auditoria como "alteração direta no banco".
+    image: adminer:5
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:${PORTA_BANCO:-8091}:8080"
+
   caddy:
     # Caddy com a versão web do app embutida (ver web/Dockerfile)
     build:

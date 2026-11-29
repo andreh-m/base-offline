@@ -38,6 +38,8 @@ echo "  Simulador de aparelhos:  http://localhost$SUFIXO/simulador.html"
 echo "  App na versão web:       http://localhost$SUFIXO"
 [ -n "$IP" ] && echo "  Endereço para o celular: http://$IP$SUFIXO   (mesma rede Wi-Fi)"
 echo "  Chave do app (APP_KEY):  $APP_KEY"
+PORTA_BANCO=$(grep -E '^PORTA_BANCO=' .env | cut -d= -f2 || true)
+echo "  Banco de dados (Adminer): http://localhost:${PORTA_BANCO:-8091}   (só neste computador; senha = POSTGRES_PASSWORD do .env)"
 echo
 echo "Para desligar: docker compose down (os dados ficam guardados)."
 URL="http://localhost$SUFIXO/simulador.html?chave=$APP_KEY"

@@ -58,6 +58,8 @@ Write-Host "  Simulador de aparelhos:  http://localhost$sufixo/simulador.html"
 Write-Host "  App na versão web:       http://localhost$sufixo"
 if ($ip) { Write-Host "  Endereço para o celular: http://$ip$sufixo   (mesma rede Wi-Fi)" }
 Write-Host "  Chave do app (APP_KEY):  $($cfg['APP_KEY'])"
+$portaBanco = if ($cfg['PORTA_BANCO']) { $cfg['PORTA_BANCO'] } else { '8091' }
+Write-Host "  Banco de dados (Adminer): http://localhost:$portaBanco   (só neste computador; senha = POSTGRES_PASSWORD do .env)"
 Write-Host ""
 Write-Host "No celular: aba Sincronização > informe o endereço e a chave acima > Salvar e conectar."
 Write-Host "Se o Windows perguntar sobre o firewall, permita o acesso em redes privadas."

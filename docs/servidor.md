@@ -53,6 +53,22 @@ docker compose exec db psql -U postgres -d app -c "select criado_em, tabela, aca
 
 As migrações do banco (colunas novas, tabela e gatilhos de auditoria) são aplicadas pela API ao iniciar (`api/src/migracoes.js`), tanto em bancos novos quanto nos existentes.
 
+## Administração do banco (Adminer)
+
+Para ver as tabelas e os valores e editar direto no banco, abra **http://localhost:8091** no notebook do servidor (só funciona nele; a porta muda em `PORTA_BANCO` no `.env`). No login:
+
+| Campo | Valor |
+|---|---|
+| Sistema | PostgreSQL |
+| Servidor | `db` |
+| Usuário | `postgres` |
+| Senha | `POSTGRES_PASSWORD` do arquivo `.env` |
+| Base de dados | `app` |
+
+Tabelas principais: `produtos`, `movimentacoes`, `auditoria` (trilha de alterações), `sync_rejeicoes`. O banco `powersync_storage` é interno do serviço de sincronização e não deve ser editado.
+
+Edições feitas aqui valem na hora: chegam aos aparelhos pela sincronização e entram na trilha de auditoria como "alteração direta no banco". Elas não passam pelas regras da API (validações e conflitos), então cuidado com valores inválidos e com apagar linhas de vez (`DELETE`), que não vão para a Lixeira.
+
 ## Componentes
 
 | Serviço | Função |
@@ -60,6 +76,7 @@ As migrações do banco (colunas novas, tabela e gatilhos de auditoria) são apl
 | `db` (PostgreSQL 18) | Banco central, com replicação lógica habilitada |
 | `powersync` | Transmite as mudanças do banco para os aparelhos (rota `/powersync`) |
 | `api` (Node.js 22) | Emite tokens, aplica as regras de conflito (`api/src/upload.js`) e espelha as atualizações do app (`api/src/atualizacoes.js`) |
+| `adminer` | Administração do banco pelo navegador, só em `localhost` (porta `PORTA_BANCO`, padrão 8091) |
 | `caddy` | Ponto de entrada único; serve a versão web e o simulador; HTTPS automático com domínio |
 
 ## Nuvem

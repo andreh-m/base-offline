@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- **Exige instalar o APK novo.** Balão do sinal mostra o nome do Wi-Fi, o sinal (barras e dBm), a velocidade e a frequência (plugin nativo; o nome precisa da permissão de localização).
+- Balão do sinal: servidor, gráfico do ping com média (últimas 30 medições) e qualidade da internet (latência até a internet e estimativa do Android). Fica aberto até tocar fora.
+- Botão para limpar o histórico de atualizações do aparelho.
+- Servidor: administração do banco pelo navegador (Adminer em http://localhost:8091, só no notebook).
+
+## [8] — 29/11/2026
 - Excluir um produto exclui junto todos os movimentos dele.
 - Restaurar produto abre uma tela para escolher quais movimentos voltam; vêm marcados os excluídos junto com o produto, e o saldo resultante aparece antes de confirmar.
 - **Exige instalar o APK novo.** Libera `http` na parte nativa do Android, para o download de atualizações pelo servidor local funcionar (antes falhava sempre).

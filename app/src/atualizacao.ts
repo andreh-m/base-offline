@@ -288,6 +288,12 @@ export async function aplicarAgora() {
   await CapacitorUpdater.set({ id: idPronta });
 }
 
+/** Apaga a lista de atualizações aplicadas neste aparelho. */
+export function limparHistoricoAplicadas() {
+  gravarJson(CHAVE_APLICADAS, []);
+  atualizar({ aplicadas: [] });
+}
+
 /** Ao abrir numa versão recém-aplicada, conclui o registro com o horário e o tempo de aplicação. */
 function registrarAplicacao() {
   const p = lerJson<(RegistroAtualizacao & { aplicandoDesde?: number }) | null>(CHAVE_PENDENTE, null);

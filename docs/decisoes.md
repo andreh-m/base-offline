@@ -67,6 +67,12 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** excluir um produto marca, na mesma transação, os movimentos ativos dele como excluídos com `excluido_com_produto = true`. A tela de restaurar lista os movimentos excluídos do produto, com os excluídos junto já marcados e os excluídos antes desmarcados, e mostra o saldo resultante. Continua sendo exclusão lógica (DT-08); a trilha de auditoria registra cada movimento.
 **Consequências:** o histórico e o saldo voltam exatamente como estavam se a pessoa aceitar a sugestão. Um movimento registrado offline num produto que outro aparelho excluiu chega ativo num produto excluído; aparece na tela de restaurar como movimento ativo. Produtos excluídos antes desta mudança mantêm os movimentos ativos.
 
+## DT-12 — Administração do banco com Adminer e plugin nativo de Wi-Fi
+
+**Contexto:** o responsável quer ver e editar o banco direto, e ver no app o nome do Wi-Fi e a qualidade do sinal.
+**Decisão:** serviço `adminer` no `docker-compose.yml`, preso a `127.0.0.1` (só no notebook) e protegido pela senha do Postgres; as edições diretas são capturadas pela trilha de auditoria. Para o Wi-Fi, um plugin nativo próprio (`app/nativo/android/WifiInfoPlugin.java`), copiado e registrado pelo pipeline, com as permissões de Wi-Fi e localização (o Android só revela o nome da rede com localização).
+**Consequências:** edições pelo Adminer não passam pelas regras da API. O plugin exige APK novo (v9) e a permissão de localização, pedida só quando a pessoa toca no botão do balão.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.
