@@ -560,5 +560,51 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46289876608",
     "diff": "https://github.com/andreh-m/base-offline/compare/efb466e20373...143df7a96eb7"
+  },
+  {
+    "build": 6,
+    "data_utc": "2026-11-29T17:43:21+00:00",
+    "commit": "c5970932171f76d347eddfd40bfad18554674385",
+    "commit_base": "143df7a96eb7d16cdfc76093566312d074c23204",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 140,
+    "bundle_bytes": 3130264,
+    "bundle_sha256": "602dbe441047011c56686ece7b846197a8b5e56465f4f9acf7193ac3d48b0bb5",
+    "apk_bytes": 18052389,
+    "apk_sha256": "136fc297d205af377617153d74df4f04bd5993c15ac0cf6a58ae448509abadfc",
+    "linhas_adicionadas": 67,
+    "linhas_removidas": 20,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 57,
+        "linhas_removidas": 16
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "c5970932171f76d347eddfd40bfad18554674385",
+        "autor": "andreh-m",
+        "data": "2026-11-29T14:40:49-03:00",
+        "mensagem": "Atualização: versão definida pelo GitHub com internet e plano B no download"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46290951101",
+    "diff": "https://github.com/andreh-m/base-offline/compare/143df7a96eb7...c5970932171f"
   }
 ]
