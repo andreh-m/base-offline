@@ -5,6 +5,10 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Alternador de tema no topo: automático (segue o aparelho), claro ou escuro, guardado por aparelho.
+- Balão do sinal sempre com fundo escuro.
+
+## [11] — 29/11/2026
 - Ping do servidor a cada 1 s por padrão, ajustável por aparelho na aba Sincronização (1, 2, 5, 10 ou 30 s). Gráfico com as últimas 60 medições.
 
 ## [10] — 29/11/2026

@@ -80,6 +80,15 @@ export const config = {
   set atualizarSoWifi(valor: boolean) {
     gravar('atualizarSoWifi', valor ? '1' : '0');
   },
+  /** Tema da interface: automático (segue o aparelho), claro ou escuro. */
+  get tema(): 'auto' | 'claro' | 'escuro' {
+    const t = ler('tema');
+    return t === 'claro' || t === 'escuro' ? t : 'auto';
+  },
+  set tema(valor: 'auto' | 'claro' | 'escuro') {
+    gravar('tema', valor === 'auto' ? '' : valor);
+    aplicarTema();
+  },
   /** De quantos em quantos segundos medir o ping do servidor (padrão 1). */
   get intervaloPingSeg() {
     const v = Number(ler('intervaloPingSeg'));
@@ -108,3 +117,10 @@ export const config = {
     return `Aparelho ${id.slice(0, 4).toUpperCase()}`;
   }
 };
+
+/** Aplica o tema escolhido em <html data-tema>; sem escolha, o CSS segue o tema do aparelho. */
+export function aplicarTema() {
+  const t = config.tema;
+  if (t === 'auto') delete document.documentElement.dataset.tema;
+  else document.documentElement.dataset.tema = t;
+}

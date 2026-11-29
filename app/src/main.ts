@@ -3,6 +3,9 @@ import { db, conectar } from './db/database';
 import { iniciarUI } from './ui';
 import { iniciarAtualizacoes } from './atualizacao';
 import { iniciarConexao } from './conexao';
+import { aplicarTema } from './config';
+
+aplicarTema(); // antes de desenhar, para não piscar no tema errado
 
 async function main() {
   await iniciarConexao(); // indicador de internet

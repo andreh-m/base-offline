@@ -72,6 +72,9 @@ const ICONE = {
   busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
   auditoria: svg('<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 11h6"/><path d="M9 15h4"/>'),
   restaurar: svg('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>'),
+  temaAuto: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'),
+  temaClaro: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  temaEscuro: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   lixeira: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')
 };
 
@@ -96,6 +99,7 @@ function montarEstrutura() {
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
       <span class="versao-app" title="Versão do app">${esc(ROTULO_VERSAO)}</span>
+      <button class="botao-tema" type="button"></button>
       <button class="ind ind-internet" type="button" aria-haspopup="true" aria-expanded="false"></button>
       <div class="balao-sinal" role="status" hidden></div>
       <a class="ind ind-sync" href="#/sync" role="img">${ICONE.sync}<span class="selo" hidden></span></a>
@@ -1090,6 +1094,22 @@ export function iniciarUI() {
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
   aoMudarConexao(reiniciarPing);
+
+  // Alternador de tema: automático → claro → escuro
+  const botaoTema = $<HTMLButtonElement>('.botao-tema');
+  const NOME_TEMA = { auto: 'automático (segue o aparelho)', claro: 'claro', escuro: 'escuro' } as const;
+  const pintarTema = () => {
+    const t = config.tema;
+    botaoTema.innerHTML = t === 'claro' ? ICONE.temaClaro : t === 'escuro' ? ICONE.temaEscuro : ICONE.temaAuto;
+    botaoTema.setAttribute('aria-label', `Tema: ${NOME_TEMA[t]}. Tocar para trocar`);
+    botaoTema.title = `Tema: ${NOME_TEMA[t]}`;
+  };
+  botaoTema.addEventListener('click', () => {
+    config.tema = config.tema === 'auto' ? 'claro' : config.tema === 'claro' ? 'escuro' : 'auto';
+    pintarTema();
+    toast(`Tema ${NOME_TEMA[config.tema]}`);
+  });
+  pintarTema();
   // Balão do sinal: abre ao tocar no ícone e fica aberto até tocar fora. Enquanto aberto,
   // mede também o Wi-Fi e a internet a cada 5 s (fechado, só o ping do servidor roda).
   let timerRede: ReturnType<typeof setInterval> | undefined;

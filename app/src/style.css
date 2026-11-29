@@ -20,8 +20,9 @@
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
 }
+/* Tema escuro: automático (segue o aparelho) ou escolhido no topo (data-tema em <html>) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema='claro']) {
     color-scheme: dark;
     --fundo: #0f1a1f;
     --superficie: #17252c;
@@ -34,6 +35,19 @@
     --saida: #f0786c;
     --aviso: #e2a54a;
   }
+}
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --fundo: #0f1a1f;
+  --superficie: #17252c;
+  --tinta: #e4ecef;
+  --suave: #93a5ad;
+  --linha: #2a3b43;
+  --primaria: #4fb3c8;
+  --primaria-tinta: #06242b;
+  --entrada: #5cc48a;
+  --saida: #f0786c;
+  --aviso: #e2a54a;
 }
 *, *::before, *::after { box-sizing: inherit; }
 html, body { margin: 0; background: var(--fundo); color: var(--tinta); }
@@ -67,9 +81,11 @@ svg { flex: none; }
 /* Sinal do servidor (ping) no lugar do ícone de internet; tocar mostra o balão */
 button.ind { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .balao-sinal {
+  /* Sempre escuro, em qualquer tema; cores do gráfico na versão clara para o fundo escuro */
+  --entrada: #5cc48a; --saida: #f0786c; --aviso: #e2a54a;
   position: absolute; top: calc(100% - .25rem); right: .75rem; z-index: 20; width: min(18rem, calc(100vw - 1.5rem));
-  padding: .55rem .75rem; border-radius: 10px; background: var(--tinta); color: var(--fundo);
-  font-size: .82rem; line-height: 1.45; box-shadow: 0 6px 18px rgb(0 0 0 / .2);
+  padding: .55rem .75rem; border-radius: 10px; background: #0f1a1f; color: #e4ecef; border: 1px solid #2a3b43;
+  font-size: .82rem; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .35);
 }
 .balao-sinal[hidden] { display: none; }
 /* Versão do app sempre visível no topo */
@@ -318,3 +334,7 @@ a.lx-restaurar { text-decoration: none; }
 .bs-q-boa { background: var(--entrada); } .bs-q-regular { background: var(--aviso); } .bs-q-ruim { background: var(--saida); }
 .bs-botao { margin-top: .3rem; width: 100%; padding: .4rem .5rem; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .76rem; cursor: pointer; }
 .botao-limpar { margin: .75rem 1rem 0; }
+
+/* Alternador de tema no topo */
+.botao-tema { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; }
+.botao-tema svg { width: 20px; height: 20px; }
