@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+app/android
+.git
+.env
+auditoria
+.signing
