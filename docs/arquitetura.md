@@ -1,0 +1,64 @@
+# Arquitetura
+
+## Visão geral
+
+```
+┌──────────────────────── Aparelho Android ────────────────────────┐
+│  APK (instalado uma vez)                                         │
+│  ├─ Camada nativa: Capacitor 8, SQLite, plugin de atualização    │
+│  └─ Camada web (substituível por atualização automática)         │
+│       ├─ Interface (TypeScript, sem framework)                   │
+│       ├─ Repositório de dados → SQLite local (PowerSync SDK)     │
+│       └─ Verificador de atualização (src/atualizacao.ts)         │
+└──────────────────────────────────────────────────────────────────┘
+          │ HTTPS (opcional)                  │ HTTPS (ao abrir)
+          ▼                                   ▼
+  Servidor de sincronização          GitHub Pages
+  (Docker, opcional)                 latest.json + bundle-N.zip
+```
+
+O app é dividido em duas camadas. A **camada nativa** só muda quando um novo APK é instalado. A **camada web**, que contém toda a interface e as regras do app, é substituída pela atualização automática. Detalhes em [atualizacoes.md](atualizacoes.md).
+
+## Armazenamento de dados
+
+Todos os dados ficam num banco **SQLite no próprio aparelho**, gerenciado pelo PowerSync SDK. O app lê e grava sempre nesse banco, com ou sem internet. Não há dependência de servidor para funcionar.
+
+| Tabela | Padrão | Observações |
+|---|---|---|
+| `produtos` | Cadastro editável | Exclusão lógica (`excluido_em`); `versao` incrementada pelo servidor |
+| `movimentacoes` | Somente inserção | Quantidade positiva (entrada) ou negativa (saída); o saldo é a soma |
+
+Os identificadores são UUID v4 gerados no aparelho, para que registros criados offline em aparelhos diferentes nunca colidam.
+
+**Limitação:** os dados existem só no aparelho enquanto a sincronização estiver desativada. Desinstalar o app ou perder o aparelho apaga os dados.
+
+## Sincronização (opcional)
+
+Quando o endereço de um servidor é informado na tela **Sincronização**, o app passa a trocar alterações com ele nos dois sentidos:
+
+1. Cada gravação local entra numa fila do PowerSync.
+2. Com conexão, a fila é enviada para `POST /api/upload`, onde `api/src/upload.js` aplica as regras de conflito e grava no PostgreSQL.
+3. O serviço PowerSync lê as mudanças do PostgreSQL (replicação lógica) e as transmite a todos os aparelhos.
+
+### Regras de conflito
+
+| Situação | Resultado |
+|---|---|
+| Aparelhos editam campos diferentes do mesmo registro | As duas edições são mantidas (mesclagem por campo) |
+| Aparelhos editam o mesmo campo | Prevalece a alteração que chegar por último ao servidor |
+| Movimentos registrados offline em vários aparelhos | Todos são aceitos; o saldo é a soma |
+| Reenvio da mesma alteração | Ignorado (operação idempotente) |
+| Alteração inválida | Recusada, registrada em `sync_rejeicoes` e revertida no aparelho |
+
+O servidor e sua operação estão descritos em [servidor.md](servidor.md).
+
+## Componentes e versões
+
+| Componente | Tecnologia | Onde |
+|---|---|---|
+| App | Capacitor 8, TypeScript, Vite | `app/` |
+| Banco local | SQLite via `@powersync/capacitor` | aparelho |
+| Atualização automática | `@capgo/capacitor-updater` (modo manual) | `app/src/atualizacao.ts` |
+| Hospedagem das atualizações | GitHub Pages | `andreh-m.github.io/base-offline` |
+| Build e publicação | GitHub Actions | `.github/workflows/apk.yml` |
+| Servidor (opcional) | PostgreSQL 18, PowerSync, Node.js 22, Caddy | `docker-compose.yml` |
