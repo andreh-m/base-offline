@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Aba Sincronização: um único cartão com o estado, os detalhes e o servidor (em "Editar servidor"); saíram a lista repetida, "Testar servidor" e "Pausar sincronização".
+- Ícone de conexão como o de dados do celular: barras de sinal pelo ping e setas ↑↓ que acendem ao enviar e receber.
+- Sem o efeito de "esticar" ao rolar até o topo ou o fim, que deformava as barras fixas.
+- Simulador: botão "Ficar offline / Voltar online" em cada aparelho, no lugar da pausa no app.
+
+## [18] — 29/11/2026
 - Ícone único de conexão no topo: as setas de sincronização formam um anel com as barras de sinal dentro (setas pela sincronização, barras pelo ping).
 - Lista de estoque: rótulo em texto para saldo negativo ou sem estoque e seta indicando que a linha abre o produto.
 - Tela do produto mostra o nome do produto no título.

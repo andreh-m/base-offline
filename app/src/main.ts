@@ -3,13 +3,14 @@ import { db, conectar } from './db/database';
 import { iniciarUI } from './ui';
 import { iniciarAtualizacoes } from './atualizacao';
 import { iniciarConexao } from './conexao';
-import { aplicarTema } from './config';
+import { aplicarTema, config } from './config';
 
 aplicarTema(); // antes de desenhar, para não piscar no tema errado
 
 async function main() {
   await iniciarConexao(); // indicador de internet
   await db.init(); // abre o SQLite local; a partir daqui o app funciona offline
+  config.pausada = false; // a pausa manual saiu da interface; nada fica preso pausado
   iniciarUI();
   conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline
   iniciarAtualizacoes(); // verifica e baixa funcionalidades novas em segundo plano

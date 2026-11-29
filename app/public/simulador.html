@@ -40,7 +40,7 @@
   <button id="abrir" type="button">Abrir aparelhos</button>
   <button id="recarregar" class="sec" type="button">Recarregar todos</button>
 </header>
-<p class="dica">Para testar conflitos e uso offline, abra a aba <b>Sincronização</b> de um aparelho e toque em <b>Pausar sincronização</b>. Faça alterações nele e em outro aparelho, depois retome e veja como os dados se juntam.</p>
+<p class="dica">Para testar conflitos e uso offline, toque em <b>Ficar offline</b> acima de um aparelho. Faça alterações nele e em outro aparelho, depois toque em <b>Voltar online</b> e veja como os dados se juntam.</p>
 <main id="aparelhos"></main>
 <script>
   const params = new URLSearchParams(location.search);
@@ -68,8 +68,22 @@
       const quadro = document.createElement('iframe');
       quadro.title = nome;
       quadro.src = '/?dispositivo=' + encodeURIComponent(nome) + '&chave=' + encodeURIComponent(chave);
-      botao.onclick = () => { quadro.src = quadro.src; };
-      legenda.append(botao);
+      botao.onclick = () => { quadro.src = quadro.src; offline.textContent = 'Ficar offline'; };
+      // Simula um aparelho sem conexão: pausa a sincronização dele (recarregar volta online)
+      const offline = document.createElement('button');
+      offline.className = 'sec';
+      offline.type = 'button';
+      offline.textContent = 'Ficar offline';
+      offline.onclick = () => {
+        const ficar = offline.textContent === 'Ficar offline';
+        quadro.contentWindow.postMessage({ tipo: 'offline', valor: ficar }, location.origin);
+        offline.textContent = ficar ? 'Voltar online' : 'Ficar offline';
+      };
+      const botoes = document.createElement('span');
+      botoes.style.display = 'flex';
+      botoes.style.gap = '.4rem';
+      botoes.append(offline, botao);
+      legenda.append(botoes);
       fig.append(legenda, quadro);
       area.append(fig);
     }

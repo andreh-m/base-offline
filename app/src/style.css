@@ -372,8 +372,6 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 /* Ícone único de conexão: setas pela sincronização, barras pelo ping */
 .icone-conexao { display: grid; place-items: center; }
 .icone-conexao svg { width: 26px; height: 26px; overflow: visible; }
-.ind-conexao[data-estado='ativo'] svg { animation: none; }
-.ind-conexao[data-estado='ativo'] .setas { animation: girar 1.2s linear infinite; transform-box: view-box; transform-origin: 12px 12px; }
 .ind-conexao .barras { color: var(--suave); }
 .ind-conexao[data-nivel='bom'] .barras { color: var(--entrada); }
 .ind-conexao[data-nivel='lento'] .barras { color: var(--aviso); }
@@ -386,3 +384,18 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 .chevron { display: grid; place-items: center; margin-left: .25rem; color: var(--suave); opacity: .6; }
 .chevron svg { width: 18px; height: 18px; }
 .linha-nome { flex: 1; }
+
+/* Sem o "esticar" do Android ao chegar no topo ou no fim (deformava as barras fixas) */
+html, body { overscroll-behavior: none; }
+
+/* Ícone de conexão: barras pelo ping; setas ↑↓ acendem ao enviar/receber */
+.ind-conexao svg { animation: none !important; }
+.ind-conexao .seta-envio, .ind-conexao .seta-recebe { opacity: .3; transition: opacity .2s; }
+.ind-conexao[data-envio='1'] .seta-envio, .ind-conexao[data-recebe='1'] .seta-recebe { opacity: 1; }
+
+/* Cartão único de sincronização (estado + detalhes + servidor) */
+.cartao-sync .cartao-estado { display: flex; align-items: center; gap: .9rem; }
+.detalhes-cartao { margin: 1rem 0 0; }
+.editar-servidor { margin-top: 1rem; border-top: 1px solid var(--linha); padding-top: .25rem; }
+.editar-servidor summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--primaria); font-weight: 650; cursor: pointer; }
+.editar-servidor .nota, .editar-servidor .formulario { margin-left: 0; margin-right: 0; }

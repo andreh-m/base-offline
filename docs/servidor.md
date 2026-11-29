@@ -32,9 +32,9 @@ O simulador abre de 2 a 6 aparelhos lado a lado, cada um com banco local e ident
 Roteiro sugerido para testar sincronização e conflitos:
 
 1. Cadastre um produto no Aparelho-1 e veja-o aparecer nos outros.
-2. No Aparelho-2, abra **Sincronização › Pausar sincronização** (simula um aparelho sem conexão).
+2. No Aparelho-2, toque em **Ficar offline**, acima dele no simulador (simula um aparelho sem conexão).
 3. Registre saídas no Aparelho-2 e entradas no Aparelho-3. Edite o nome do produto em um e o código no outro.
-4. Retome a sincronização do Aparelho-2. O saldo deve somar todos os movimentos, e as duas edições do cadastro devem ser mantidas.
+4. Toque em **Voltar online** no Aparelho-2. O saldo deve somar todos os movimentos, e as duas edições do cadastro devem ser mantidas.
 5. Inclua o celular na mesma rede para testar com um aparelho real.
 
 Cada aparelho simulado é identificado pelo parâmetro `?dispositivo=Nome` na URL, que separa a configuração e o banco local no navegador.

@@ -80,20 +80,20 @@ const ICONE = {
 };
 
 /**
- * Ícone único de conexão: as setas de sincronização formam um anel e as barras de sinal ficam
- * dentro dele. As setas giram ao sincronizar; as barras acendem conforme o ping (0 a 3).
+ * Ícone de conexão, como o de dados do celular: barras de sinal (ping do servidor) e, ao lado,
+ * as setas de envio (↑) e recebimento (↓), que acendem quando a sincronização envia ou recebe.
  */
 const iconeConexao = (barrasAcesas: number) =>
-  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <g class="setas">
-      <path d="M3.5 11a8.5 8.5 0 0 1 14.6-5.1L20 8"/><path d="M20 3.5V8h-4.5"/>
-      <path d="M20.5 13a8.5 8.5 0 0 1-14.6 5.1L4 16"/><path d="M4 20.5V16h4.5"/>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g class="barras" stroke-width="2.6">
+      ${[['M3 21v-3', 1], ['M7.5 21v-7', 2], ['M12 21v-11', 3], ['M16.5 21v-15', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
     </g>
-    <g class="barras">
-      ${[['M9 15.5v-1.5', 1], ['M12 15.5v-4', 2], ['M15 15.5v-6.5', 3]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".28"' : ''}/>`).join('')}
+    <g stroke-width="1.8">
+      <path class="seta-envio" d="M21 10V3.5M19.2 5.3L21 3.5l1.8 1.8"/>
+      <path class="seta-recebe" d="M21 13.5V20M19.2 18.2L21 20l1.8-1.8"/>
     </g>
   </svg>`;
-const barrasConexao = (ms: number) => (ms < 150 ? 3 : ms < 500 ? 2 : 1);
+const barrasConexao = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
 
 
 // ── estrutura: topo, conteúdo e abas ───────────────────────────────────
@@ -319,9 +319,7 @@ const barras = (nivel: number, niveis: number) =>
 
 /** Conteúdo do balão do sinal: servidor, ping com gráfico, Wi-Fi e internet. */
 function conteudoBalao() {
-  const servidor = config.servidor ? config.servidor.replace(/^https?:\/\//, '') : '';
   const partes: string[] = [];
-  partes.push(`<p class="bs-titulo">Servidor <span>${esc(servidor || 'não configurado')}</span></p>`);
   if (pingAtivo()) {
     partes.push(`<p><b>Ping</b> ${esc(textoPing())}</p>`);
     partes.push(graficoPing(ping.serie, ping.media));
@@ -373,13 +371,16 @@ function pintarIndicadores() {
   // Topo: um indicador só. O ícone de sincronização mostra o estado da sincronização e as
   // barras no canto mostram o sinal do servidor (ping); tocar leva à aba Sincronização.
   const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
-  const barras = !conexao.online || ping.falhou ? 0 : comPing ? barrasConexao(ping.ms!) : 3;
+  const barras = !conexao.online || ping.falhou ? 0 : comPing ? barrasConexao(ping.ms!) : 4;
   const icone = $('.ind-conexao .icone-conexao');
   if (icone.dataset.barras !== String(barras)) {
     icone.innerHTML = iconeConexao(barras);
     icone.dataset.barras = String(barras);
   }
-  $('.ind-conexao').dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
+  const ind = $('.ind-conexao');
+  ind.dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
+  ind.dataset.envio = ultimoStatus?.dataFlowStatus.uploading || qtdPendentes ? '1' : '';
+  ind.dataset.recebe = ultimoStatus?.dataFlowStatus.downloading ? '1' : '';
   const painel = document.querySelector<HTMLElement>('#painel-conexao');
   if (painel) painel.innerHTML = conteudoBalao();
 
@@ -657,9 +658,30 @@ const telaSync: Tela = (signal) => {
   definirTopo('Sincronização', { aba: 'sync' });
   const tela = $('#tela');
   tela.innerHTML = `
-    <section class="cartao cartao-estado">
-      <span class="estado-icone ind-sync">${ICONE.sync}</span>
-      <div><p class="estado-titulo" id="s-titulo"></p><p class="estado-sub" id="s-sub"></p></div>
+    <section class="cartao cartao-sync" aria-labelledby="s-titulo">
+      <div class="cartao-estado">
+        <span class="estado-icone ind-sync">${ICONE.sync}</span>
+        <div><p class="estado-titulo" id="s-titulo"></p><p class="estado-sub" id="s-sub"></p></div>
+      </div>
+      <dl class="detalhes detalhes-cartao">
+        <dt>Última sincronização</dt><dd id="s-ultima"></dd>
+        <dt>Aguardando envio</dt><dd id="s-pend"></dd>
+        <dt>Erro</dt><dd id="s-erro"></dd>
+        <dt>Este aparelho</dt><dd class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo)}</dd>
+      </dl>
+      <details class="editar-servidor" ${config.completa ? '' : 'open'}>
+        <summary>${config.completa ? 'Editar servidor' : 'Configurar servidor'}</summary>
+        <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
+        <form class="formulario" id="form-config">
+          <label>Endereço do servidor
+            <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
+          </label>
+          <label>Chave do app
+            <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
+          </label>
+          <button class="botao botao-primario" type="submit">Salvar e conectar</button>
+        </form>
+      </details>
     </section>
 
     <section class="cartao painel-conexao" aria-labelledby="t-conexao">
@@ -679,39 +701,13 @@ const telaSync: Tela = (signal) => {
       <button class="botao-texto" type="button" id="s-limpar-ping">Limpar histórico do ping</button>
     </section>
 
-    <dl class="detalhes">
-      <dt>Internet</dt><dd id="s-internet"></dd>
-      <dt>Servidor</dt><dd id="s-servidor"></dd>
-      <dt>Ping</dt><dd id="s-ping">—</dd>
-      <dt>Última sincronização</dt><dd id="s-ultima"></dd>
-      <dt>Aguardando envio</dt><dd id="s-pend"></dd>
-      <dt>Erro</dt><dd id="s-erro"></dd>
-      <dt>Este aparelho</dt><dd class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo)}</dd>
-    </dl>
-
-    <div class="acoes">
-      <button class="botao botao-secundario" type="button" id="s-testar">Testar servidor</button>
-      <button class="botao botao-secundario" type="button" id="s-pausar"></button>
-    </div>
-
     <label class="opcao opcao-select">
       <span>Medir o ping do servidor<small>O resultado aparece no indicador do topo e nos gráficos acima.</small></span>
       <select id="s-intervalo-ping">
         ${OPCOES_PING_SEG.map((s) => `<option value="${s}" ${s === config.intervaloPingSeg ? 'selected' : ''}>A cada ${s} s</option>`).join('')}
       </select>
     </label>
-
-    <h2 class="secao">Servidor</h2>
-    <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
-    <form class="formulario" id="form-config">
-      <label>Endereço do servidor
-        <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
-      </label>
-      <label>Chave do app
-        <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
-      </label>
-      <button class="botao botao-primario" type="submit">Salvar e conectar</button>
-    </form>`;
+`;
 
   enquantoAberta(signal, aoIndicadores, () => {
     const { texto } = estadoSync();
@@ -719,19 +715,10 @@ const telaSync: Tela = (signal) => {
     $('.cartao-estado .ind-sync', tela).dataset.estado = estadoSync().estado;
     $('#s-titulo', tela).textContent = texto;
     $('#s-sub', tela).textContent = !config.completa ? 'Configure um servidor abaixo para sincronizar.' : config.servidor;
-    $('#s-internet', tela).textContent = textoConexao();
-    const elPing = $('#s-ping', tela);
-    elPing.textContent = textoPing();
-    elPing.dataset.nivel = !pingAtivo() ? '' : ping.falhou ? 'ruim' : ping.ms != null ? nivelPing(ping.ms) : '';
-    $('#s-servidor', tela).textContent = !config.completa ? 'Não configurado' : config.pausada ? 'Pausado' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão';
     $('#s-ultima', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
     $('#s-pend', tela).textContent = qtdPendentes ? `${qtdPendentes} alteração(ões)` : 'Nada';
     const erro = s?.dataFlowStatus.downloadError ?? s?.dataFlowStatus.uploadError;
     $('#s-erro', tela).textContent = erro ? erro.message : 'Nenhum';
-    const pausar = $<HTMLButtonElement>('#s-pausar', tela);
-    pausar.textContent = config.pausada ? 'Retomar sincronização' : 'Pausar sincronização';
-    pausar.disabled = !config.completa;
-    $<HTMLButtonElement>('#s-testar', tela).disabled = !config.servidor;
   });
 
   // Wi-Fi e internet: medidos a cada 5 s enquanto esta tela está aberta
@@ -773,17 +760,6 @@ const telaSync: Tela = (signal) => {
     config.intervaloPingSeg = Number((e.target as HTMLSelectElement).value);
     reiniciarPing();
     toast(`Ping a cada ${config.intervaloPingSeg} s`);
-  });
-  $('#s-testar', tela).addEventListener('click', async () => {
-    const r = await testarServidor();
-    toast(r.ok ? `Servidor respondeu em ${r.ms} ms` : `Servidor não respondeu: ${r.erro}`, r.ok ? 'ok' : 'erro');
-  });
-  $('#s-pausar', tela).addEventListener('click', async () => {
-    config.pausada = !config.pausada;
-    await conectar();
-    toast(config.pausada ? 'Sincronização pausada' : 'Sincronização retomada');
-    reiniciarPing();
-    atualizarPendentes();
   });
   $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1282,6 +1258,16 @@ export function iniciarUI() {
   });
   pintarTema();
   document.addEventListener('visibilitychange', () => !document.hidden && medirPing());
+  // Simulador: o botão "Ficar offline" de cada aparelho pausa a sincronização dele (só na versão web)
+  if (config.simulado) {
+    window.addEventListener('message', async (e) => {
+      if (e.origin !== location.origin || e.data?.tipo !== 'offline') return;
+      config.pausada = Boolean(e.data.valor);
+      await conectar();
+      reiniciarPing();
+      atualizarPendentes();
+    });
+  }
   aoMudarAtualizacao(pintarIndicadores);
   setInterval(atualizarPendentes, 3000);
   window.addEventListener('hashchange', rotear);
