@@ -1,7 +1,7 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar } from './db/database';
 import { config } from './config';
-import { VERSAO } from './atualizacao';
+import { VERSAO, estado as atualizacao, aoMudarAtualizacao, verificarAtualizacao, aplicarAgora } from './atualizacao';
 import * as repo from './repo';
 import type { Movimentacao } from './db/schema';
 
@@ -81,8 +81,22 @@ const telaLista: Tela = (signal) => {
   definirTopo(`Meu Estoque (v${VERSAO})`, false);
   const tela = $('#tela');
   tela.innerHTML = `
+    <div class="aviso-atualizacao" hidden></div>
     <ul class="lista" aria-label="Produtos"></ul>
     <div class="barra-acao"><a class="botao botao-primario" href="#/novo">Novo produto</a></div>`;
+
+  const aviso = $('.aviso-atualizacao', tela);
+  const mostrarAviso = () => {
+    const pronta = atualizacao.status === 'pronta';
+    aviso.hidden = !pronta;
+    if (pronta) {
+      aviso.innerHTML = `<span>Nova versão (v${esc(atualizacao.disponivel)}) pronta para uso.</span><button class="botao botao-primario" type="button">Atualizar agora</button>`;
+      $('button', aviso).addEventListener('click', aplicarAgora);
+    }
+  };
+  mostrarAviso();
+  const cancelarAviso = aoMudarAtualizacao(mostrarAviso);
+  signal.addEventListener('abort', () => cancelarAviso());
 
   repo.observarProdutos((produtos) => {
     const ul = $('.lista', tela);
@@ -230,11 +244,42 @@ const telaProduto: Tela = (signal, id) => {
   });
 };
 
+const TEXTO_STATUS: Record<string, string> = {
+  indisponivel: 'Disponível só no app instalado',
+  verificando: 'Verificando…',
+  baixando: 'Baixando versão nova…',
+  pronta: 'Versão nova pronta para uso',
+  atualizado: 'Em dia',
+  offline: 'Sem internet; nova verificação quando houver conexão',
+  erro: 'Falha na verificação'
+};
+
 const telaConfig: Tela = (signal) => {
-  definirTopo('Sincronização', true);
+  definirTopo('Status', true);
   const tela = $('#tela');
   tela.innerHTML = `
-    <p style="margin: 1rem 1rem 0; color: var(--suave)">Seus dados ficam salvos neste aparelho e o app funciona sem internet. Preencha abaixo só se quiser sincronizar com outros aparelhos por meio de um servidor.</p>
+    <h2 class="secao">Atualizações do app</h2>
+    <dl class="detalhes">
+      <dt>Versão instalada</dt><dd id="a-instalada"></dd>
+      <dt>Versão mais recente</dt><dd id="a-disponivel"></dd>
+      <dt>Situação</dt><dd id="a-status"></dd>
+      <dt>Última verificação</dt><dd id="a-ultima"></dd>
+      <dt>Erro</dt><dd id="a-erro"></dd>
+    </dl>
+    <div class="acoes">
+      <button class="botao botao-secundario" type="button" id="a-verificar">Verificar agora</button>
+      <button class="botao botao-primario" type="button" id="a-aplicar" hidden>Atualizar agora</button>
+    </div>
+
+    <h2 class="secao">Sincronização de dados</h2>
+    <dl class="detalhes">
+      <dt>Conexão</dt><dd id="d-conexao"></dd>
+      <dt>Última sincronização</dt><dd id="d-sync"></dd>
+      <dt>Alterações aguardando envio</dt><dd id="d-pend"></dd>
+      <dt>Erro</dt><dd id="d-erro"></dd>
+      <dt>Identificador deste aparelho</dt><dd class="id">${esc(config.dispositivo)}</dd>
+    </dl>
+    <p class="nota">Seus dados ficam salvos neste aparelho e o app funciona sem internet. Preencha abaixo só se quiser sincronizar com outros aparelhos por meio de um servidor.</p>
     <form class="formulario" id="form-config">
       <label>Endereço do servidor
         <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
@@ -243,15 +288,24 @@ const telaConfig: Tela = (signal) => {
         <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
       </label>
       <button class="botao botao-primario" type="submit">Salvar e conectar</button>
-    </form>
-    <dl class="detalhes">
-      <dt>Conexão</dt><dd id="d-conexao"></dd>
-      <dt>Última sincronização</dt><dd id="d-sync"></dd>
-      <dt>Alterações aguardando envio</dt><dd id="d-pend"></dd>
-      <dt>Erro</dt><dd id="d-erro"></dd>
-      <dt>Versão do app</dt><dd>${esc(VERSAO)}</dd>
-      <dt>Identificador deste aparelho</dt><dd class="id">${esc(config.dispositivo)}</dd>
-    </dl>`;
+    </form>`;
+
+  const preencherAtualizacao = () => {
+    const a = atualizacao;
+    $('#a-instalada', tela).textContent = `v${a.instalada}`;
+    $('#a-disponivel', tela).textContent = a.disponivel ? `v${a.disponivel}` : 'Ainda não verificado';
+    $('#a-status', tela).textContent =
+      a.status === 'baixando' && a.progresso != null ? `${TEXTO_STATUS.baixando} ${a.progresso}%` : TEXTO_STATUS[a.status];
+    $('#a-ultima', tela).textContent = a.ultimaVerificacao ? fmtData.format(new Date(a.ultimaVerificacao)) : 'Nunca';
+    $('#a-erro', tela).textContent = a.erro ?? 'Nenhum';
+    $<HTMLButtonElement>('#a-verificar', tela).disabled = a.status === 'verificando' || a.status === 'baixando' || a.status === 'indisponivel';
+    $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
+  };
+  preencherAtualizacao();
+  const cancelar = aoMudarAtualizacao(preencherAtualizacao);
+  signal.addEventListener('abort', () => cancelar());
+  $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
+  $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
 
   const preencher = () => {
     const s = ultimoStatus;
