@@ -1,13 +1,13 @@
 import './style.css';
 import { db, conectar } from './db/database';
 import { iniciarUI } from './ui';
-import { verificarAtualizacao } from './atualizacao';
+import { iniciarAtualizacoes } from './atualizacao';
 
 async function main() {
   await db.init(); // abre o SQLite local; a partir daqui o app funciona offline
   iniciarUI();
   conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline
-  verificarAtualizacao(); // baixa funcionalidades novas em segundo plano, se houver
+  iniciarAtualizacoes(); // verifica e baixa funcionalidades novas em segundo plano
 }
 
 main().catch((err) => {
