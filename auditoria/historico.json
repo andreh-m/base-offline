@@ -1119,5 +1119,51 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46300502376",
     "diff": "https://github.com/andreh-m/base-offline/compare/a0fbf0221cb7...231994a15236"
+  },
+  {
+    "build": 14,
+    "data_utc": "2026-11-29T19:29:35+00:00",
+    "commit": "63e1eddb110689691c1365dc3bc45d6a537ed20b",
+    "commit_base": "231994a15236964ef0eea74a24a9dca247037b89",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 142,
+    "bundle_bytes": 3135206,
+    "bundle_sha256": "23fdaffebfb128bff9795548d703265bca2de9d8130ca221c8080936d6c3b778",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 44,
+    "linhas_removidas": 3,
+    "arquivos": [
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 36,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/auditoria.py",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "63e1eddb110689691c1365dc3bc45d6a537ed20b",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:27:01-03:00",
+        "mensagem": "Pipeline: compila o APK só quando há mudança nativa"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46300962631",
+    "diff": "https://github.com/andreh-m/base-offline/compare/231994a15236...63e1eddb1106"
   }
 ]
