@@ -2,6 +2,17 @@
 
 Mudanças relevantes por versão. A partir do build 13, cada versão tem também um registro automático com métricas em [auditoria/INDICE.md](auditoria/INDICE.md). O número da versão é o número do build exibido no app.
 
+## [18] — 28/11/2026
+- Tela **Status**: versão instalada e mais recente, situação da atualização, última verificação e erro, com os botões "Verificar agora" e "Atualizar agora".
+- Aviso de versão nova pronta na tela inicial, com aplicação em um toque.
+- Verificação de atualização também ao voltar para o app e a cada 30 minutos.
+- Builds 15 a 17 cancelados automaticamente durante esta publicação.
+- Entrega: atualização automática.
+
+## [14] — 28/11/2026
+- Título da tela inicial passa a mostrar a versão, como "Meu Estoque (v14)".
+- Entrega: atualização automática.
+
 ## [13] — 28/11/2026
 - Documentação técnica (`docs/`) e trilha de auditoria automática por build (`auditoria/`, `scripts/auditoria.py`).
 - Releases passam a trazer o relatório de auditoria da versão.
