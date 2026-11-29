@@ -25,6 +25,11 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # histórico completo, para comparar com o build anterior na auditoria
+
+      - name: Registrar início
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -90,6 +95,18 @@ jobs:
             --out app/estoque.apk /tmp/aligned.apk
           rm /tmp/app.jks
 
+      - name: Preparar atualização automática
+        run: |
+          mkdir -p ../pages
+          (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
+          echo '{"version":"${{ github.run_number }}","url":"https://andreh-m.github.io/base-offline/bundle-${{ github.run_number }}.zip"}' > ../pages/latest.json
+
+      - name: Gerar registro de auditoria
+        working-directory: ${{ github.workspace }}
+        env:
+          BUILD: ${{ github.run_number }}
+        run: python3 scripts/auditoria.py
+
       - uses: actions/upload-artifact@v4
         with:
           name: estoque-apk
@@ -100,14 +117,20 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Estoque (build ${{ github.run_number }})
+          body_path: relatorio.md
           files: app/estoque.apk
           make_latest: true
 
-      - name: Preparar atualização automática
+      - name: Versionar auditoria no repositório
+        working-directory: ${{ github.workspace }}
         run: |
-          mkdir -p ../pages
-          (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
-          echo '{"version":"${{ github.run_number }}","url":"https://andreh-m.github.io/base-offline/bundle-${{ github.run_number }}.zip"}' > ../pages/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add auditoria
+          git commit -m "Auditoria: build ${{ github.run_number }}"
+          git pull --rebase --autostash
+          git push
+          cp -r auditoria pages/
 
       - uses: actions/upload-pages-artifact@v3
         with:
