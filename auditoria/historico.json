@@ -212,5 +212,47 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46212604188",
     "diff": "https://github.com/andreh-m/base-offline/compare/d4b265526c1d...cdd5b14c3345"
+  },
+  {
+    "build": 20,
+    "data_utc": "2026-11-29T02:09:42+00:00",
+    "commit": "0cf914251083faa401a753483a7cf17bef754cb1",
+    "commit_base": "cdd5b14c3345e3de4c37ebc5a784793efb5554bd",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 126,
+    "bundle_bytes": 3119165,
+    "bundle_sha256": "749fff957898fbc295c37a46e8df70b76f791580b4243286dff3ccfcb7bcc811",
+    "apk_bytes": 18039945,
+    "apk_sha256": "76a30ce8aa706b6b63fa65bb4a14f10e365d1d31b77285332f523a58394fe967",
+    "linhas_adicionadas": 15,
+    "linhas_removidas": 2,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "0cf914251083faa401a753483a7cf17bef754cb1",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:51:03-03:00",
+        "mensagem": "Docs: tela de Status e frequência de verificação"
+      },
+      {
+        "commit": "b76070bc266a233b937c42e2c745e908dc2928da",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:50:47-03:00",
+        "mensagem": "Changelog: versões 14 e 18"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46214303160",
+    "diff": "https://github.com/andreh-m/base-offline/compare/cdd5b14c3345...0cf914251083"
   }
 ]
