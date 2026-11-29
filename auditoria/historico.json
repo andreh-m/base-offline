@@ -1,0 +1,258 @@
+[
+  {
+    "build": 1,
+    "data_utc": "2026-11-29T15:34:53+00:00",
+    "commit": "ec120445a04dfa9c45ab3c209fcaa29d469eb6ac",
+    "commit_base": null,
+    "entrega": "novo_apk",
+    "duracao_segundos": 137,
+    "bundle_bytes": 3126531,
+    "bundle_sha256": "687e561c0f9fab0146ff31773c322cb0f3c7554e71cefc7171ab5a90b3017f7a",
+    "apk_bytes": 18048293,
+    "apk_sha256": "60876b168894927e09564b339b4151624882527bdd6b741ff29971ce2423640f",
+    "linhas_adicionadas": 2930,
+    "linhas_removidas": 0,
+    "arquivos": [
+      {
+        "arquivo": ".dockerignore",
+        "linhas_adicionadas": 7,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".env.example",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 143,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".gitignore",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".signing/estoque.jks",
+        "linhas_adicionadas": null,
+        "linhas_removidas": null
+      },
+      {
+        "arquivo": ".signing/senha.txt",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 18,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "Caddyfile",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "README.md",
+        "linhas_adicionadas": 40,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/.dockerignore",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/Dockerfile",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/package.json",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 96,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/upload.js",
+        "linhas_adicionadas": 137,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/.gitignore",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/capacitor.config.ts",
+        "linhas_adicionadas": 25,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/index.html",
+        "linhas_adicionadas": 13,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/package.json",
+        "linhas_adicionadas": 27,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/public/simulador.html",
+        "linhas_adicionadas": 82,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 240,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/conexao.ts",
+        "linhas_adicionadas": 38,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 94,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/db/connector.ts",
+        "linhas_adicionadas": 70,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/db/database.ts",
+        "linhas_adicionadas": 40,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/db/schema.ts",
+        "linhas_adicionadas": 36,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 18,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/repo.ts",
+        "linhas_adicionadas": 98,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 229,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 569,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/tsconfig.json",
+        "linhas_adicionadas": 14,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/vite.config.ts",
+        "linhas_adicionadas": 14,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "db/init/01-schema.sql",
+        "linhas_adicionadas": 47,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 65,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 70,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 64,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/auditoria.md",
+        "linhas_adicionadas": 48,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 44,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 71,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "iniciar-servidor.cmd",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "iniciar-servidor.ps1",
+        "linhas_adicionadas": 66,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "iniciar-servidor.sh",
+        "linhas_adicionadas": 44,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "parar-servidor.cmd",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "powersync/service.yaml",
+        "linhas_adicionadas": 31,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "powersync/sync-config.yaml",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/auditoria.py",
+        "linhas_adicionadas": 228,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "web/Dockerfile",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "ec120445a04dfa9c45ab3c209fcaa29d469eb6ac",
+        "autor": "andreh-m",
+        "data": "2026-11-29T12:32:25-03:00",
+        "mensagem": "Pipeline v1: build, auditoria, manifesto e publicação"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46278981048",
+    "diff": "https://github.com/andreh-m/base-offline/tree/ec120445a04d"
+  }
+]
