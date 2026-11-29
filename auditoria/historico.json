@@ -1308,5 +1308,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46316843847",
     "diff": "https://github.com/andreh-m/base-offline/compare/71af4bf163c6...cde8239d364e"
+  },
+  {
+    "build": 18,
+    "data_utc": "2026-11-29T22:46:27+00:00",
+    "commit": "26ce0d19055701fafc09442881b8fb5dbf4907c6",
+    "commit_base": "cde8239d364ea31bb4ee8a0d49ee5829e70e5ce6",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 16,
+    "bundle_bytes": 3137609,
+    "bundle_sha256": "8d06255e653159bf25a4f7f4d0459eac1f14110ac520325c4f4de28b96577cd7",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 54,
+    "linhas_removidas": 25,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 18,
+        "linhas_removidas": 7
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 31,
+        "linhas_removidas": 18
+      }
+    ],
+    "commits": [
+      {
+        "commit": "26ce0d19055701fafc09442881b8fb5dbf4907c6",
+        "autor": "andreh-m",
+        "data": "2026-11-29T19:45:56-03:00",
+        "mensagem": "Ícone único de conexão, rótulos de saldo e nome do produto no título"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46319599415",
+    "diff": "https://github.com/andreh-m/base-offline/compare/cde8239d364e...26ce0d190557"
   }
 ]
