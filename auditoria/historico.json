@@ -682,5 +682,116 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46291467008",
     "diff": "https://github.com/andreh-m/base-offline/compare/c5970932171f...e4ea22e95a1f"
+  },
+  {
+    "build": 8,
+    "data_utc": "2026-11-29T18:10:47+00:00",
+    "commit": "d6ecf9b51b7cb59cddaf10ff191d0bec26ef1a1b",
+    "commit_base": "e4ea22e95a1fe48832bb55d83a53e50ccb21452c",
+    "entrega": "novo_apk",
+    "duracao_segundos": 133,
+    "bundle_bytes": 3131855,
+    "bundle_sha256": "385414745733878b991e0dcb206c1ecbeac3394ff19c24ae913ec6355bf36cbe",
+    "apk_bytes": 18056485,
+    "apk_sha256": "06332cb3c02fc3321e8239f0db15e4886d05e659753712e198ef4adff19434fc",
+    "linhas_adicionadas": 239,
+    "linhas_removidas": 25,
+    "arquivos": [
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 7,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "api/src/migracoes.js",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/upload.js",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/nativo/ajustar-android.sh",
+        "linhas_adicionadas": 18,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 13,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/db/schema.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/repo.ts",
+        "linhas_adicionadas": 47,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 97,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "db/init/01-schema.sql",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/auditoria.py",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "d6ecf9b51b7cb59cddaf10ff191d0bec26ef1a1b",
+        "autor": "andreh-m",
+        "data": "2026-11-29T15:08:20-03:00",
+        "mensagem": "v8: download local no APK, exclusão em cascata e restauração com escolha"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46293510647",
+    "diff": "https://github.com/andreh-m/base-offline/compare/e4ea22e95a1f...d6ecf9b51b7c"
   }
 ]
