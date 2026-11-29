@@ -970,5 +970,51 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46296687101",
     "diff": "https://github.com/andreh-m/base-offline/compare/b23fada6c3b6...cb524819c5cc"
+  },
+  {
+    "build": 11,
+    "data_utc": "2026-11-29T19:00:08+00:00",
+    "commit": "f2c6532ecb0a164d292e2f26b0e1b2e3fe7104aa",
+    "commit_base": "cb524819c5cc11c66b2b87c211eedcd36f4164c0",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 144,
+    "bundle_bytes": 3134770,
+    "bundle_sha256": "aedf1bdba2dd885e63b20f33a0654c3bcc54897e0cafac028b36e33ea9765339",
+    "apk_bytes": 18056485,
+    "apk_sha256": "1f7635dd4f978dfc99122594e8b5aa27eddc8f22153e07ac2b938f58121c1b34",
+    "linhas_adicionadas": 33,
+    "linhas_removidas": 6,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "f2c6532ecb0a164d292e2f26b0e1b2e3fe7104aa",
+        "autor": "andreh-m",
+        "data": "2026-11-29T15:57:31-03:00",
+        "mensagem": "Ping do servidor a cada 1 s, ajustável por aparelho"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46298137793",
+    "diff": "https://github.com/andreh-m/base-offline/compare/cb524819c5cc...f2c6532ecb0a"
   }
 ]
