@@ -2,12 +2,14 @@
 
 ## Como o app se atualiza
 
-1. Ao ser aberto com internet, o app consulta `https://andreh-m.github.io/base-offline/latest.json`, que informa o número da versão mais recente e o endereço do pacote.
+1. Ao ser aberto, ao voltar para a tela e a cada 30 minutos, com internet, o app consulta `https://andreh-m.github.io/base-offline/latest.json`, que informa o número da versão mais recente e o endereço do pacote.
 2. Se a versão publicada for maior que a instalada, o pacote (`bundle-N.zip`) é baixado em segundo plano.
 3. A nova versão é aplicada quando o app vai para segundo plano e volta, ou quando é reaberto.
 4. Sem internet, o app continua com a última versão baixada.
 
-A versão em uso aparece em **Sincronização › Versão do app**. O número corresponde ao build do GitHub Actions que a gerou.
+A versão em uso aparece no título da tela inicial, por exemplo "Meu Estoque (v18)". O número corresponde ao build do GitHub Actions que a gerou.
+
+**Tela Status** (toque no indicador no canto superior direito): mostra a versão instalada, a mais recente publicada, a situação (em dia, baixando, pronta, sem internet ou erro), a última verificação e o último erro. O botão **Verificar agora** consulta na hora, e **Atualizar agora** aplica a versão já baixada sem precisar sair do app. Quando há versão pronta, um aviso com o mesmo botão aparece também na tela inicial. A mesma tela mostra a sincronização de dados: conexão, última sincronização e alterações aguardando envio.
 
 **Proteção contra versão quebrada:** cada versão precisa confirmar que abriu corretamente (`notifyAppReady`). Se não confirmar em 10 segundos, o plugin volta automaticamente para a versão anterior.
 
