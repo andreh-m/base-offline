@@ -272,5 +272,47 @@
     "commits": [],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46214664276",
     "diff": "https://github.com/andreh-m/base-offline/compare/0cf914251083...1a6176f214b0"
+  },
+  {
+    "build": 23,
+    "data_utc": "2026-11-29T02:20:30+00:00",
+    "commit": "5a0e54904d1abc949688cd995ad63f99e91a6b03",
+    "commit_base": "1a6176f214b0211dd3afb4ca66589da08a392125",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 132,
+    "bundle_bytes": 3119176,
+    "bundle_sha256": "91882c9e1856c73b07c7d2ddd5f0078a07fff13ca6b4c2b87a87c305c6bf7bf1",
+    "apk_bytes": 18039945,
+    "apk_sha256": "2861851738b07f9dac17ab108507647944b272484cfb50d6f06a0f44cab53385",
+    "linhas_adicionadas": 10,
+    "linhas_removidas": 3,
+    "arquivos": [
+      {
+        "arquivo": ".github/workflows/apk.yml",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "5a0e54904d1abc949688cd995ad63f99e91a6b03",
+        "autor": "andreh-m",
+        "data": "2026-11-28T23:18:02-03:00",
+        "mensagem": "Pipeline: publica o checksum SHA-256 do pacote no latest.json"
+      },
+      {
+        "commit": "e43b41573a6cd5dc9351498ed054505e46548c49",
+        "autor": "andreh-m",
+        "data": "2026-11-28T23:17:45-03:00",
+        "mensagem": "Corrige atualização: envia o checksum SHA-256 exigido pelo plugin"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46215142511",
+    "diff": "https://github.com/andreh-m/base-offline/compare/1a6176f214b0...5a0e54904d1a"
   }
 ]
