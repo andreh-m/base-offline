@@ -894,5 +894,81 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46295200203",
     "diff": "https://github.com/andreh-m/base-offline/compare/d6ecf9b51b7c...b23fada6c3b6"
+  },
+  {
+    "build": 10,
+    "data_utc": "2026-11-29T18:44:16+00:00",
+    "commit": "cb524819c5cc11c66b2b87c211eedcd36f4164c0",
+    "commit_base": "b23fada6c3b6529a1c2e3816b18e295e2380e0c5",
+    "entrega": "novo_apk",
+    "duracao_segundos": 141,
+    "bundle_bytes": 3134605,
+    "bundle_sha256": "ccb1b1d6b78499b46c9bdc876b91c907bfee9a5bbf89d223a5b34e499283d9b0",
+    "apk_bytes": 18056485,
+    "apk_sha256": "678770c0142e3b58cf075391c110a06849611632c047c23f2de2de820fbd72ea",
+    "linhas_adicionadas": 391,
+    "linhas_removidas": 43,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 45,
+        "linhas_removidas": 21
+      },
+      {
+        "arquivo": "app/nativo/ajustar-android.sh",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 6
+      },
+      {
+        "arquivo": "app/nativo/android/InstaladorApkPlugin.java",
+        "linhas_adicionadas": 183,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/MainActivity.java",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 80,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 40,
+        "linhas_removidas": 11
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/auditoria.py",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "cb524819c5cc11c66b2b87c211eedcd36f4164c0",
+        "autor": "andreh-m",
+        "data": "2026-11-29T15:41:40-03:00",
+        "mensagem": "v10: o app baixa e instala o APK de versões que exigem APK"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46296687101",
+    "diff": "https://github.com/andreh-m/base-offline/compare/b23fada6c3b6...cb524819c5cc"
   }
 ]
