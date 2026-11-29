@@ -117,5 +117,36 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46209178505",
     "diff": "https://github.com/andreh-m/base-offline/compare/d5029884d6b3...7648ec67979d"
+  },
+  {
+    "build": 14,
+    "data_utc": "2026-11-29T01:40:04+00:00",
+    "commit": "d4b265526c1d1299c8fef2e4066f050fd55cf6f8",
+    "commit_base": "7648ec67979d9271899bd92307f67a5166b82efb",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 128,
+    "bundle_bytes": 3118005,
+    "bundle_sha256": "83352ffa096fe5af49d87497cb6d8ed280b7348eaf9769fc7b54d19503d13056",
+    "apk_bytes": 18039945,
+    "apk_sha256": "3d3d9c9db8f5aefb2e9909dbc60aa3eade133bb5fd22232ff6fbaad317337180",
+    "linhas_adicionadas": 1,
+    "linhas_removidas": 1,
+    "arquivos": [
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "d4b265526c1d1299c8fef2e4066f050fd55cf6f8",
+        "autor": "andreh-m",
+        "data": "2026-11-28T22:37:46-03:00",
+        "mensagem": "Mostra a versão no título da tela inicial"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46212056081",
+    "diff": "https://github.com/andreh-m/base-offline/compare/7648ec67979d...d4b265526c1d"
   }
 ]
