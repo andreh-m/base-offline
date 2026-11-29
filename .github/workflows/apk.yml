@@ -8,10 +8,18 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
     defaults:
       run:
         working-directory: app
@@ -28,6 +36,8 @@ jobs:
           java-version: 21
 
       - name: Build web
+        env:
+          VITE_BUILD: ${{ github.run_number }}
         run: |
           npm install
           npm run build
@@ -92,3 +102,15 @@ jobs:
           name: Estoque (build ${{ github.run_number }})
           files: app/estoque.apk
           make_latest: true
+
+      - name: Preparar atualização automática
+        run: |
+          mkdir -p ../pages
+          (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
+          echo '{"version":"${{ github.run_number }}","url":"https://andreh-m.github.io/base-offline/bundle-${{ github.run_number }}.zip"}' > ../pages/latest.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+
+      - uses: actions/deploy-pages@v4
