@@ -254,5 +254,77 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46278981048",
     "diff": "https://github.com/andreh-m/base-offline/tree/ec120445a04d"
+  },
+  {
+    "build": 2,
+    "data_utc": "2026-11-29T16:23:09+00:00",
+    "commit": "f675acb28c1c43ed610b67fb7fa056c1bf95a2b8",
+    "commit_base": "ec120445a04dfa9c45ab3c209fcaa29d469eb6ac",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 145,
+    "bundle_bytes": 3127085,
+    "bundle_sha256": "c9af0ad31bbfbab651b3242fe50c98a4fa42333dd88b1083d9c5b45586c58fa3",
+    "apk_bytes": 18048293,
+    "apk_sha256": "1223a37c00c1ff0cb2abe1df84a62013aa9bc8a268f442fdd60e90320907d5b3",
+    "linhas_adicionadas": 96,
+    "linhas_removidas": 9,
+    "arquivos": [
+      {
+        "arquivo": ".env.example",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 7,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 70,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "iniciar-servidor.ps1",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "iniciar-servidor.sh",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "f675acb28c1c43ed610b67fb7fa056c1bf95a2b8",
+        "autor": "andreh-m",
+        "data": "2026-11-29T13:20:30-03:00",
+        "mensagem": "Ping do servidor no topo, no lugar do ícone de internet"
+      },
+      {
+        "commit": "a14978ffd830cca3892e52f976fc4cb3f863cef1",
+        "autor": "andreh-m",
+        "data": "2026-11-29T13:06:09-03:00",
+        "mensagem": "Servidor: porta HTTPS configurável e erros da API em JSON"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46283463241",
+    "diff": "https://github.com/andreh-m/base-offline/compare/ec120445a04d...f675acb28c1c"
   }
 ]
