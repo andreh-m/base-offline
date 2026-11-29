@@ -793,5 +793,106 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46293510647",
     "diff": "https://github.com/andreh-m/base-offline/compare/e4ea22e95a1f...d6ecf9b51b7c"
+  },
+  {
+    "build": 9,
+    "data_utc": "2026-11-29T18:28:35+00:00",
+    "commit": "b23fada6c3b6529a1c2e3816b18e295e2380e0c5",
+    "commit_base": "d6ecf9b51b7cb59cddaf10ff191d0bec26ef1a1b",
+    "entrega": "novo_apk",
+    "duracao_segundos": 143,
+    "bundle_bytes": 3133996,
+    "bundle_sha256": "732832e4f2d7fb7f3069b02c76e8cd02241eb9a3bd20fd2b2cf43ee18cffa27b",
+    "apk_bytes": 18056485,
+    "apk_sha256": "e252cef394c3fd3757accb0652509f4f82587caeb90d0bc5e816cec6b5ca9466",
+    "linhas_adicionadas": 403,
+    "linhas_removidas": 14,
+    "arquivos": [
+      {
+        "arquivo": ".env.example",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/ajustar-android.sh",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/nativo/android/MainActivity.java",
+        "linhas_adicionadas": 14,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/WifiInfoPlugin.java",
+        "linhas_adicionadas": 79,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/rede.ts",
+        "linhas_adicionadas": 82,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 27,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 121,
+        "linhas_removidas": 8
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 14,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/arquitetura.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "docs/decisoes.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "iniciar-servidor.ps1",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "iniciar-servidor.sh",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "b23fada6c3b6529a1c2e3816b18e295e2380e0c5",
+        "autor": "andreh-m",
+        "data": "2026-11-29T15:25:57-03:00",
+        "mensagem": "v9: balão do sinal com gráfico, Wi-Fi e internet; Adminer; limpar histórico"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46295200203",
+    "diff": "https://github.com/andreh-m/base-offline/compare/d6ecf9b51b7c...b23fada6c3b6"
   }
 ]
