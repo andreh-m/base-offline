@@ -13,6 +13,11 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorSQLite: {
       androidIsEncryption: false
+    },
+    CapacitorUpdater: {
+      // Modo manual: o próprio app verifica atualizações (ver src/atualizacao.ts)
+      autoUpdate: false,
+      statsUrl: ''
     }
   }
 };
