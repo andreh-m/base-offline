@@ -1,0 +1,47 @@
+name: Limpeza das versões de teste
+
+# Execução única e manual. Apaga releases, tags, execuções de build e a auditoria da fase de teste.
+# A chave de assinatura é mantida. Remover este arquivo depois.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apagar releases e tags
+        run: |
+          for tag in $(gh release list --limit 200 --json tagName -q '.[].tagName'); do
+            echo "Apagando release $tag"
+            gh release delete "$tag" --yes --cleanup-tag
+          done
+          git fetch --tags
+          for tag in $(git tag --list 'build-*'); do
+            echo "Apagando tag $tag"
+            git push origin --delete "$tag" || true
+          done
+
+      - name: Apagar execuções antigas do build
+        run: |
+          for wf in apk.yml desempacotar.yml; do
+            for id in $(gh run list --workflow "$wf" --limit 200 --json databaseId -q '.[].databaseId' 2>/dev/null); do
+              gh run delete "$id" || true
+            done
+          done
+
+      - name: Remover a auditoria da fase de teste
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q --ignore-unmatch auditoria
+          git commit -m "Remove a auditoria da fase de teste" || echo "Nada a remover"
+          git push
