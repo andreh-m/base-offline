@@ -64,6 +64,13 @@ svg { flex: none; }
 .ind[data-estado='ativo'] svg { animation: girar 1.2s linear infinite; }
 .ind-internet[data-estado='ok'] { color: var(--suave); }
 .ind-internet[data-estado='offline'] { color: var(--saida); }
+/* Ping do servidor no lugar do ícone de internet */
+.ind-internet:has(.ping) { width: auto; min-width: 2.5rem; padding: 0 .35rem; border-radius: 999px; }
+.ping { font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ping small { margin-left: .1rem; font-size: .68rem; font-weight: 600; }
+.ind-internet[data-estado='bom'] { color: var(--entrada); }
+.ind-internet[data-estado='lento'] { color: var(--aviso); }
+.ind-internet[data-estado='ruim'] { color: var(--saida); }
 .selo {
   position: absolute; top: .1rem; right: .05rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem;
   border-radius: 999px; background: var(--aviso); color: #fff; font-size: .68rem; font-weight: 700; line-height: 1.1rem; text-align: center;
@@ -156,6 +163,9 @@ svg { flex: none; }
 .detalhes dt { color: var(--suave); }
 .detalhes dd { margin: 0; overflow-wrap: anywhere; }
 .detalhes .id { font-size: .8rem; }
+#s-ping[data-nivel='bom'] { color: var(--entrada); }
+#s-ping[data-nivel='lento'] { color: var(--aviso); }
+#s-ping[data-nivel='ruim'] { color: var(--saida); }
 
 .acoes { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 1rem 0; }
 .acoes-cartao { margin: 1rem 0 0; }

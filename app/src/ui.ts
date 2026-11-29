@@ -112,12 +112,69 @@ function estadoSync(): { estado: EstadoSync; texto: string } {
   return { estado: 'ok', texto: 'Sincronizado' };
 }
 
+/**
+ * Ping do servidor: mede o tempo de resposta de /api/health a cada 5 s enquanto o app
+ * estiver visível. Aparece no topo, no lugar do ícone de internet, e na aba Sincronização.
+ */
+const INTERVALO_PING = 5000;
+const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[] };
+let timerPing: ReturnType<typeof setTimeout> | undefined;
+let medindo = false;
+
+const pingAtivo = () => Boolean(config.servidor) && !config.pausada && conexao.online;
+const nivelPing = (ms: number) => (ms < 150 ? 'bom' : ms < 500 ? 'lento' : 'ruim');
+
+async function medirPing() {
+  clearTimeout(timerPing);
+  if (medindo) return;
+  if (pingAtivo() && !document.hidden) {
+    medindo = true;
+    const r = await testarServidor();
+    medindo = false;
+    if (r.ok) {
+      ping.medicoes.push(r.ms);
+      if (ping.medicoes.length > 10) ping.medicoes.shift();
+      ping.ms = r.ms;
+      ping.media = Math.round(ping.medicoes.reduce((a, b) => a + b, 0) / ping.medicoes.length);
+      ping.falhou = false;
+    } else {
+      ping.ms = null;
+      ping.falhou = true;
+    }
+    pintarIndicadores();
+  }
+  if (!document.hidden) timerPing = setTimeout(medirPing, INTERVALO_PING);
+}
+
+/** Recomeça a medição do zero (servidor trocado, pausa, internet voltou). */
+function reiniciarPing() {
+  Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [] });
+  pintarIndicadores();
+  medirPing();
+}
+
+function textoPing() {
+  if (!config.servidor) return '— (sem servidor)';
+  if (config.pausada) return '— (sincronização pausada)';
+  if (!conexao.online) return '— (sem internet)';
+  if (ping.falhou) return 'sem resposta';
+  if (ping.ms == null) return 'medindo…';
+  return `${ping.ms} ms${ping.medicoes.length > 1 ? ` · média ${ping.media} ms` : ''}`;
+}
+
 function pintarIndicadores() {
+  // Topo: ping do servidor quando houver medição; senão, o ícone da internet
   const net = $('.ind-internet');
-  net.innerHTML = !conexao.online ? ICONE.semRede : conexao.tipo === 'wifi' ? ICONE.wifi : conexao.tipo === 'cellular' ? ICONE.dados : ICONE.rede;
-  net.dataset.estado = conexao.online ? 'ok' : 'offline';
-  net.setAttribute('aria-label', `Internet: ${textoConexao()}`);
-  net.title = `Internet: ${textoConexao()}`;
+  const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
+  net.innerHTML = !conexao.online
+    ? ICONE.semRede
+    : comPing
+      ? `<span class="ping">${ping.falhou ? '—' : ping.ms}<small>ms</small></span>`
+      : conexao.tipo === 'wifi' ? ICONE.wifi : conexao.tipo === 'cellular' ? ICONE.dados : ICONE.rede;
+  net.dataset.estado = !conexao.online ? 'offline' : comPing ? (ping.falhou ? 'ruim' : nivelPing(ping.ms!)) : 'ok';
+  const rotulo = `Internet: ${textoConexao()}${pingAtivo() ? ` · Ping do servidor: ${textoPing()}` : ''}`;
+  net.setAttribute('aria-label', rotulo);
+  net.title = rotulo;
 
   const { estado, texto } = estadoSync();
   const sync = $('.ind-sync');
@@ -362,6 +419,7 @@ const telaSync: Tela = (signal) => {
     <dl class="detalhes">
       <dt>Internet</dt><dd id="s-internet"></dd>
       <dt>Servidor</dt><dd id="s-servidor"></dd>
+      <dt>Ping</dt><dd id="s-ping">—</dd>
       <dt>Última sincronização</dt><dd id="s-ultima"></dd>
       <dt>Aguardando envio</dt><dd id="s-pend"></dd>
       <dt>Erro</dt><dd id="s-erro"></dd>
@@ -392,6 +450,9 @@ const telaSync: Tela = (signal) => {
     $('#s-titulo', tela).textContent = texto;
     $('#s-sub', tela).textContent = !config.completa ? 'Configure um servidor abaixo para sincronizar.' : config.servidor;
     $('#s-internet', tela).textContent = textoConexao();
+    const elPing = $('#s-ping', tela);
+    elPing.textContent = textoPing();
+    elPing.dataset.nivel = !pingAtivo() ? '' : ping.falhou ? 'ruim' : ping.ms != null ? nivelPing(ping.ms) : '';
     $('#s-servidor', tela).textContent = !config.completa ? 'Não configurado' : config.pausada ? 'Pausado' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão';
     $('#s-ultima', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
     $('#s-pend', tela).textContent = qtdPendentes ? `${qtdPendentes} alteração(ões)` : 'Nada';
@@ -411,6 +472,7 @@ const telaSync: Tela = (signal) => {
     config.pausada = !config.pausada;
     await conectar();
     toast(config.pausada ? 'Sincronização pausada' : 'Sincronização retomada');
+    reiniciarPing();
     atualizarPendentes();
   });
   $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
@@ -421,6 +483,7 @@ const telaSync: Tela = (signal) => {
     await conectar();
     atualizarPendentes();
     toast('Configuração salva. Conectando…');
+    reiniciarPing();
   });
 };
 
@@ -560,10 +623,12 @@ export function iniciarUI() {
   aoRejeitar((r) =>
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
-  aoMudarConexao(pintarIndicadores);
+  aoMudarConexao(reiniciarPing);
+  document.addEventListener('visibilitychange', () => !document.hidden && medirPing());
   aoMudarAtualizacao(pintarIndicadores);
   setInterval(atualizarPendentes, 3000);
   window.addEventListener('hashchange', rotear);
   rotear();
   atualizarPendentes();
+  medirPing();
 }
