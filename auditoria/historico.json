@@ -529,5 +529,36 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46289235805",
     "diff": "https://github.com/andreh-m/base-offline/compare/e614fb36ba9b...efb466e20373"
+  },
+  {
+    "build": 5,
+    "data_utc": "2026-11-29T17:32:20+00:00",
+    "commit": "143df7a96eb7d16cdfc76093566312d074c23204",
+    "commit_base": "efb466e20373a0771c4ae8d250afb730b86c4c35",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 157,
+    "bundle_bytes": 3130121,
+    "bundle_sha256": "d5326d32ee06e4e8555aa78b8c4d97028720db6996a851ef71c49b483596b6f8",
+    "apk_bytes": 18052389,
+    "apk_sha256": "8bcde08d7efcb737b0658f873cb417dfbc06080d7562f582d62fb969a64af2cf",
+    "linhas_adicionadas": 21,
+    "linhas_removidas": 1,
+    "arquivos": [
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "143df7a96eb7d16cdfc76093566312d074c23204",
+        "autor": "andreh-m",
+        "data": "2026-11-29T14:29:28-03:00",
+        "mensagem": "Pipeline: tenta publicar no GitHub Pages até 3 vezes"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46289876608",
+    "diff": "https://github.com/andreh-m/base-offline/compare/efb466e20373...143df7a96eb7"
   }
 ]
