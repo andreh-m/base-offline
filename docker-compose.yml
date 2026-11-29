@@ -52,7 +52,7 @@ services:
     depends_on: [api, powersync]
     ports:
       - "${PORTA:-80}:80"
-      - "443:443"
+      - "${PORTA_HTTPS:-443}:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:

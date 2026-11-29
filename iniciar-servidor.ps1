@@ -38,7 +38,7 @@ $sufixo = if ($porta -eq '80') { '' } else { ":$porta" }
 
 Write-Host "Subindo os serviços (a primeira vez demora alguns minutos)..."
 docker compose up -d --build
-if ($LASTEXITCODE -ne 0) { Sair "Falha ao subir os serviços. Se a porta $porta estiver ocupada, troque PORTA no arquivo .env (ex.: 8080)." }
+if ($LASTEXITCODE -ne 0) { Sair "Falha ao subir os serviços. Se a porta $porta ou a 443 estiver ocupada, troque PORTA ou PORTA_HTTPS no arquivo .env (ex.: PORTA=8090, PORTA_HTTPS=8443)." }
 
 Write-Host "Aguardando o servidor responder..."
 $ok = $false

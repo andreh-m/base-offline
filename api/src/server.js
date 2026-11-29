@@ -93,4 +93,11 @@ app.post('/api/upload', autenticar, async (req, res) => {
   }
 });
 
+// Erros fora das rotas (ex.: JSON malformado) respondem em JSON, sem expor detalhes internos
+app.use((err, _req, res, _next) => {
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error('[api] erro', err);
+  res.status(status).json({ erro: status === 500 ? 'Erro interno' : 'Requisição inválida' });
+});
+
 app.listen(Number(PORT), () => console.log(`API ouvindo na porta ${PORT}`));

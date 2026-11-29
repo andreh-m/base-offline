@@ -22,7 +22,7 @@ APP_KEY=$(grep -E '^APP_KEY=' .env | cut -d= -f2)
 SUFIXO=$([ "$PORTA" = "80" ] && echo "" || echo ":$PORTA")
 
 echo "Subindo os serviços (a primeira vez demora alguns minutos)..."
-docker compose up -d --build
+docker compose up -d --build || { echo "Falha ao subir. Se a porta $PORTA ou a 443 estiver ocupada, troque PORTA ou PORTA_HTTPS no .env (ex.: 8090 e 8443)."; exit 1; }
 
 echo "Aguardando o servidor responder..."
 for _ in $(seq 1 90); do

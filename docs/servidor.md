@@ -21,7 +21,9 @@ No celular, abra a aba **Sincronização**, informe o endereço e a chave (`APP_
 
 Para desligar: `parar-servidor.cmd` (Windows) ou `docker compose down`. Os dados ficam guardados no volume do Docker; `docker compose down -v` apaga tudo.
 
-Se a porta 80 estiver ocupada, troque `PORTA` no `.env` (por exemplo, `8080`) e use `http://localhost:8080`.
+Se a porta 80 estiver ocupada, troque `PORTA` no `.env` (por exemplo, `8080`) e use `http://localhost:8080`. Se a 443 estiver ocupada (outro servidor web ou outro projeto no Docker), acrescente `PORTA_HTTPS=8443` ao `.env`; no notebook o HTTPS não é usado.
+
+O simulador e a versão web precisam de um navegador comum (Chrome, Edge ou Firefox). Navegadores embutidos em outros aplicativos podem bloquear a rede dos *SharedWorkers* que o banco local usa; nesse caso, os aparelhos mostram "Não foi possível abrir o banco local" ou "Failed to fetch".
 
 ## Simulador de aparelhos
 
