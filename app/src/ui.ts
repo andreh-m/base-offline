@@ -1,7 +1,17 @@
 import type { SyncStatus } from '@powersync/web';
-import { db, conectar, aoRejeitar } from './db/database';
+import { db, conectar, aoRejeitar, testarServidor } from './db/database';
 import { config } from './config';
-import { VERSAO, estado as atualizacao, aoMudarAtualizacao, verificarAtualizacao, aplicarAgora } from './atualizacao';
+import { conexao, aoMudarConexao, textoConexao } from './conexao';
+import {
+  VERSAO,
+  PAGINA_APK,
+  estado as atualizacao,
+  aoMudarAtualizacao,
+  verificarAtualizacao,
+  baixarAgora,
+  aplicarAgora,
+  type InfoVersao
+} from './atualizacao';
 import * as repo from './repo';
 import type { Movimentacao } from './db/schema';
 
@@ -17,6 +27,16 @@ const data = (s?: string | null) => {
   return Number.isNaN(d.getTime()) ? s : fmtData.format(d);
 };
 const numero = (s: string) => Number(s.replace(',', '.'));
+const tamanho = (b?: number | null) =>
+  b == null ? '—' : b >= 1 << 20 ? `${(b / (1 << 20)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+const duracao = (ms?: number | null) => {
+  if (ms == null) return '—';
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+};
+
+/** "v12" para versões numeradas; "web" na versão web e "dev" em desenvolvimento. */
+const ROTULO_VERSAO = /^\d+$/.test(VERSAO) ? `v${VERSAO}` : VERSAO;
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, raiz: ParentNode = document) => raiz.querySelector(sel) as T;
 
@@ -29,82 +49,157 @@ function toast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
   setTimeout(() => el.remove(), 4000);
 }
 
-// ── estrutura ──────────────────────────────────────────────────────────
+// ── ícones (traço, herdam a cor do texto) ──────────────────────────────
+const svg = (d: string) =>
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONE = {
+  wifi: svg('<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>'),
+  dados: svg('<path d="M4 20v-3"/><path d="M9 20v-7"/><path d="M14 20v-11"/><path d="M19 20V5"/>'),
+  rede: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>'),
+  semRede: svg('<path d="M2 9a15 15 0 0 1 6-3.4"/><path d="M5 12.5a10 10 0 0 1 3.5-2.2"/><path d="M16 10.5a10 10 0 0 1 3 2"/><path d="M13.5 6.1A15 15 0 0 1 22 9"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/>'),
+  sync: svg('<path d="M20 11a8 8 0 0 0-14.3-4.7L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.7L20 16"/><path d="M20 20v-4h-4"/>'),
+  estoque: svg('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>'),
+  atualizacoes: svg('<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
+  voltar: svg('<path d="M15 5l-7 7 7 7"/>'),
+  mais: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')
+};
+
+// ── estrutura: topo, conteúdo e abas ───────────────────────────────────
 function montarEstrutura() {
   $('#app').innerHTML = `
     <header class="topo">
-      <a class="voltar" href="#/" aria-label="Voltar" hidden>‹</a>
+      <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
-      <a class="status" href="#/config" aria-live="polite"><span class="ponto"></span><span class="status-texto"></span></a>
+      <span class="ind ind-internet" role="img"></span>
+      <a class="ind ind-sync" href="#/sync" role="img">${ICONE.sync}<span class="selo" hidden></span></a>
     </header>
     <main id="tela"></main>
+    <nav class="abas" aria-label="Seções">
+      <a href="#/" data-aba="estoque">${ICONE.estoque}<span>Estoque</span></a>
+      <a href="#/sync" data-aba="sync">${ICONE.sync}<span>Sincronização</span></a>
+      <a href="#/atualizacoes" data-aba="atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><i class="ponto-aviso" hidden></i></a>
+    </nav>
     <div id="toasts" class="toasts"></div>`;
 }
 
-function definirTopo(titulo: string, voltar: boolean) {
+function definirTopo(titulo: string, opcoes: { voltar?: boolean; aba?: string } = {}) {
   $('.titulo').textContent = titulo;
-  $<HTMLAnchorElement>('.voltar').hidden = !voltar;
+  $<HTMLAnchorElement>('.voltar').hidden = !opcoes.voltar;
+  document.body.classList.toggle('sem-abas', !opcoes.aba);
+  document.querySelectorAll<HTMLAnchorElement>('.abas a').forEach((a) => {
+    const ativa = a.dataset.aba === opcoes.aba;
+    a.classList.toggle('ativa', ativa);
+    if (ativa) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
 }
 
-// ── status de sincronização ────────────────────────────────────────────
+// ── indicadores: internet e sincronização ──────────────────────────────
 let ultimoStatus: SyncStatus | null = null;
 let qtdPendentes = 0;
 
-function textoStatus(): { texto: string; estado: string } {
-  if (!config.completa) return { texto: 'Só neste aparelho', estado: 'local' };
+type EstadoSync = 'local' | 'pausada' | 'offline' | 'ativo' | 'ok' | 'erro';
+
+function estadoSync(): { estado: EstadoSync; texto: string } {
+  const pend = qtdPendentes ? ` (${qtdPendentes} pendente${qtdPendentes > 1 ? 's' : ''})` : '';
+  if (!config.completa) return { estado: 'local', texto: 'Sincronização desativada: dados só neste aparelho' };
+  if (config.pausada) return { estado: 'pausada', texto: `Sincronização pausada${pend}` };
   const s = ultimoStatus;
-  const pend = qtdPendentes ? `, ${qtdPendentes} pendente${qtdPendentes > 1 ? 's' : ''}` : '';
-  if (!s?.connected) return { texto: `Offline${pend}`, estado: 'offline' };
-  if (s.dataFlowStatus.uploading || s.dataFlowStatus.downloading || qtdPendentes) {
-    return { texto: `Sincronizando${pend}`, estado: 'ativo' };
-  }
-  return { texto: 'Sincronizado', estado: 'ok' };
+  if (s?.dataFlowStatus.downloadError || s?.dataFlowStatus.uploadError) return { estado: 'erro', texto: `Erro na sincronização${pend}` };
+  if (!s?.connected) return { estado: 'offline', texto: `Sem conexão com o servidor${pend}` };
+  if (s.dataFlowStatus.uploading || s.dataFlowStatus.downloading || qtdPendentes) return { estado: 'ativo', texto: `Sincronizando${pend}` };
+  return { estado: 'ok', texto: 'Sincronizado' };
 }
 
-async function atualizarStatus() {
+function pintarIndicadores() {
+  const net = $('.ind-internet');
+  net.innerHTML = !conexao.online ? ICONE.semRede : conexao.tipo === 'wifi' ? ICONE.wifi : conexao.tipo === 'cellular' ? ICONE.dados : ICONE.rede;
+  net.dataset.estado = conexao.online ? 'ok' : 'offline';
+  net.setAttribute('aria-label', `Internet: ${textoConexao()}`);
+  net.title = `Internet: ${textoConexao()}`;
+
+  const { estado, texto } = estadoSync();
+  const sync = $('.ind-sync');
+  sync.dataset.estado = estado;
+  sync.setAttribute('aria-label', texto);
+  sync.title = texto;
+  const selo = $('.selo', sync);
+  selo.hidden = !qtdPendentes;
+  selo.textContent = qtdPendentes > 99 ? '99+' : String(qtdPendentes);
+
+  $<HTMLElement>('.ponto-aviso').hidden = !['disponivel', 'pronta', 'exige_apk'].includes(atualizacao.status);
+  document.dispatchEvent(new CustomEvent('indicadores'));
+}
+
+async function atualizarPendentes() {
   try {
     qtdPendentes = await repo.pendentes();
   } catch {
     /* banco ainda iniciando */
   }
-  const { texto, estado } = textoStatus();
-  const el = $('.status');
-  el.dataset.estado = estado;
-  $('.status-texto').textContent = texto;
-  document.dispatchEvent(new CustomEvent('status-atualizado'));
+  pintarIndicadores();
 }
 
 // ── telas ──────────────────────────────────────────────────────────────
 type Tela = (signal: AbortSignal, ...args: string[]) => void;
 
-const telaLista: Tela = (signal) => {
-  definirTopo(`Meu Estoque (v${VERSAO})`, false);
+/** Executa fn sempre que o evento acontecer, até a tela ser trocada. */
+function enquantoAberta(signal: AbortSignal, assinar: (fn: () => void) => () => void, fn: () => void) {
+  fn();
+  const cancelar = assinar(fn);
+  signal.addEventListener('abort', () => cancelar());
+}
+const aoIndicadores = (fn: () => void) => {
+  document.addEventListener('indicadores', fn);
+  return () => document.removeEventListener('indicadores', fn);
+};
+
+const telaEstoque: Tela = (signal) => {
+  definirTopo(`Meu Estoque (${ROTULO_VERSAO})`, { aba: 'estoque' });
   const tela = $('#tela');
   tela.innerHTML = `
     <div class="aviso-atualizacao" hidden></div>
+    <div class="busca">
+      ${ICONE.busca}
+      <input type="search" placeholder="Buscar por nome ou código" aria-label="Buscar produtos" autocomplete="off" />
+    </div>
+    <p class="resumo"></p>
     <ul class="lista" aria-label="Produtos"></ul>
-    <div class="barra-acao"><a class="botao botao-primario" href="#/novo">Novo produto</a></div>`;
+    <a class="botao-flutuante" href="#/novo" aria-label="Novo produto">${ICONE.mais}<span>Novo produto</span></a>`;
 
   const aviso = $('.aviso-atualizacao', tela);
-  const mostrarAviso = () => {
+  enquantoAberta(signal, aoMudarAtualizacao, () => {
     const pronta = atualizacao.status === 'pronta';
     aviso.hidden = !pronta;
     if (pronta) {
-      aviso.innerHTML = `<span>Nova versão (v${esc(atualizacao.disponivel)}) pronta para uso.</span><button class="botao botao-primario" type="button">Atualizar agora</button>`;
+      aviso.innerHTML = `<span>Nova versão <b>v${esc(atualizacao.disponivel?.version)}</b> pronta para uso.</span><button class="botao botao-primario" type="button">Atualizar agora</button>`;
       $('button', aviso).addEventListener('click', aplicarAgora);
     }
-  };
-  mostrarAviso();
-  const cancelarAviso = aoMudarAtualizacao(mostrarAviso);
-  signal.addEventListener('abort', () => cancelarAviso());
+  });
 
-  repo.observarProdutos((produtos) => {
+  let todos: repo.ProdutoComSaldo[] = [];
+  const campo = $<HTMLInputElement>('input', tela);
+  const desenhar = () => {
+    const termo = campo.value.trim().toLocaleLowerCase('pt-BR');
+    const lista = termo
+      ? todos.filter((p) => `${p.nome ?? ''} ${p.sku ?? ''}`.toLocaleLowerCase('pt-BR').includes(termo))
+      : todos;
+    $('.resumo', tela).textContent = todos.length
+      ? termo
+        ? `${lista.length} de ${todos.length} produto${todos.length > 1 ? 's' : ''}`
+        : `${todos.length} produto${todos.length > 1 ? 's' : ''}`
+      : '';
     const ul = $('.lista', tela);
-    if (produtos.length === 0) {
-      ul.innerHTML = `<li class="vazio">Nenhum produto ainda. Cadastre o primeiro para começar a registrar entradas e saídas.</li>`;
+    if (!todos.length) {
+      ul.innerHTML = `<li class="vazio">Nenhum produto ainda. Toque em <b>Novo produto</b> para cadastrar o primeiro e começar a registrar entradas e saídas.</li>`;
       return;
     }
-    ul.innerHTML = produtos
+    if (!lista.length) {
+      ul.innerHTML = `<li class="vazio">Nenhum produto encontrado para “${esc(campo.value.trim())}”.</li>`;
+      return;
+    }
+    ul.innerHTML = lista
       .map(
         (p) => `
         <li><a class="linha" href="#/produto/${esc(p.id)}">
@@ -113,11 +208,16 @@ const telaLista: Tela = (signal) => {
         </a></li>`
       )
       .join('');
+  };
+  campo.addEventListener('input', desenhar);
+  repo.observarProdutos((produtos) => {
+    todos = produtos;
+    desenhar();
   }, signal);
 };
 
 const telaNovo: Tela = () => {
-  definirTopo('Novo produto', true);
+  definirTopo('Novo produto', { voltar: true });
   $('#tela').innerHTML = `
     <form class="formulario" id="form-novo">
       <label>Nome<input name="nome" required autocomplete="off" /></label>
@@ -139,7 +239,7 @@ const telaNovo: Tela = () => {
 };
 
 const telaProduto: Tela = (signal, id) => {
-  definirTopo('Produto', true);
+  definirTopo('Produto', { voltar: true });
   const tela = $('#tela');
   tela.innerHTML = `
     <section class="cabecalho-produto">
@@ -204,7 +304,7 @@ const telaProduto: Tela = (signal, id) => {
             (m) => `
           <li class="mov">
             <span class="mov-qtd ${(m.quantidade ?? 0) < 0 ? 'negativo' : 'positivo'}">${(m.quantidade ?? 0) > 0 ? '+' : ''}${fmtQtd.format(m.quantidade ?? 0)}</span>
-            <span class="mov-info">${esc(data(m.criado_em))}${m.observacao ? `<small>${esc(m.observacao)}</small>` : ''}</span>
+            <span class="mov-info">${esc(data(m.criado_em))}<small>${esc(config.nomeAparelho(m.dispositivo_id))}${m.observacao ? ` · ${esc(m.observacao)}` : ''}</small></span>
             ${m.recebido_em || !config.completa ? '' : '<span class="mov-pendente" title="Ainda não enviado ao servidor">não enviado</span>'}
           </li>`
           )
@@ -218,6 +318,12 @@ const telaProduto: Tela = (signal, id) => {
     const tipo = ((e as SubmitEvent).submitter as HTMLButtonElement)?.value as 'entrada' | 'saida';
     const qtd = numero((form.elements.namedItem('qtd') as HTMLInputElement).value);
     if (!Number.isFinite(qtd) || qtd <= 0) return toast('Informe uma quantidade maior que zero', 'erro');
+    if (tipo === 'saida' && produto && qtd > produto.saldo) {
+      const ok = confirm(
+        `O saldo atual é ${fmtQtd.format(produto.saldo)} ${produto.unidade ?? ''}. Registrar a saída de ${fmtQtd.format(qtd)} deixará o saldo negativo. Continuar?`
+      );
+      if (!ok) return;
+    }
     const obs = (form.elements.namedItem('obs') as HTMLInputElement).value.trim();
     await repo.registrarMovimento(id, tipo, qtd, obs);
     form.reset();
@@ -244,42 +350,31 @@ const telaProduto: Tela = (signal, id) => {
   });
 };
 
-const TEXTO_STATUS: Record<string, string> = {
-  indisponivel: 'Disponível só no app instalado',
-  verificando: 'Verificando…',
-  baixando: 'Baixando versão nova…',
-  pronta: 'Versão nova pronta para uso',
-  atualizado: 'Em dia',
-  offline: 'Sem internet; nova verificação quando houver conexão',
-  erro: 'Falha na verificação'
-};
-
-const telaConfig: Tela = (signal) => {
-  definirTopo('Status', true);
+const telaSync: Tela = (signal) => {
+  definirTopo('Sincronização', { aba: 'sync' });
   const tela = $('#tela');
   tela.innerHTML = `
-    <h2 class="secao">Atualizações do app</h2>
+    <section class="cartao cartao-estado">
+      <span class="estado-icone ind-sync">${ICONE.sync}</span>
+      <div><p class="estado-titulo" id="s-titulo"></p><p class="estado-sub" id="s-sub"></p></div>
+    </section>
+
     <dl class="detalhes">
-      <dt>Versão instalada</dt><dd id="a-instalada"></dd>
-      <dt>Versão mais recente</dt><dd id="a-disponivel"></dd>
-      <dt>Situação</dt><dd id="a-status"></dd>
-      <dt>Última verificação</dt><dd id="a-ultima"></dd>
-      <dt>Erro</dt><dd id="a-erro"></dd>
+      <dt>Internet</dt><dd id="s-internet"></dd>
+      <dt>Servidor</dt><dd id="s-servidor"></dd>
+      <dt>Última sincronização</dt><dd id="s-ultima"></dd>
+      <dt>Aguardando envio</dt><dd id="s-pend"></dd>
+      <dt>Erro</dt><dd id="s-erro"></dd>
+      <dt>Este aparelho</dt><dd class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo)}</dd>
     </dl>
+
     <div class="acoes">
-      <button class="botao botao-secundario" type="button" id="a-verificar">Verificar agora</button>
-      <button class="botao botao-primario" type="button" id="a-aplicar" hidden>Atualizar agora</button>
+      <button class="botao botao-secundario" type="button" id="s-testar">Testar servidor</button>
+      <button class="botao botao-secundario" type="button" id="s-pausar"></button>
     </div>
 
-    <h2 class="secao">Sincronização de dados</h2>
-    <dl class="detalhes">
-      <dt>Conexão</dt><dd id="d-conexao"></dd>
-      <dt>Última sincronização</dt><dd id="d-sync"></dd>
-      <dt>Alterações aguardando envio</dt><dd id="d-pend"></dd>
-      <dt>Erro</dt><dd id="d-erro"></dd>
-      <dt>Identificador deste aparelho</dt><dd class="id">${esc(config.dispositivo)}</dd>
-    </dl>
-    <p class="nota">Seus dados ficam salvos neste aparelho e o app funciona sem internet. Preencha abaixo só se quiser sincronizar com outros aparelhos por meio de um servidor.</p>
+    <h2 class="secao">Servidor</h2>
+    <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
     <form class="formulario" id="form-config">
       <label>Endereço do servidor
         <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
@@ -290,41 +385,152 @@ const telaConfig: Tela = (signal) => {
       <button class="botao botao-primario" type="submit">Salvar e conectar</button>
     </form>`;
 
-  const preencherAtualizacao = () => {
-    const a = atualizacao;
-    $('#a-instalada', tela).textContent = `v${a.instalada}`;
-    $('#a-disponivel', tela).textContent = a.disponivel ? `v${a.disponivel}` : 'Ainda não verificado';
-    $('#a-status', tela).textContent =
-      a.status === 'baixando' && a.progresso != null ? `${TEXTO_STATUS.baixando} ${a.progresso}%` : TEXTO_STATUS[a.status];
-    $('#a-ultima', tela).textContent = a.ultimaVerificacao ? fmtData.format(new Date(a.ultimaVerificacao)) : 'Nunca';
-    $('#a-erro', tela).textContent = a.erro ?? 'Nenhum';
-    $<HTMLButtonElement>('#a-verificar', tela).disabled = a.status === 'verificando' || a.status === 'baixando' || a.status === 'indisponivel';
-    $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
-  };
-  preencherAtualizacao();
-  const cancelar = aoMudarAtualizacao(preencherAtualizacao);
-  signal.addEventListener('abort', () => cancelar());
-  $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
-  $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
-
-  const preencher = () => {
+  enquantoAberta(signal, aoIndicadores, () => {
+    const { texto } = estadoSync();
     const s = ultimoStatus;
-    $('#d-conexao', tela).textContent = !config.completa ? 'Desativada (dados só neste aparelho)' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão com o servidor';
-    $('#d-sync', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
-    $('#d-pend', tela).textContent = String(qtdPendentes);
+    $('.cartao-estado .ind-sync', tela).dataset.estado = estadoSync().estado;
+    $('#s-titulo', tela).textContent = texto;
+    $('#s-sub', tela).textContent = !config.completa ? 'Configure um servidor abaixo para sincronizar.' : config.servidor;
+    $('#s-internet', tela).textContent = textoConexao();
+    $('#s-servidor', tela).textContent = !config.completa ? 'Não configurado' : config.pausada ? 'Pausado' : s?.connected ? 'Conectado' : s?.connecting ? 'Conectando…' : 'Sem conexão';
+    $('#s-ultima', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
+    $('#s-pend', tela).textContent = qtdPendentes ? `${qtdPendentes} alteração(ões)` : 'Nada';
     const erro = s?.dataFlowStatus.downloadError ?? s?.dataFlowStatus.uploadError;
-    $('#d-erro', tela).textContent = erro ? erro.message : 'Nenhum';
-  };
-  preencher();
-  document.addEventListener('status-atualizado', preencher, { signal });
+    $('#s-erro', tela).textContent = erro ? erro.message : 'Nenhum';
+    const pausar = $<HTMLButtonElement>('#s-pausar', tela);
+    pausar.textContent = config.pausada ? 'Retomar sincronização' : 'Pausar sincronização';
+    pausar.disabled = !config.completa;
+    $<HTMLButtonElement>('#s-testar', tela).disabled = !config.servidor;
+  });
 
+  $('#s-testar', tela).addEventListener('click', async () => {
+    const r = await testarServidor();
+    toast(r.ok ? `Servidor respondeu em ${r.ms} ms` : `Servidor não respondeu: ${r.erro}`, r.ok ? 'ok' : 'erro');
+  });
+  $('#s-pausar', tela).addEventListener('click', async () => {
+    config.pausada = !config.pausada;
+    await conectar();
+    toast(config.pausada ? 'Sincronização pausada' : 'Sincronização retomada');
+    atualizarPendentes();
+  });
   $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
     config.salvar(String(f.get('servidor')), String(f.get('appKey')));
+    config.pausada = false;
     await conectar();
-    atualizarStatus();
+    atualizarPendentes();
     toast('Configuração salva. Conectando…');
+  });
+};
+
+const TEXTO_STATUS: Record<string, string> = {
+  indisponivel: 'Atualizações automáticas existem só no app instalado',
+  verificando: 'Verificando…',
+  disponivel: 'Versão nova disponível',
+  baixando: 'Baixando…',
+  pronta: 'Baixada e conferida, pronta para uso',
+  exige_apk: 'Esta versão precisa ser instalada pelo APK',
+  atualizado: 'Você está na versão mais recente',
+  offline: 'Sem internet; verifica de novo quando a conexão voltar',
+  erro: 'Falha na verificação'
+};
+
+const telaAtualizacoes: Tela = (signal) => {
+  definirTopo('Atualizações', { aba: 'atualizacoes' });
+  const tela = $('#tela');
+  tela.innerHTML = `
+    <section class="cartao">
+      <p class="rotulo">Versão instalada</p>
+      <p class="versao-grande">${esc(ROTULO_VERSAO)}</p>
+      <p class="estado-sub" id="a-status"></p>
+      <div id="a-novidade"></div>
+      <div class="progresso" id="a-progresso" hidden>
+        <div class="barra" role="progressbar" aria-label="Progresso do download" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <p class="progresso-info"><span id="a-bytes"></span><span id="a-tempo"></span></p>
+      </div>
+      <div class="acoes acoes-cartao">
+        <button class="botao botao-secundario" type="button" id="a-verificar">Verificar agora</button>
+        <button class="botao botao-primario" type="button" id="a-baixar" hidden>Baixar agora</button>
+        <button class="botao botao-primario" type="button" id="a-aplicar" hidden>Atualizar agora</button>
+        <a class="botao botao-primario" id="a-apk" href="${PAGINA_APK}" target="_blank" rel="noopener" hidden>Baixar APK</a>
+      </div>
+      <p class="nota" id="a-ultima"></p>
+    </section>
+
+    <label class="opcao">
+      <input type="checkbox" id="a-wifi" ${config.atualizarSoWifi ? 'checked' : ''} />
+      <span>Baixar atualizações automaticamente só no Wi-Fi<small>Em dados móveis, o app mostra o tamanho e espera você tocar em “Baixar agora”.</small></span>
+    </label>
+
+    <h2 class="secao">Atualizações aplicadas neste aparelho</h2>
+    <ul class="registros" id="a-aplicadas"></ul>
+
+    <h2 class="secao">Versões publicadas</h2>
+    <ul class="registros" id="a-historico"></ul>`;
+
+  const notas = (v: InfoVersao) =>
+    v.notas?.length ? `<ul class="notas">${v.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+
+  const pintar = () => {
+    const a = atualizacao;
+    const d = a.disponivel;
+    const nova = d && Number(d.version) > Number(VERSAO) ? d : null;
+    $('#a-status', tela).textContent = TEXTO_STATUS[a.status] + (a.status === 'erro' && a.erro ? `: ${a.erro}` : '');
+    $('#a-novidade', tela).innerHTML = nova
+      ? `<div class="novidade"><p><b>v${esc(nova.version)}</b> · ${tamanho(nova.tamanho)} para baixar${nova.data ? ` · publicada em ${esc(data(nova.data))}` : ''}</p>${notas(nova)}</div>`
+      : '';
+
+    const prog = $('#a-progresso', tela);
+    prog.hidden = a.status !== 'baixando';
+    if (a.status === 'baixando') {
+      const pct = a.progresso ?? 0;
+      const barra = $('.barra', prog);
+      barra.setAttribute('aria-valuenow', String(pct));
+      $<HTMLElement>('.barra span', prog).style.width = `${pct}%`;
+      const total = nova?.tamanho;
+      $('#a-bytes', tela).textContent = total ? `${tamanho((total * pct) / 100)} de ${tamanho(total)} (${pct}%)` : `${pct}%`;
+      const decorrido = a.inicioDownload ? Date.now() - a.inicioDownload : 0;
+      const restante = pct > 3 ? (decorrido * (100 - pct)) / pct : null;
+      $('#a-tempo', tela).textContent = `${duracao(decorrido)} decorridos${restante != null ? ` · faltam ~${duracao(restante)}` : ''}`;
+    }
+
+    $<HTMLButtonElement>('#a-verificar', tela).disabled = ['verificando', 'baixando', 'indisponivel'].includes(a.status);
+    $<HTMLButtonElement>('#a-baixar', tela).hidden = a.status !== 'disponivel';
+    $<HTMLButtonElement>('#a-aplicar', tela).hidden = a.status !== 'pronta';
+    $<HTMLAnchorElement>('#a-apk', tela).hidden = a.status !== 'exige_apk';
+    $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}` : '';
+
+    $('#a-aplicadas', tela).innerHTML = a.aplicadas.length
+      ? a.aplicadas
+          .map(
+            (r) => `<li><p><b>v${esc(r.de)} → v${esc(r.para)}</b><span>${esc(data(r.aplicadaEm))}</span></p>
+              <small>${tamanho(r.tamanho)} · download em ${duracao(r.duracaoDownloadMs)}${r.duracaoAplicacaoMs != null ? ` · aplicação em ${duracao(r.duracaoAplicacaoMs)}` : ''}</small></li>`
+          )
+          .join('')
+      : `<li class="vazio">Nenhuma atualização aplicada ainda neste aparelho.</li>`;
+
+    $('#a-historico', tela).innerHTML = a.historico.length
+      ? a.historico
+          .map(
+            (v) => `<li class="${v.version === VERSAO ? 'atual' : ''}"><p><b>v${esc(v.version)}</b>${v.version === VERSAO ? '<em>instalada</em>' : ''}<span>${esc(data(v.data))}</span></p>
+              <small>${tamanho(v.tamanho)}${v.exige_apk ? ' · exige APK' : ''}</small>${notas(v)}</li>`
+          )
+          .join('')
+      : `<li class="vazio">${atualizacao.status === 'indisponivel' ? 'Disponível no app instalado.' : 'Toque em “Verificar agora” para carregar.'}</li>`;
+  };
+
+  enquantoAberta(signal, aoMudarAtualizacao, pintar);
+  // Atualiza o tempo decorrido a cada segundo durante o download
+  const relogio = setInterval(() => atualizacao.status === 'baixando' && pintar(), 1000);
+  signal.addEventListener('abort', () => clearInterval(relogio));
+
+  $('#a-verificar', tela).addEventListener('click', () => verificarAtualizacao());
+  $('#a-baixar', tela).addEventListener('click', () => baixarAgora());
+  $('#a-aplicar', tela).addEventListener('click', () => aplicarAgora());
+  $<HTMLInputElement>('#a-wifi', tela).addEventListener('change', (e) => {
+    config.atualizarSoWifi = (e.target as HTMLInputElement).checked;
+    if (!config.atualizarSoWifi && atualizacao.status === 'disponivel') baixarAgora();
   });
 };
 
@@ -338,8 +544,9 @@ function rotear() {
   window.scrollTo(0, 0);
   if (rota === 'produto' && param) telaProduto(abortAtual.signal, param);
   else if (rota === 'novo') telaNovo(abortAtual.signal);
-  else if (rota === 'config') telaConfig(abortAtual.signal);
-  else telaLista(abortAtual.signal);
+  else if (rota === 'sync' || rota === 'config') telaSync(abortAtual.signal);
+  else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
+  else telaEstoque(abortAtual.signal);
 }
 
 export function iniciarUI() {
@@ -347,14 +554,16 @@ export function iniciarUI() {
   db.registerListener({
     statusChanged: (s) => {
       ultimoStatus = s;
-      atualizarStatus();
+      atualizarPendentes();
     }
   });
   aoRejeitar((r) =>
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
-  setInterval(atualizarStatus, 3000);
+  aoMudarConexao(pintarIndicadores);
+  aoMudarAtualizacao(pintarIndicadores);
+  setInterval(atualizarPendentes, 3000);
   window.addEventListener('hashchange', rotear);
   rotear();
-  atualizarStatus();
+  atualizarPendentes();
 }

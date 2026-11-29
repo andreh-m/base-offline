@@ -1,4 +1,7 @@
-# Um único endereço para o app: /api vai para a API, o resto para o PowerSync.
+# Um único endereço para tudo:
+#   /api/*        API (tokens e regras de conflito)
+#   /powersync/*  serviço de sincronização
+#   o resto       versão web do app e o simulador de aparelhos (/simulador.html)
 {$SITE_ADDRESS::80} {
 	encode gzip
 
@@ -6,10 +9,16 @@
 		reverse_proxy api:6060
 	}
 
-	handle {
+	handle_path /powersync/* {
 		# flush_interval -1 mantém o streaming de sincronização em tempo real
 		reverse_proxy powersync:8080 {
 			flush_interval -1
 		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
 	}
 }

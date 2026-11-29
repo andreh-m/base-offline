@@ -8,9 +8,9 @@ tamanho e SHA-256 dos artefatos, duração do build, tipo de entrega
 
 Saídas (versionadas no repositório, pasta auditoria/):
   historico.json   registro estruturado de todos os builds (para ferramentas)
-  build-N.md       relatório legível do build N
+  vN.md            relatório legível da versão N
   INDICE.md        tabela com todos os builds, do mais recente ao mais antigo
-E também relatorio.md na raiz, usado como descrição da Release.
+E também relatorio.md na raiz (descrição da Release) e pages/latest.json (manifesto lido pelo app).
 """
 import datetime as dt
 import hashlib
@@ -25,6 +25,8 @@ from zoneinfo import ZoneInfo
 FUSO = ZoneInfo("America/Sao_Paulo")
 IGNORAR = [":(exclude)auditoria", ":(exclude)relatorio.md"]
 # Mudanças nestes caminhos exigem reinstalar o APK (código nativo/plugins/configuração)
+# Hash padrão do Git para uma árvore vazia: base de comparação da primeira versão
+ARVORE_VAZIA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 NATIVO = re.compile(r"^app/(package\.json|capacitor\.config\.ts|android/)")
 
 
@@ -73,18 +75,21 @@ def main() -> None:
     historico = json.loads(arq_hist.read_text(encoding="utf-8")) if arq_hist.exists() else []
     anterior = historico[-1] if historico else None
 
-    # Ponto de comparação: o último build auditado; senão, a última Release anterior
+    # Ponto de comparação: o último build auditado; senão, a última Release anterior (tag vN).
+    # Sem nenhum dos dois, é a primeira versão: compara com o repositório vazio.
     if anterior:
         base = anterior["commit"]
     else:
         tags = sorted(
-            (t for t in sh("git", "tag", "--list", "build-*").split() if int(t.split("-")[1]) < n),
-            key=lambda t: int(t.split("-")[1]),
+            (t for t in sh("git", "tag", "--list", "v*").split() if t[1:].isdigit() and int(t[1:]) < n),
+            key=lambda t: int(t[1:]),
         )
-        base = sh("git", "rev-list", "-n1", tags[-1]) if tags else sh("git", "rev-list", "--max-parents=0", "HEAD")
+        base = sh("git", "rev-list", "-n1", tags[-1]) if tags else None
+    primeira = base is None
+    base_diff = ARVORE_VAZIA if primeira else base
 
     arquivos = []
-    for linha in sh("git", "diff", "--numstat", base, commit, "--", ".", *IGNORAR).splitlines():
+    for linha in sh("git", "diff", "--numstat", base_diff, commit, "--", ".", *IGNORAR).splitlines():
         add, rem, caminho = linha.split("\t", 2)
         arquivos.append({
             "arquivo": caminho,
@@ -94,13 +99,14 @@ def main() -> None:
 
     commits = []
     formato = "%H%x1f%an%x1f%aI%x1f%s"
-    for linha in sh("git", "log", f"--format={formato}", f"{base}..{commit}", "--", ".", *IGNORAR).splitlines():
+    intervalo = ["-1", commit] if primeira else [f"{base}..{commit}"]
+    for linha in sh("git", "log", f"--format={formato}", *intervalo, "--", ".", *IGNORAR).splitlines():
         h, autor, data, msg = linha.split("\x1f")
         commits.append({"commit": h, "autor": autor, "data": data, "mensagem": msg})
 
     bundle = pathlib.Path(f"pages/bundle-{n}.zip")
     apk = pathlib.Path("app/estoque.apk")
-    exige_apk = any(NATIVO.match(a["arquivo"]) for a in arquivos)
+    exige_apk = primeira or any(NATIVO.match(a["arquivo"]) for a in arquivos)
     agora = int(time.time())
 
     registro = {
@@ -119,12 +125,14 @@ def main() -> None:
         "arquivos": arquivos,
         "commits": commits,
         "execucao": run_url,
-        "diff": f"https://github.com/{repo}/compare/{base[:12]}...{commit[:12]}",
+        "diff": f"https://github.com/{repo}/tree/{commit[:12]}" if primeira else f"https://github.com/{repo}/compare/{base[:12]}...{commit[:12]}",
     }
 
     data_local = dt.datetime.fromtimestamp(agora, FUSO).strftime("%d/%m/%Y %H:%M")
     entrega = (
-        "**Novo APK necessário** (mudança em código nativo, plugins ou configuração do app)"
+        "**Primeira versão** (instalação do APK)"
+        if primeira
+        else "**Novo APK necessário** (mudança em código nativo, plugins ou configuração do app)"
         if exige_apk
         else "**Atualização automática** (chega aos aparelhos sem reinstalar)"
     )
@@ -139,13 +147,13 @@ def main() -> None:
         for c in commits
     ) or "- (nenhum commit novo; build executado manualmente)"
 
-    relatorio = f"""# Build {n}
+    relatorio = f"""# Estoque v{n}
 
 | Item | Valor |
 |---|---|
 | Data | {data_local} (horário de Brasília) |
 | Commit | `{commit[:12]}` |
-| Comparado com | `{base[:12]}` |
+| Comparado com | {"— (primeira versão)" if primeira else f"`{base[:12]}`"} |
 | Entrega | {entrega} |
 | Duração do build | {duracao(registro['duracao_segundos'])} |
 | Pacote de atualização | {tamanho(registro['bundle_bytes'])}{delta(registro['bundle_bytes'], anterior and anterior.get('bundle_bytes'))} |
@@ -169,28 +177,47 @@ def main() -> None:
 
 ## Links
 
-- Diff completo: {registro['diff']}
+- {"Código desta versão" if primeira else "Diff completo"}: {registro['diff']}
 - Execução do build (logs): {run_url}
 """
 
     historico.append(registro)
+
+    # Manifesto lido pelo app: versão nova, tamanho, checksum, notas e histórico recente
+    def info(r: dict) -> dict:
+        return {
+            "version": str(r["build"]),
+            "data": r["data_utc"],
+            "tamanho": r["bundle_bytes"],
+            "exige_apk": r["entrega"] == "novo_apk",
+            "notas": [c["mensagem"] for c in r["commits"]][:8],
+        }
+
+    if bundle.exists():
+        manifesto = {
+            **info(registro),
+            "url": f"{os.environ.get('URL_PACOTES', 'https://andreh-m.github.io/base-offline')}/{bundle.name}",
+            "checksum": registro["bundle_sha256"],
+            "historico": [info(r) for r in reversed(historico[-10:])],
+        }
+        (bundle.parent / "latest.json").write_text(json.dumps(manifesto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     arq_hist.write_text(json.dumps(historico, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (pasta / f"build-{n}.md").write_text(relatorio, encoding="utf-8")
+    (pasta / f"v{n}.md").write_text(relatorio, encoding="utf-8")
     pathlib.Path("relatorio.md").write_text(relatorio, encoding="utf-8")
 
     linhas_indice = []
     for r in reversed(historico):
         quando = dt.datetime.fromisoformat(r["data_utc"]).astimezone(FUSO).strftime("%d/%m/%Y %H:%M")
-        tipo = "Novo APK" if r["entrega"] == "novo_apk" else "Automática"
+        tipo = "Primeira versão" if r["commit_base"] is None else "Novo APK" if r["entrega"] == "novo_apk" else "Automática"
         linhas_indice.append(
-            f"| [{r['build']}](build-{r['build']}.md) | {quando} | {tipo} | {len(r['arquivos'])} "
+            f"| [v{r['build']}](v{r['build']}.md) | {quando} | {tipo} | {len(r['arquivos'])} "
             f"| +{r['linhas_adicionadas']} / −{r['linhas_removidas']} | {tamanho(r['bundle_bytes'])} "
             f"| {tamanho(r['apk_bytes'])} | {duracao(r['duracao_segundos'])} |"
         )
     (pasta / "INDICE.md").write_text(
         "# Índice de auditoria\n\n"
         "Gerado automaticamente a cada build. Não edite à mão. Detalhes em [docs/auditoria.md](../docs/auditoria.md).\n\n"
-        "| Build | Data (Brasília) | Entrega | Arquivos | Linhas | Pacote | APK | Duração |\n"
+        "| Versão | Data (Brasília) | Entrega | Arquivos | Linhas | Pacote | APK | Duração |\n"
         "|---|---|---|---|---|---|---|---|\n" + "\n".join(linhas_indice) + "\n",
         encoding="utf-8",
     )

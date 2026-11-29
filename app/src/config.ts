@@ -1,12 +1,19 @@
+import { Capacitor } from '@capacitor/core';
+
 /**
- * Configuração do aparelho (endereço do servidor, chave do app e id do aparelho).
- * Fica no armazenamento do WebView, que persiste dentro do APK.
+ * Configuração deste aparelho: endereço do servidor, chave do app, identificação e preferências.
+ *
+ * Na versão web, cada "aparelho simulado" é identificado por ?dispositivo=Nome na URL: ele ganha
+ * configuração e banco local próprios, como se fosse outro aparelho (ver public/simulador.html).
+ * Os parâmetros ?servidor= e ?chave= preenchem a configuração na primeira abertura.
  */
-const CHAVES = { servidor: 'cfg.servidor', appKey: 'cfg.appKey', dispositivo: 'cfg.dispositivo' };
+const parametros = new URLSearchParams(location.search);
+const simulado = parametros.get('dispositivo')?.trim().replace(/[^\w-]/g, '').slice(0, 30) || '';
+const prefixo = simulado ? `cfg.${simulado}.` : 'cfg.';
 
 function ler(chave: string): string {
   try {
-    return localStorage.getItem(chave) ?? '';
+    return localStorage.getItem(prefixo + chave) ?? '';
   } catch {
     return '';
   }
@@ -14,7 +21,7 @@ function ler(chave: string): string {
 
 function gravar(chave: string, valor: string) {
   try {
-    localStorage.setItem(chave, valor);
+    localStorage.setItem(prefixo + chave, valor);
   } catch {
     /* armazenamento indisponível: a configuração vale só nesta sessão */
   }
@@ -29,26 +36,59 @@ export function novoUuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+const limparUrl = (u: string) => u.trim().replace(/\/+$/, '');
+
+// Primeira abertura com parâmetros na URL (simulador ou link de configuração)
+if (parametros.get('servidor') && !ler('servidor')) gravar('servidor', limparUrl(parametros.get('servidor')!));
+if (parametros.get('chave') && !ler('appKey')) gravar('appKey', parametros.get('chave')!.trim());
+// Versão web servida pelo próprio servidor: o endereço padrão é o dele
+if (!Capacitor.isNativePlatform() && !ler('servidor') && !/^(5173|4173)$/.test(location.port)) {
+  gravar('servidor', location.origin);
+}
+
 export const config = {
+  /** Nome do aparelho simulado (só na versão web com ?dispositivo=), ou vazio. */
+  simulado,
   get servidor() {
-    return ler(CHAVES.servidor).replace(/\/+$/, '');
+    return limparUrl(ler('servidor'));
   },
   get appKey() {
-    return ler(CHAVES.appKey);
+    return ler('appKey');
   },
   get dispositivo() {
-    let id = ler(CHAVES.dispositivo);
+    let id = ler('dispositivo');
     if (!id) {
-      id = novoUuid();
-      gravar(CHAVES.dispositivo, id);
+      id = simulado ? `web-${simulado}` : novoUuid();
+      gravar('dispositivo', id);
     }
     return id;
   },
   get completa() {
     return Boolean(this.servidor && this.appKey);
   },
+  /** Sincronização pausada manualmente (útil para simular um aparelho sem conexão). */
+  get pausada() {
+    return ler('pausada') === '1';
+  },
+  set pausada(valor: boolean) {
+    gravar('pausada', valor ? '1' : '');
+  },
+  /** Baixar atualizações automaticamente só em Wi-Fi (padrão: sim). */
+  get atualizarSoWifi() {
+    return ler('atualizarSoWifi') !== '0';
+  },
+  set atualizarSoWifi(valor: boolean) {
+    gravar('atualizarSoWifi', valor ? '1' : '0');
+  },
   salvar(servidor: string, appKey: string) {
-    gravar(CHAVES.servidor, servidor.trim().replace(/\/+$/, ''));
-    gravar(CHAVES.appKey, appKey.trim());
+    gravar('servidor', limparUrl(servidor));
+    gravar('appKey', appKey.trim());
+  },
+  /** Nome amigável de um aparelho a partir do seu identificador. */
+  nomeAparelho(id: string | null | undefined) {
+    if (!id) return 'Aparelho desconhecido';
+    if (id === this.dispositivo) return 'Este aparelho';
+    if (id.startsWith('web-')) return id.slice(4);
+    return `Aparelho ${id.slice(0, 4).toUpperCase()}`;
   }
 };

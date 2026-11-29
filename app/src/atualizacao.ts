@@ -1,26 +1,60 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { conexao, aoMudarConexao } from './conexao';
+import { config } from './config';
 
 /**
- * Atualização automática das funcionalidades, sem reinstalar o APK.
+ * Controle de versões e atualização automática, sem reinstalar o APK.
  *
- * O app consulta latest.json (publicado pelo GitHub Pages a cada build) ao abrir,
- * ao voltar para a tela e a cada 30 minutos. Se houver versão nova, baixa em segundo plano
- * e a deixa pronta: ela é aplicada ao tocar em "Atualizar agora", ao sair e voltar para o app,
- * ou na próxima abertura. Sem internet, segue com a última versão baixada.
+ * O app consulta latest.json (publicado pelo GitHub Pages a cada build) ao abrir, ao voltar
+ * para a tela, quando a internet volta e a cada 30 minutos. O manifesto traz versão, tamanho,
+ * notas e o histórico recente. A versão nova é baixada (automaticamente, por padrão só em Wi-Fi),
+ * conferida pelo SHA-256 e aplicada ao tocar em "Atualizar agora", ao sair e voltar para o app
+ * ou na próxima abertura. Cada atualização aplicada fica registrada neste aparelho com tamanho
+ * e tempo gasto.
  */
 const MANIFESTO = 'https://andreh-m.github.io/base-offline/latest.json';
+export const PAGINA_APK = 'https://github.com/andreh-m/base-offline/releases/latest';
 const INTERVALO_MS = 30 * 60 * 1000;
-const CHAVE = 'atualizacao.ultima';
+const CHAVE_ESTADO = 'atualizacao.estado';
+const CHAVE_PENDENTE = 'atualizacao.pendente';
+const CHAVE_APLICADAS = 'atualizacao.aplicadas';
 
-/** Número do build que gerou esta versão (definido pelo GitHub Actions). */
+/** Número da versão em execução (definido pelo GitHub Actions no build). */
 export const VERSAO = String(import.meta.env.VITE_BUILD ?? 'dev');
 
+export interface InfoVersao {
+  version: string;
+  data?: string;
+  tamanho?: number;
+  notas?: string[];
+  exige_apk?: boolean;
+}
+
+interface Manifesto extends InfoVersao {
+  url: string;
+  checksum?: string;
+  historico?: InfoVersao[];
+}
+
+/** Registro local de uma atualização aplicada neste aparelho. */
+export interface RegistroAtualizacao {
+  de: string;
+  para: string;
+  tamanho: number | null;
+  baixadaEm: string;
+  duracaoDownloadMs: number;
+  aplicadaEm: string | null;
+  duracaoAplicacaoMs: number | null;
+}
+
 export type StatusAtualizacao =
-  | 'indisponivel' // rodando no navegador: atualização só existe no app instalado
+  | 'indisponivel' // navegador: atualização só existe no app instalado
   | 'verificando'
+  | 'disponivel' // versão nova encontrada, aguardando download
   | 'baixando'
-  | 'pronta' // versão nova baixada, aguardando aplicação
+  | 'pronta' // baixada e conferida, aguardando aplicação
+  | 'exige_apk' // a versão nova muda partes nativas: só instalando o APK
   | 'atualizado'
   | 'offline'
   | 'erro';
@@ -28,33 +62,51 @@ export type StatusAtualizacao =
 export interface EstadoAtualizacao {
   status: StatusAtualizacao;
   instalada: string;
-  disponivel: string | null;
+  disponivel: InfoVersao | null;
+  historico: InfoVersao[];
   progresso: number | null;
+  inicioDownload: number | null;
   ultimaVerificacao: string | null;
   erro: string | null;
+  aplicadas: RegistroAtualizacao[];
 }
 
-const salvo = (() => {
+function lerJson<T>(chave: string, padrao: T): T {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<EstadoAtualizacao>;
+    const v = localStorage.getItem(chave);
+    return v ? (JSON.parse(v) as T) : padrao;
   } catch {
-    return {};
+    return padrao;
   }
-})();
+}
+function gravarJson(chave: string, valor: unknown) {
+  try {
+    if (valor == null) localStorage.removeItem(chave);
+    else localStorage.setItem(chave, JSON.stringify(valor));
+  } catch {
+    /* sem armazenamento: vale só nesta sessão */
+  }
+}
+
+const salvo = lerJson<Partial<EstadoAtualizacao>>(CHAVE_ESTADO, {});
+const nativo = Capacitor.isNativePlatform();
 
 export const estado: EstadoAtualizacao = {
-  status: Capacitor.isNativePlatform() ? 'atualizado' : 'indisponivel',
+  status: nativo ? 'atualizado' : 'indisponivel',
   instalada: VERSAO,
   disponivel: salvo.disponivel ?? null,
+  historico: salvo.historico ?? [],
   progresso: null,
+  inicioDownload: null,
   ultimaVerificacao: salvo.ultimaVerificacao ?? null,
-  erro: null
+  erro: null,
+  aplicadas: lerJson<RegistroAtualizacao[]>(CHAVE_APLICADAS, [])
 };
 
 let idPronta: string | null = null;
+let manifestoAtual: Manifesto | null = null;
 const ouvintes = new Set<() => void>();
 
-/** Registra uma função chamada sempre que o estado mudar. Retorna a função que cancela. */
 export function aoMudarAtualizacao(fn: () => void) {
   ouvintes.add(fn);
   return () => ouvintes.delete(fn);
@@ -62,36 +114,34 @@ export function aoMudarAtualizacao(fn: () => void) {
 
 function atualizar(mudancas: Partial<EstadoAtualizacao>) {
   Object.assign(estado, mudancas);
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify({ disponivel: estado.disponivel, ultimaVerificacao: estado.ultimaVerificacao }));
-  } catch {
-    /* sem armazenamento: o estado vale só nesta sessão */
-  }
+  gravarJson(CHAVE_ESTADO, {
+    disponivel: estado.disponivel,
+    historico: estado.historico,
+    ultimaVerificacao: estado.ultimaVerificacao
+  });
   ouvintes.forEach((fn) => fn());
 }
 
 const maior = (a: string | null | undefined, b: string) => Number(a) > Number(b);
+const podeBaixarAgora = () => !config.atualizarSoWifi || conexao.tipo !== 'cellular';
 let emAndamento: Promise<void> | null = null;
 
-/** Consulta o servidor de atualizações e baixa a versão nova, se houver. */
-export function verificarAtualizacao(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+/** Consulta o manifesto e, se permitido, baixa a versão nova. */
+export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}): Promise<void> {
+  if (!nativo) return Promise.resolve();
   emAndamento ??= (async () => {
     atualizar({ status: 'verificando', erro: null });
     try {
-      // Já existe versão baixada esperando? (ex.: baixada numa abertura anterior)
       const pendente = await CapacitorUpdater.getNextBundle();
-      if (pendente && maior(pendente.version, VERSAO) && pendente.status !== 'error') {
-        idPronta = pendente.id;
-      }
+      if (pendente && maior(pendente.version, VERSAO) && pendente.status !== 'error') idPronta = pendente.id;
 
-      let manifesto: { version: string; url: string; checksum?: string };
+      let m: Manifesto;
       try {
         const res = await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Servidor de atualizações respondeu ${res.status}`);
-        manifesto = await res.json();
+        m = await res.json();
       } catch (err) {
-        const semRede = err instanceof TypeError;
+        const semRede = err instanceof TypeError || !conexao.online;
         atualizar({
           status: idPronta ? 'pronta' : semRede ? 'offline' : 'erro',
           erro: semRede ? null : String((err as Error).message ?? err)
@@ -99,29 +149,18 @@ export function verificarAtualizacao(): Promise<void> {
         return;
       }
 
-      const agora = new Date().toISOString();
-      if (!maior(manifesto.version, VERSAO)) {
-        atualizar({ status: 'atualizado', disponivel: manifesto.version, ultimaVerificacao: agora });
-        return;
-      }
-      if (idPronta && pendente?.version === String(manifesto.version)) {
-        atualizar({ status: 'pronta', disponivel: manifesto.version, ultimaVerificacao: agora });
-        return;
-      }
+      manifestoAtual = m;
+      const { url: _u, checksum: _c, historico, ...info } = m;
+      const comum = { disponivel: info, historico: historico ?? [], ultimaVerificacao: new Date().toISOString() };
 
-      atualizar({ status: 'baixando', disponivel: manifesto.version, progresso: 0, ultimaVerificacao: agora });
-      if (!manifesto.checksum) throw new Error('Manifesto de atualização sem checksum');
-      // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade)
-      const bundle = await CapacitorUpdater.download({
-        url: manifesto.url,
-        version: String(manifesto.version),
-        checksum: manifesto.checksum
-      });
-      await CapacitorUpdater.next({ id: bundle.id }); // aplica sozinha ao sair e voltar para o app
-      idPronta = bundle.id;
-      atualizar({ status: 'pronta', progresso: null });
+      if (!maior(m.version, VERSAO)) return atualizar({ status: 'atualizado', ...comum });
+      if (m.exige_apk) return atualizar({ status: 'exige_apk', ...comum });
+      if (idPronta && pendente?.version === String(m.version)) return atualizar({ status: 'pronta', ...comum });
+
+      atualizar({ status: 'disponivel', ...comum });
+      if (opcoes.forcarDownload || podeBaixarAgora()) await baixar();
     } catch (err) {
-      atualizar({ status: 'erro', progresso: null, erro: String((err as Error)?.message ?? err) });
+      atualizar({ status: 'erro', progresso: null, inicioDownload: null, erro: String((err as Error)?.message ?? err) });
     } finally {
       emAndamento = null;
     }
@@ -129,25 +168,72 @@ export function verificarAtualizacao(): Promise<void> {
   return emAndamento;
 }
 
-/** Aplica agora a versão já baixada (o app recarrega na versão nova). */
-export async function aplicarAgora() {
-  if (idPronta) await CapacitorUpdater.set({ id: idPronta });
+async function baixar() {
+  const m = manifestoAtual;
+  if (!m) return;
+  if (!m.checksum) throw new Error('Manifesto de atualização sem checksum');
+  const inicio = Date.now();
+  atualizar({ status: 'baixando', progresso: 0, inicioDownload: inicio });
+  // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade)
+  const bundle = await CapacitorUpdater.download({ url: m.url, version: String(m.version), checksum: m.checksum });
+  await CapacitorUpdater.next({ id: bundle.id }); // aplica sozinha ao sair e voltar para o app
+  idPronta = bundle.id;
+  gravarJson(CHAVE_PENDENTE, {
+    de: VERSAO,
+    para: String(m.version),
+    tamanho: m.tamanho ?? null,
+    baixadaEm: new Date().toISOString(),
+    duracaoDownloadMs: Date.now() - inicio,
+    aplicadaEm: null,
+    duracaoAplicacaoMs: null
+  } satisfies RegistroAtualizacao);
+  atualizar({ status: 'pronta', progresso: null, inicioDownload: null });
 }
 
-/** Inicia as verificações automáticas. Chamar uma vez, na abertura do app. */
+/** Baixa agora a versão disponível, mesmo em dados móveis. */
+export function baixarAgora() {
+  return verificarAtualizacao({ forcarDownload: true });
+}
+
+/** Aplica agora a versão já baixada (o app recarrega na versão nova). */
+export async function aplicarAgora() {
+  if (!idPronta) return;
+  const p = lerJson<RegistroAtualizacao | null>(CHAVE_PENDENTE, null);
+  if (p) gravarJson(CHAVE_PENDENTE, { ...p, aplicandoDesde: Date.now() });
+  await CapacitorUpdater.set({ id: idPronta });
+}
+
+/** Ao abrir numa versão recém-aplicada, conclui o registro com o horário e o tempo de aplicação. */
+function registrarAplicacao() {
+  const p = lerJson<(RegistroAtualizacao & { aplicandoDesde?: number }) | null>(CHAVE_PENDENTE, null);
+  if (!p || p.para !== VERSAO) return;
+  const { aplicandoDesde, ...registro } = p;
+  registro.aplicadaEm = new Date().toISOString();
+  registro.duracaoAplicacaoMs = aplicandoDesde ? Date.now() - aplicandoDesde : null;
+  const aplicadas = [registro, ...estado.aplicadas].slice(0, 20);
+  gravarJson(CHAVE_APLICADAS, aplicadas);
+  gravarJson(CHAVE_PENDENTE, null);
+  estado.aplicadas = aplicadas;
+}
+
+/** Inicia o controle de versões. Chamar uma vez, na abertura do app. */
 export async function iniciarAtualizacoes() {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!nativo) return;
   try {
     // Confirma que esta versão abriu bem; sem isso o plugin volta para a anterior
     await CapacitorUpdater.notifyAppReady();
   } catch (err) {
     console.warn('[atualização] notifyAppReady', err);
   }
+  registrarAplicacao();
   CapacitorUpdater.addListener('download', (e) => {
     if (estado.status === 'baixando') atualizar({ progresso: e.percent });
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') verificarAtualizacao();
+  });
+  aoMudarConexao(() => {
+    if (conexao.online && ['offline', 'erro', 'disponivel'].includes(estado.status)) verificarAtualizacao();
   });
   setInterval(verificarAtualizacao, INTERVALO_MS);
   verificarAtualizacao();

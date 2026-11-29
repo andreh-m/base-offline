@@ -44,16 +44,18 @@ services:
       APP_KEY: ${APP_KEY}
 
   caddy:
-    image: caddy:2
+    # Caddy com a versão web do app embutida (ver web/Dockerfile)
+    build:
+      context: .
+      dockerfile: web/Dockerfile
     restart: unless-stopped
     depends_on: [api, powersync]
     ports:
-      - "80:80"
+      - "${PORTA:-80}:80"
       - "443:443"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
 

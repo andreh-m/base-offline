@@ -3,10 +3,13 @@ import { AppSchema } from './schema';
 import { Connector, type Rejeicao } from './connector';
 import { config } from '../config';
 
-/** Banco local. No Android usa SQLite nativo; no navegador, SQLite em WebAssembly. */
+/**
+ * Banco local. No Android usa SQLite nativo; no navegador, SQLite em WebAssembly.
+ * Cada aparelho simulado na versão web tem seu próprio arquivo de banco.
+ */
 export const db = new PowerSyncDatabase({
   schema: AppSchema,
-  database: { dbFilename: 'estoque.sqlite' }
+  database: { dbFilename: config.simulado ? `estoque-${config.simulado}.sqlite` : 'estoque.sqlite' }
 });
 
 const ouvintesRejeicao = new Set<(r: Rejeicao[]) => void>();
@@ -19,7 +22,19 @@ const connector = new Connector((r) => ouvintesRejeicao.forEach((fn) => fn(r)));
 
 /** Conecta (ou reconecta) ao servidor. Sem conexão, o app segue funcionando com o banco local. */
 export async function conectar() {
-  if (!config.completa) return;
   await db.disconnect();
+  if (!config.completa || config.pausada) return;
   db.connect(connector);
+}
+
+/** Testa se o servidor responde, sem depender da sincronização. */
+export async function testarServidor(): Promise<{ ok: boolean; ms: number; erro?: string }> {
+  const inicio = performance.now();
+  try {
+    const res = await fetch(`${config.servidor}/api/health`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const ms = Math.round(performance.now() - inicio);
+    return res.ok ? { ok: true, ms } : { ok: false, ms, erro: `Servidor respondeu ${res.status}` };
+  } catch (err) {
+    return { ok: false, ms: Math.round(performance.now() - inicio), erro: err instanceof Error ? err.message : String(err) };
+  }
 }

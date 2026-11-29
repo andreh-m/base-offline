@@ -33,8 +33,8 @@ export class Connector implements PowerSyncBackendConnector {
 
   async fetchCredentials(): Promise<PowerSyncCredentials | null> {
     if (!config.completa) return null;
-    // O Caddy encaminha tudo que não é /api para o PowerSync, então o endpoint é o próprio servidor
-    return { endpoint: config.servidor, token: await this.pedirToken() };
+    // O Caddy encaminha /powersync para o serviço de sincronização (ver Caddyfile)
+    return { endpoint: `${config.servidor}/powersync`, token: await this.pedirToken() };
   }
 
   async uploadData(db: CommonPowerSyncDatabase): Promise<void> {

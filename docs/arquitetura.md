@@ -32,6 +32,10 @@ Os identificadores são UUID v4 gerados no aparelho, para que registros criados 
 
 **Limitação:** os dados existem só no aparelho enquanto a sincronização estiver desativada. Desinstalar o app ou perder o aparelho apaga os dados.
 
+## Interface
+
+Três abas fixas na parte de baixo: **Estoque** (produtos, busca e movimentos), **Sincronização** (estado, servidor, pausa e teste de conexão) e **Atualizações** (versões, download e histórico). No topo ficam dois indicadores: a conexão com a internet (Wi-Fi, dados móveis ou sem internet) e o ícone de sincronização, que muda de cor conforme o estado (desativada, pausada, sem servidor, sincronizando, sincronizado ou erro) e mostra quantas alterações aguardam envio.
+
 ## Sincronização (opcional)
 
 Quando o endereço de um servidor é informado na tela **Sincronização**, o app passa a trocar alterações com ele nos dois sentidos:
@@ -60,5 +64,7 @@ O servidor e sua operação estão descritos em [servidor.md](servidor.md).
 | Banco local | SQLite via `@powersync/capacitor` | aparelho |
 | Atualização automática | `@capgo/capacitor-updater` (modo manual) | `app/src/atualizacao.ts` |
 | Hospedagem das atualizações | GitHub Pages | `andreh-m.github.io/base-offline` |
-| Build e publicação | GitHub Actions | `.github/workflows/apk.yml` |
+| Build e publicação | GitHub Actions | `.github/workflows/build.yml` |
+| Indicador de internet | `@capacitor/network` | `app/src/conexao.ts` |
 | Servidor (opcional) | PostgreSQL 18, PowerSync, Node.js 22, Caddy | `docker-compose.yml` |
+| Versão web e simulador | O mesmo app, servido pelo Caddy | `web/Dockerfile`, `app/public/simulador.html` |

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulador de aparelhos — Estoque</title>
+<style>
+  :root {
+    color-scheme: light; --fundo: #e9eef0; --superficie: #fff; --tinta: #16262e; --suave: #5b6b73;
+    --linha: #d3dbdf; --primaria: #0e5a6b; --primaria-tinta: #fff;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 15px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --fundo: #0f1a1f; --superficie: #17252c; --tinta: #e4ecef; --suave: #93a5ad; --linha: #2a3b43; --primaria: #4fb3c8; --primaria-tinta: #06242b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); }
+  header { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding: 1rem 1.25rem; background: var(--superficie); border-bottom: 1px solid var(--linha); }
+  h1 { margin: 0 auto 0 0; font-size: 1.15rem; }
+  h1 small { display: block; font-weight: 400; color: var(--suave); font-size: .85rem; margin-top: .2rem; }
+  label { display: grid; gap: .25rem; font-size: .8rem; color: var(--suave); }
+  input, select { font: inherit; color: var(--tinta); background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: .5rem .65rem; }
+  input { width: 14rem; }
+  button { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: .55rem 1rem; background: var(--primaria); color: var(--primaria-tinta); cursor: pointer; }
+  button.sec { background: transparent; color: var(--primaria); border: 1px solid var(--primaria); }
+  main { display: flex; flex-wrap: wrap; gap: 1.25rem; padding: 1.25rem; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; font-weight: 650; font-size: .9rem; }
+  figcaption button { padding: .2rem .55rem; font-size: .78rem; }
+  iframe { display: block; width: 360px; height: 720px; border: 1px solid var(--linha); border-radius: 22px; background: var(--superficie); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
+  .dica { margin: 0 1.25rem; padding: .8rem 1rem; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linha); color: var(--suave); font-size: .88rem; }
+  .dica b { color: var(--tinta); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de aparelhos<small>Cada quadro é um aparelho independente, com banco local próprio, sincronizando pelo servidor deste notebook.</small></h1>
+  <label>Chave do app (APP_KEY)<input id="chave" autocomplete="off" placeholder="cole a APP_KEY" /></label>
+  <label>Aparelhos<select id="qtd"><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
+  <button id="abrir" type="button">Abrir aparelhos</button>
+  <button id="recarregar" class="sec" type="button">Recarregar todos</button>
+</header>
+<p class="dica">Para testar conflitos e uso offline, abra a aba <b>Sincronização</b> de um aparelho e toque em <b>Pausar sincronização</b>. Faça alterações nele e em outro aparelho, depois retome e veja como os dados se juntam.</p>
+<main id="aparelhos"></main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const campoChave = document.getElementById('chave');
+  const campoQtd = document.getElementById('qtd');
+  campoChave.value = params.get('chave') || localStorage.getItem('simulador.chave') || '';
+  campoQtd.value = params.get('aparelhos') || localStorage.getItem('simulador.qtd') || '3';
+
+  function abrir() {
+    const chave = campoChave.value.trim();
+    if (!chave) { campoChave.focus(); return; }
+    localStorage.setItem('simulador.chave', chave);
+    localStorage.setItem('simulador.qtd', campoQtd.value);
+    const area = document.getElementById('aparelhos');
+    area.textContent = '';
+    for (let i = 1; i <= Number(campoQtd.value); i++) {
+      const nome = 'Aparelho-' + i;
+      const fig = document.createElement('figure');
+      const legenda = document.createElement('figcaption');
+      legenda.textContent = nome;
+      const botao = document.createElement('button');
+      botao.className = 'sec';
+      botao.type = 'button';
+      botao.textContent = 'Recarregar';
+      const quadro = document.createElement('iframe');
+      quadro.title = nome;
+      quadro.src = '/?dispositivo=' + encodeURIComponent(nome) + '&chave=' + encodeURIComponent(chave);
+      botao.onclick = () => { quadro.src = quadro.src; };
+      legenda.append(botao);
+      fig.append(legenda, quadro);
+      area.append(fig);
+    }
+  }
+  document.getElementById('abrir').onclick = abrir;
+  document.getElementById('recarregar').onclick = () => document.querySelectorAll('iframe').forEach((f) => { f.src = f.src; });
+  if (campoChave.value) abrir();
+</script>
+</body>
+</html>

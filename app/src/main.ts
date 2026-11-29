@@ -2,8 +2,10 @@ import './style.css';
 import { db, conectar } from './db/database';
 import { iniciarUI } from './ui';
 import { iniciarAtualizacoes } from './atualizacao';
+import { iniciarConexao } from './conexao';
 
 async function main() {
+  await iniciarConexao(); // indicador de internet
   await db.init(); // abre o SQLite local; a partir daqui o app funciona offline
   iniciarUI();
   conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline

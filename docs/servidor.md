@@ -1,29 +1,54 @@
-# Servidor de sincronização (opcional)
+# Servidor de sincronização e versão web
 
-Necessário apenas para sincronizar dados entre aparelhos. O app funciona sem ele.
+O servidor permite sincronizar dados entre aparelhos e também serve a **versão web do app** e um **simulador de vários aparelhos**. O app funciona sem ele.
+
+## Servidor de teste no notebook
+
+Requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e aberto.
+
+1. Baixe o repositório (botão **Code › Download ZIP** no GitHub) e extraia numa pasta.
+2. **Windows:** dê dois cliques em `iniciar-servidor.cmd`. **macOS/Linux:** rode `./iniciar-servidor.sh`.
+3. Na primeira vez, o script cria o `.env` com senhas aleatórias e leva alguns minutos baixando e montando os serviços.
+4. Ao final, ele mostra os endereços e a chave do app e abre o simulador no navegador.
+
+| O quê | Endereço |
+|---|---|
+| Simulador de aparelhos | `http://localhost/simulador.html` |
+| App na versão web | `http://localhost` |
+| Celular (mesma rede Wi-Fi) | `http://IP-DO-NOTEBOOK` |
+
+No celular, abra a aba **Sincronização**, informe o endereço e a chave (`APP_KEY` do arquivo `.env`) e toque em **Salvar e conectar**. Se o Windows perguntar sobre o firewall, permita o acesso em **redes privadas**.
+
+Para desligar: `parar-servidor.cmd` (Windows) ou `docker compose down`. Os dados ficam guardados no volume do Docker; `docker compose down -v` apaga tudo.
+
+Se a porta 80 estiver ocupada, troque `PORTA` no `.env` (por exemplo, `8080`) e use `http://localhost:8080`.
+
+## Simulador de aparelhos
+
+O simulador abre de 2 a 6 aparelhos lado a lado, cada um com banco local e identificação próprios, todos sincronizando pelo servidor. Os movimentos mostram de qual aparelho vieram.
+
+Roteiro sugerido para testar sincronização e conflitos:
+
+1. Cadastre um produto no Aparelho-1 e veja-o aparecer nos outros.
+2. No Aparelho-2, abra **Sincronização › Pausar sincronização** (simula um aparelho sem conexão).
+3. Registre saídas no Aparelho-2 e entradas no Aparelho-3. Edite o nome do produto em um e o código no outro.
+4. Retome a sincronização do Aparelho-2. O saldo deve somar todos os movimentos, e as duas edições do cadastro devem ser mantidas.
+5. Inclua o celular na mesma rede para testar com um aparelho real.
+
+Cada aparelho simulado é identificado pelo parâmetro `?dispositivo=Nome` na URL, que separa a configuração e o banco local no navegador.
 
 ## Componentes
 
 | Serviço | Função |
 |---|---|
 | `db` (PostgreSQL 18) | Banco central, com replicação lógica habilitada |
-| `powersync` | Transmite as mudanças do banco para os aparelhos |
-| `api` (Node.js 22) | Emite tokens e aplica as regras de conflito (`api/src/upload.js`) |
-| `caddy` | Ponto de entrada único; HTTPS automático quando há domínio |
+| `powersync` | Transmite as mudanças do banco para os aparelhos (rota `/powersync`) |
+| `api` (Node.js 22) | Emite tokens e aplica as regras de conflito (rota `/api`, código em `api/src/upload.js`) |
+| `caddy` | Ponto de entrada único; serve a versão web e o simulador; HTTPS automático com domínio |
 
-## Instalação
+## Nuvem
 
-Requisitos: Docker com Compose 2.20 ou superior.
-
-```bash
-cp .env.example .env    # preencha senha, JWT_SECRET e APP_KEY
-docker compose up -d --build
-curl http://localhost/api/health   # {"ok":true}
-```
-
-No app, abra **Sincronização** e informe o endereço do servidor (ex.: `http://192.168.0.10`) e a `APP_KEY`.
-
-**Nuvem:** em uma VPS, defina `SITE_ADDRESS` no `.env` com o domínio, aponte o DNS e libere as portas 80 e 443.
+Numa VPS, defina `SITE_ADDRESS` no `.env` com o domínio, aponte o DNS e libere as portas 80 e 443. O mesmo `docker-compose.yml` é usado.
 
 ## Adicionar uma tabela sincronizada
 
@@ -41,6 +66,6 @@ No app, abra **Sincronização** e informe o endereço do servidor (ex.: `http:/
 
 ## Problemas comuns
 
-- **App não conecta:** a tela Sincronização mostra o erro; confirme que `http://IP/api/health` abre no navegador do celular.
+- **Celular não conecta:** confira se está na mesma rede, se `http://IP/api/health` abre no navegador do celular e se o firewall do notebook permite redes privadas. A aba Sincronização tem o botão **Testar servidor**.
 - **PowerSync reinicia em loop:** `docker compose logs powersync`; geralmente erro no `sync-config.yaml` ou banco sem `wal_level=logical`.
 - **Mudanças em `db/init` sem efeito:** o script só roda num volume novo; `docker compose down -v` recria do zero e **apaga os dados**.
