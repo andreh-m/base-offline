@@ -27,6 +27,11 @@ export async function conectar() {
   db.connect(connector);
 }
 
+/** Consulta autenticada à API do servidor (precisa de conexão). */
+export function consultarApi<T>(caminho: string): Promise<T> {
+  return connector.consultar<T>(caminho);
+}
+
 /** Testa se o servidor responde, sem depender da sincronização. */
 export async function testarServidor(): Promise<{ ok: boolean; ms: number; erro?: string }> {
   const inicio = performance.now();

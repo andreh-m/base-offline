@@ -34,7 +34,7 @@ Os identificadores são UUID v4 gerados no aparelho, para que registros criados 
 
 ## Interface
 
-Três abas fixas na parte de baixo: **Estoque** (produtos, busca e movimentos), **Sincronização** (estado, servidor, pausa e teste de conexão) e **Atualizações** (versões, download e histórico). No topo ficam a versão do app e dois indicadores: o sinal do servidor (barras pelo tempo de resposta, medido a cada 5 s; tocar mostra o ping em ms) ou, sem servidor, a conexão com a internet (Wi-Fi, dados móveis ou sem internet) e o ícone de sincronização, que muda de cor conforme o estado (desativada, pausada, sem servidor, sincronizando, sincronizado ou erro) e mostra quantas alterações aguardam envio.
+Quatro abas fixas na parte de baixo: **Estoque** (produtos, busca e movimentos), **Sincronização** (estado, servidor, pausa, ping e teste de conexão), **Auditoria** (trilha de alterações do servidor e lixeira com restauração) e **Atualizações** (versões, download e histórico). No topo ficam a versão do app e dois indicadores: o sinal do servidor (barras pelo tempo de resposta, medido a cada 5 s; tocar mostra o ping em ms) ou, sem servidor, a conexão com a internet (Wi-Fi, dados móveis ou sem internet) e o ícone de sincronização, que muda de cor conforme o estado (desativada, pausada, sem servidor, sincronizando, sincronizado ou erro) e mostra quantas alterações aguardam envio.
 
 ## Sincronização (opcional)
 
@@ -52,8 +52,13 @@ Quando o endereço de um servidor é informado na tela **Sincronização**, o ap
 | Aparelhos editam o mesmo campo | Prevalece a alteração que chegar por último ao servidor |
 | Movimentos registrados offline em vários aparelhos | Todos são aceitos; o saldo é a soma |
 | Movimento excluído em um aparelho | Sai do saldo em todos; excluir de novo não muda nada |
+| Produto ou movimento restaurado pela Lixeira | Volta em todos os aparelhos |
 | Reenvio da mesma alteração | Ignorado (operação idempotente) |
 | Alteração inválida | Recusada, registrada em `sync_rejeicoes` e revertida no aparelho |
+
+### Auditoria
+
+Toda criação, edição, exclusão e restauração de `produtos` e `movimentacoes` no PostgreSQL é registrada na tabela `auditoria` por gatilhos do próprio banco (função `registrar_auditoria`, em `api/src/migracoes.js`): ação, campos alterados, valores antes e depois, aparelho e horário. O aparelho vem do token de quem enviou o lote; alterações feitas direto no banco aparecem sem aparelho. A trilha fica só no servidor e é consultada pela aba **Auditoria** (`GET /api/auditoria`, com filtro por produto e aparelho). A **Lixeira**, na mesma aba, lista os itens excluídos a partir dos dados locais e funciona offline.
 
 O servidor e sua operação estão descritos em [servidor.md](servidor.md).
 

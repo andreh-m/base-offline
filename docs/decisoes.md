@@ -49,6 +49,12 @@ Cada decisão segue o formato: contexto, decisão, consequências.
 **Decisão:** movimentos podem ser excluídos logicamente (`excluido_em`, `excluido_por`); o valor continua imutável. Excluídos saem do saldo e do histórico em todos os aparelhos e ficam guardados no servidor.
 **Consequências:** a exclusão é idempotente e não conflita, mesmo offline. Não há tela para desfazer uma exclusão; o registro pode ser recuperado no banco. A API cria as colunas novas sozinha em bancos já existentes.
 
+## DT-09 — Trilha de auditoria no banco e lixeira no app
+
+**Contexto:** o responsável precisa auditar os dados: saber quem criou, editou ou excluiu cada registro e recuperar exclusões feitas por engano.
+**Decisão:** gatilhos no PostgreSQL gravam cada alteração de `produtos` e `movimentacoes` na tabela `auditoria`, com antes e depois e o aparelho (passado pela API em `app.dispositivo`). A trilha fica só no servidor e é consultada pela API; não é sincronizada para os aparelhos. A lixeira do app usa os dados locais e restaura limpando `excluido_em`.
+**Consequências:** nada escapa da trilha, nem alterações feitas direto no banco (que aparecem sem aparelho). A consulta da trilha exige conexão; a lixeira, não. A trilha só cobre o que aconteceu depois da implantação. Ela cresce sem limite; num uso real, definir retenção ou arquivamento.
+
 ## DT-06 — Reinício da numeração
 
 **Contexto:** a validação da infraestrutura gerou 24 versões; o responsável pediu para começar do zero antes do desenvolvimento das funcionalidades.

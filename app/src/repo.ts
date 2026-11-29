@@ -102,6 +102,50 @@ export async function excluirMovimento(id: string) {
   ]);
 }
 
+/** Desfaz a exclusão lógica (lixeira). */
+export async function restaurarProduto(id: string) {
+  await db.execute(`UPDATE produtos SET excluido_em = NULL WHERE id = ?`, [id]);
+}
+export async function restaurarMovimento(id: string) {
+  await db.execute(`UPDATE movimentacoes SET excluido_em = NULL, excluido_por = NULL WHERE id = ?`, [id]);
+}
+
+export type ProdutoExcluido = Produto & { saldo: number; movimentos: number };
+export type MovimentoExcluido = Movimentacao & { produto_nome: string | null; produto_unidade: string | null; produto_excluido: string | null };
+
+/** Lixeira: produtos e movimentos excluídos (dados locais, funciona offline). */
+export function observarExcluidos(
+  aoMudar: (dados: { produtos: ProdutoExcluido[]; movimentos: MovimentoExcluido[] }) => void,
+  signal: AbortSignal
+) {
+  let produtos: ProdutoExcluido[] = [];
+  let movimentos: MovimentoExcluido[] = [];
+  observar<ProdutoExcluido>(
+    `SELECT p.*, COALESCE(SUM(m.quantidade), 0) AS saldo, COUNT(m.id) AS movimentos
+     FROM produtos p
+     LEFT JOIN movimentacoes m ON m.produto_id = p.id AND m.excluido_em IS NULL
+     WHERE p.excluido_em IS NOT NULL
+     GROUP BY p.id ORDER BY p.excluido_em DESC`,
+    [],
+    (l) => aoMudar({ produtos: (produtos = l), movimentos }),
+    signal
+  );
+  observar<MovimentoExcluido>(
+    `SELECT m.*, p.nome AS produto_nome, p.unidade AS produto_unidade, p.excluido_em AS produto_excluido
+     FROM movimentacoes m LEFT JOIN produtos p ON p.id = m.produto_id
+     WHERE m.excluido_em IS NOT NULL
+     ORDER BY m.excluido_em DESC LIMIT 200`,
+    [],
+    (l) => aoMudar({ produtos, movimentos: (movimentos = l) }),
+    signal
+  );
+}
+
+/** Produtos, inclusive excluídos, para o filtro da auditoria. */
+export async function todosProdutos(): Promise<Pick<Produto, 'id' | 'nome' | 'excluido_em'>[]> {
+  return db.getAll(`SELECT id, nome, excluido_em FROM produtos ORDER BY nome COLLATE NOCASE`);
+}
+
 export async function pendentes(): Promise<number> {
   return (await db.getUploadQueueStats()).count;
 }

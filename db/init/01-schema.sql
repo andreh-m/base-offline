@@ -46,5 +46,8 @@ CREATE TABLE sync_rejeicoes (
   criado_em       timestamptz NOT NULL DEFAULT now()
 );
 
+-- Colunas novas, a tabela de auditoria e seus gatilhos são criados pela API ao iniciar
+-- (api/src/migracoes.js), para valer também em bancos já existentes.
+
 -- O PowerSync lê as mudanças por esta publicação (o nome precisa ser "powersync")
 CREATE PUBLICATION powersync FOR ALL TABLES;

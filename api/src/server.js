@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify, base64url } from 'jose';
 import { aplicarLote } from './upload.js';
 import { rotasAtualizacoes } from './atualizacoes.js';
+import { migrar } from './migracoes.js';
 
 const { DATABASE_URL, JWT_SECRET, APP_KEY, PORT = '6060' } = process.env;
 for (const [nome, valor] of Object.entries({ DATABASE_URL, JWT_SECRET, APP_KEY })) {
@@ -94,6 +95,32 @@ app.post('/api/upload', autenticar, async (req, res) => {
   }
 });
 
+// Trilha de auditoria: últimas alterações, com filtro opcional por produto e aparelho.
+// Para um produto, inclui o cadastro e os movimentos dele.
+app.get('/api/auditoria', autenticar, async (req, res) => {
+  const produto = typeof req.query.produto === 'string' && /^[0-9a-f-]{36}$/i.test(req.query.produto) ? req.query.produto : null;
+  const dispositivo = typeof req.query.dispositivo === 'string' && req.query.dispositivo ? req.query.dispositivo : null;
+  const limite = Math.min(Math.max(Number(req.query.limite) || 100, 1), 500);
+  try {
+    const { rows } = await pool.query(
+      `SELECT a.id, a.tabela, a.registro_id, a.acao, a.campos, a.antes, a.depois, a.dispositivo, a.criado_em,
+              p.id AS produto_id, p.nome AS produto_nome, p.unidade AS produto_unidade
+         FROM auditoria a
+         LEFT JOIN produtos p ON p.id = CASE WHEN a.tabela = 'produtos' THEN a.registro_id
+                                             ELSE (COALESCE(a.depois, a.antes)->>'produto_id')::uuid END
+        WHERE ($1::uuid IS NULL OR p.id = $1::uuid)
+          AND ($2::text IS NULL OR a.dispositivo = $2::text)
+        ORDER BY a.id DESC
+        LIMIT $3`,
+      [produto, dispositivo, limite]
+    );
+    res.json({ registros: rows });
+  } catch (err) {
+    console.error('[auditoria] erro', err);
+    res.status(500).json({ erro: 'Falha ao consultar a auditoria' });
+  }
+});
+
 // Espelho local das atualizações do app (ver src/atualizacoes.js)
 rotasAtualizacoes(app);
 
@@ -104,23 +131,6 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ erro: status === 500 ? 'Erro interno' : 'Requisição inválida' });
 });
 
-// Migrações idempotentes para bancos criados antes de cada mudança (db/init só roda num volume novo)
-const MIGRACOES = [
-  `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_em timestamptz`,
-  `ALTER TABLE movimentacoes ADD COLUMN IF NOT EXISTS excluido_por text`
-];
-async function migrar() {
-  for (let tentativa = 1; ; tentativa++) {
-    try {
-      for (const sql of MIGRACOES) await pool.query(sql);
-      return;
-    } catch (err) {
-      if (tentativa >= 10) throw err;
-      console.warn(`[migração] tentativa ${tentativa} falhou: ${err.message}`);
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-  }
-}
-
-await migrar();
+// Migrações idempotentes (bancos novos e existentes), ver src/migracoes.js
+await migrar(pool);
 app.listen(Number(PORT), () => console.log(`API ouvindo na porta ${PORT}`));

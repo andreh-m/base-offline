@@ -90,7 +90,7 @@ button.ind { border: 0; background: transparent; padding: 0; font: inherit; curs
 /* abas */
 .abas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--superficie); border-top: 1px solid var(--linha);
 }
@@ -248,3 +248,26 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .mov-excluir { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: .25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; }
 .mov-excluir:hover, .mov-excluir:focus-visible { color: var(--saida); background: var(--fundo); }
 .mov-excluir svg { width: 18px; height: 18px; }
+
+/* Auditoria e lixeira */
+.segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: .9rem 1rem .25rem; padding: .25rem; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--linha); }
+.segmentos a { padding: .5rem; border-radius: 8px; text-align: center; text-decoration: none; color: var(--suave); font-weight: 600; font-size: .9rem; }
+.segmentos a[aria-current] { background: var(--primaria); color: var(--superficie); }
+.filtros { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .75rem 1rem 0; }
+.filtros label { display: grid; gap: .25rem; font-size: .8rem; color: var(--suave); }
+.filtros select { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; padding: .5rem; min-width: 0; }
+.auditoria, .lixeira { list-style: none; margin: .5rem 0 0; padding: 0; }
+.aud { padding: .7rem 1rem; border-bottom: 1px solid var(--linha); border-left: 3px solid var(--linha); background: var(--superficie); }
+.aud-criou { border-left-color: var(--entrada); }
+.aud-excluiu, .aud-apagou { border-left-color: var(--saida); }
+.aud-restaurou, .aud-editou { border-left-color: var(--aviso); }
+.aud-acao { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.aud-info { margin: .2rem 0 0; font-size: .8rem; color: var(--suave); }
+.aud-info a { color: inherit; }
+.lx { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; border-bottom: 1px solid var(--linha); background: var(--superficie); }
+.lx-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lx-info small { display: block; margin-top: .15rem; color: var(--suave); font-size: .78rem; }
+.lx-restaurar { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .7rem; font-size: .82rem; white-space: nowrap; }
+.lx-restaurar svg { width: 16px; height: 16px; }
+.link-auditoria { display: flex; align-items: center; gap: .5rem; margin: .75rem 1rem 0; color: var(--primaria); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.link-auditoria svg { width: 18px; height: 18px; }

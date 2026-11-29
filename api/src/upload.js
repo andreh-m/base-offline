@@ -83,10 +83,14 @@ async function aplicarOperacao(cliente, { op, table, id, data }, dispositivo) {
     if (op === 'PATCH' && (!campos.includes('excluido_em') || campos.some((c) => c !== 'excluido_em' && c !== 'excluido_por'))) {
       throw new Rejeicao(`Registros de ${table} não podem ser alterados; para corrigir, exclua ou registre um movimento contrário`);
     }
+    // excluido_em nulo = restaurar (lixeira do app)
+    const restaurar = op === 'PATCH' && data.excluido_em == null;
     const r = await cliente.query(
-      `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()), excluido_por = COALESCE(excluido_por, $2)
-       WHERE id = $1`,
-      [id, dispositivo]
+      restaurar
+        ? `UPDATE ${table} SET excluido_em = NULL, excluido_por = NULL WHERE id = $1`
+        : `UPDATE ${table} SET excluido_em = COALESCE(excluido_em, now()), excluido_por = COALESCE(excluido_por, $2)
+           WHERE id = $1`,
+      restaurar ? [id] : [id, dispositivo]
     );
     if (r.rowCount === 0) throw new Rejeicao('Registro não existe no servidor');
     return;
@@ -127,6 +131,8 @@ export async function aplicarLote(pool, lote, dispositivo) {
   let aplicadas = 0;
   try {
     await cliente.query('BEGIN');
+    // Identifica o aparelho para a trilha de auditoria (gatilho registrar_auditoria)
+    await cliente.query(`SELECT set_config('app.dispositivo', $1, true)`, [String(dispositivo ?? '')]);
     for (const op of lote) {
       await cliente.query('SAVEPOINT op');
       try {

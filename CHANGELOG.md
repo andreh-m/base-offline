@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Aba Auditoria: trilha de alterações do servidor (quem criou, editou, excluiu ou restaurou, com antes e depois), filtros por produto e aparelho, e link "Ver quem alterou este produto".
+- Lixeira: produtos e movimentos excluídos, com restauração.
+- Aviso de saldo ao excluir um produto que ainda tem estoque.
+- Servidor: exclusão de movimentos aceita o campo excluido_por enviado pelo app (antes era recusada).
+
+## [3] — 29/11/2026
 - Ping do servidor: sinal em barras no topo, no lugar do ícone de internet; tocar mostra o ping em ms. Linha "Ping" na aba Sincronização.
 - Versão do app sempre visível no topo.
 - Exclusão de movimentos pelo histórico do produto (exclusão lógica, sincronizada).

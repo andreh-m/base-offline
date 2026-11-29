@@ -1,5 +1,5 @@
 import type { SyncStatus } from '@powersync/web';
-import { db, conectar, aoRejeitar, testarServidor } from './db/database';
+import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
 import { config } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
 import {
@@ -63,6 +63,8 @@ const ICONE = {
   voltar: svg('<path d="M15 5l-7 7 7 7"/>'),
   mais: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
   busca: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  auditoria: svg('<path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 11h6"/><path d="M9 15h4"/>'),
+  restaurar: svg('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>'),
   lixeira: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')
 };
 
@@ -95,6 +97,7 @@ function montarEstrutura() {
     <nav class="abas" aria-label="Seções">
       <a href="#/" data-aba="estoque">${ICONE.estoque}<span>Estoque</span></a>
       <a href="#/sync" data-aba="sync">${ICONE.sync}<span>Sincronização</span></a>
+      <a href="#/auditoria" data-aba="auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
       <a href="#/atualizacoes" data-aba="atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><i class="ponto-aviso" hidden></i></a>
     </nav>
     <div id="toasts" class="toasts"></div>`;
@@ -336,6 +339,7 @@ const telaProduto: Tela = (signal, id) => {
 
     <h3 class="secao">Histórico</h3>
     <ul class="historico"></ul>
+    <a class="link-auditoria" href="#/auditoria/${esc(id)}">${ICONE.auditoria}<span>Ver quem alterou este produto</span></a>
 
     <details class="editar">
       <summary>Editar cadastro</summary>
@@ -431,7 +435,9 @@ const telaProduto: Tela = (signal, id) => {
   });
 
   $('#excluir', tela).addEventListener('click', async () => {
-    if (!confirm('Excluir este produto? O histórico de movimentos é mantido no servidor.')) return;
+    const saldo = produto?.saldo ?? 0;
+    const aviso = saldo ? `Este produto ainda tem saldo de ${fmtQtd.format(saldo)} ${produto?.unidade ?? ''}. ` : '';
+    if (!confirm(`${aviso}Excluir este produto? Os movimentos ficam guardados e ele pode ser restaurado pela Lixeira (aba Auditoria).`)) return;
     await repo.excluirProduto(id);
     toast('Produto excluído');
     location.replace('#/');
@@ -632,6 +638,180 @@ const telaAtualizacoes: Tela = (signal) => {
 // ── roteamento ─────────────────────────────────────────────────────────
 let abortAtual: AbortController | null = null;
 
+// ── auditoria e lixeira ────────────────────────────────────────────────
+interface RegistroAuditoria {
+  id: number;
+  tabela: string;
+  registro_id: string;
+  acao: string; // criou | editou | excluiu | restaurou | apagou
+  campos: string[] | null;
+  antes: Record<string, unknown> | null;
+  depois: Record<string, unknown> | null;
+  dispositivo: string | null;
+  criado_em: string;
+  produto_id: string | null;
+  produto_nome: string | null;
+  produto_unidade: string | null;
+}
+
+const ROTULO_CAMPO: Record<string, string> = { nome: 'nome', sku: 'código', unidade: 'unidade' };
+const valorCampo = (v: unknown) => (v == null || v === '' ? '(vazio)' : `“${String(v)}”`);
+const qtdMov = (q: unknown, un: string | null) => {
+  const n = Number(q ?? 0);
+  return `${n > 0 ? '+' : ''}${fmtQtd.format(n)} ${un ?? ''}`.trim();
+};
+const quem = (d: string | null) => (d ? config.nomeAparelho(d) : 'Alteração direta no banco');
+
+function descreverAuditoria(r: RegistroAuditoria): string {
+  const dados = r.depois ?? r.antes ?? {};
+  if (r.tabela === 'produtos') {
+    if (r.acao === 'criou') return 'Cadastrou o produto';
+    if (r.acao === 'excluiu') return 'Excluiu o produto';
+    if (r.acao === 'restaurou') return 'Restaurou o produto';
+    if (r.acao === 'apagou') return 'Apagou o produto do banco';
+    const mudancas = (r.campos ?? [])
+      .filter((c) => c !== 'excluido_em')
+      .map((c) => `${ROTULO_CAMPO[c] ?? c}: ${valorCampo(r.antes?.[c])} → ${valorCampo(r.depois?.[c])}`);
+    return `Editou ${mudancas.join('; ') || 'o cadastro'}`;
+  }
+  const q = qtdMov(dados.quantidade, r.produto_unidade);
+  const tipo = dados.tipo === 'saida' ? 'saída' : 'entrada';
+  if (r.acao === 'criou') return `Registrou ${tipo} de ${q}`;
+  if (r.acao === 'excluiu') return `Excluiu o movimento de ${q}`;
+  if (r.acao === 'restaurou') return `Restaurou o movimento de ${q}`;
+  if (r.acao === 'apagou') return `Apagou do banco o movimento de ${q}`;
+  return `Alterou o movimento de ${q} (${(r.campos ?? []).join(', ')})`;
+}
+
+function abasAuditoria(ativa: 'alteracoes' | 'lixeira') {
+  return `<nav class="segmentos" aria-label="Auditoria">
+    <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
+    <a href="#/lixeira" ${ativa === 'lixeira' ? 'aria-current="page"' : ''}>Lixeira</a>
+  </nav>`;
+}
+
+/** Trilha de auditoria do servidor: quem criou, editou, excluiu ou restaurou cada registro. */
+const telaAuditoria: Tela = (signal, produtoInicial = '') => {
+  definirTopo('Auditoria', { aba: 'auditoria' });
+  const tela = $('#tela');
+  tela.innerHTML = `
+    ${abasAuditoria('alteracoes')}
+    <div class="filtros">
+      <label>Produto<select id="f-produto"><option value="">Todos</option></select></label>
+      <label>Aparelho<select id="f-aparelho"><option value="">Todos</option></select></label>
+    </div>
+    <p class="nota" id="aud-estado"></p>
+    <ul class="auditoria" aria-label="Alterações"></ul>
+    <p class="nota">A trilha é gravada pelo servidor a cada alteração recebida e precisa de conexão para ser consultada. Alterações anteriores à implantação da auditoria não aparecem.</p>`;
+
+  const selProduto = $<HTMLSelectElement>('#f-produto', tela);
+  const selAparelho = $<HTMLSelectElement>('#f-aparelho', tela);
+  const aparelhos = new Set<string>([config.dispositivo]);
+
+  const pintarAparelhos = () => {
+    const atual = selAparelho.value;
+    selAparelho.innerHTML =
+      `<option value="">Todos</option>` +
+      [...aparelhos].map((d) => `<option value="${esc(d)}">${esc(config.nomeAparelho(d))}</option>`).join('');
+    selAparelho.value = atual;
+  };
+
+  const carregar = async () => {
+    const estado = $('#aud-estado', tela);
+    const ul = $('.auditoria', tela);
+    if (!config.completa) {
+      estado.textContent = 'Configure um servidor na aba Sincronização para ver a auditoria.';
+      ul.innerHTML = '';
+      return;
+    }
+    estado.textContent = 'Carregando…';
+    const q = new URLSearchParams({ limite: '200' });
+    if (selProduto.value) q.set('produto', selProduto.value);
+    if (selAparelho.value) q.set('dispositivo', selAparelho.value);
+    try {
+      const { registros } = await consultarApi<{ registros: RegistroAuditoria[] }>(`/api/auditoria?${q}`);
+      if (signal.aborted) return;
+      registros.forEach((r) => r.dispositivo && aparelhos.add(r.dispositivo));
+      pintarAparelhos();
+      estado.textContent = registros.length
+        ? `${registros.length} ${registros.length > 1 ? 'alterações' : 'alteração'} (mais recentes primeiro)`
+        : 'Nenhuma alteração registrada para este filtro.';
+      ul.innerHTML = registros
+        .map(
+          (r) => `
+          <li class="aud aud-${esc(r.acao)}">
+            <p class="aud-acao">${esc(descreverAuditoria(r))}</p>
+            <p class="aud-info">${r.produto_nome ? `<a href="#/produto/${esc(r.produto_id)}">${esc(r.produto_nome)}</a> · ` : ''}${esc(quem(r.dispositivo))} · ${esc(fmtData.format(new Date(r.criado_em)))}</p>
+          </li>`
+        )
+        .join('');
+    } catch (err) {
+      if (signal.aborted) return;
+      estado.textContent = `Não foi possível consultar o servidor (${(err as Error)?.message ?? err}). A auditoria precisa de conexão.`;
+    }
+  };
+
+  repo.todosProdutos().then((lista) => {
+    if (signal.aborted) return;
+    selProduto.innerHTML =
+      `<option value="">Todos</option>` +
+      lista.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)}${p.excluido_em ? ' (excluído)' : ''}</option>`).join('');
+    selProduto.value = produtoInicial;
+    carregar();
+  });
+  selProduto.addEventListener('change', carregar);
+  selAparelho.addEventListener('change', carregar);
+};
+
+/** Lixeira: produtos e movimentos excluídos, com opção de restaurar (dados locais, funciona offline). */
+const telaLixeira: Tela = (signal) => {
+  definirTopo('Auditoria', { aba: 'auditoria' });
+  const tela = $('#tela');
+  tela.innerHTML = `
+    ${abasAuditoria('lixeira')}
+    <h3 class="secao">Produtos excluídos</h3>
+    <ul class="lixeira" id="lx-produtos"></ul>
+    <h3 class="secao">Movimentos excluídos</h3>
+    <ul class="lixeira" id="lx-movs"></ul>
+    <p class="nota">Itens excluídos não entram no saldo, mas ficam guardados. Restaurar volta o item em todos os aparelhos.</p>`;
+
+  repo.observarExcluidos(({ produtos, movimentos }) => {
+    $('#lx-produtos', tela).innerHTML = produtos.length
+      ? produtos
+          .map(
+            (p) => `
+          <li class="lx">
+            <span class="lx-info"><b>${esc(p.nome)}</b>
+              <small>Excluído em ${esc(data(p.excluido_em))} · ${p.movimentos} ${p.movimentos === 1 ? 'movimento' : 'movimentos'} · saldo ${esc(fmtQtd.format(p.saldo))} ${esc(p.unidade)}</small></span>
+            <button class="botao botao-secundario lx-restaurar" type="button" data-tipo="produto" data-id="${esc(p.id)}">${ICONE.restaurar}Restaurar</button>
+          </li>`
+          )
+          .join('')
+      : `<li class="vazio">Nenhum produto excluído.</li>`;
+    $('#lx-movs', tela).innerHTML = movimentos.length
+      ? movimentos
+          .map(
+            (m) => `
+          <li class="lx">
+            <span class="lx-info"><b>${esc(qtdMov(m.quantidade, m.produto_unidade))}</b> · ${esc(m.produto_nome ?? 'Produto desconhecido')}${m.produto_excluido ? ' (produto excluído)' : ''}
+              <small>Registrado em ${esc(data(m.criado_em))} por ${esc(config.nomeAparelho(m.dispositivo_id))} · excluído em ${esc(data(m.excluido_em))}${m.excluido_por ? ` por ${esc(config.nomeAparelho(m.excluido_por))}` : ''}</small></span>
+            <button class="botao botao-secundario lx-restaurar" type="button" data-tipo="movimento" data-id="${esc(m.id)}">${ICONE.restaurar}Restaurar</button>
+          </li>`
+          )
+          .join('')
+      : `<li class="vazio">Nenhum movimento excluído.</li>`;
+  }, signal);
+
+  tela.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.lx-restaurar');
+    if (!b?.dataset.id) return;
+    b.disabled = true;
+    if (b.dataset.tipo === 'produto') await repo.restaurarProduto(b.dataset.id);
+    else await repo.restaurarMovimento(b.dataset.id);
+    toast(b.dataset.tipo === 'produto' ? 'Produto restaurado' : 'Movimento restaurado');
+  });
+};
+
 function rotear() {
   abortAtual?.abort();
   abortAtual = new AbortController();
@@ -641,6 +821,8 @@ function rotear() {
   else if (rota === 'novo') telaNovo(abortAtual.signal);
   else if (rota === 'sync' || rota === 'config') telaSync(abortAtual.signal);
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
+  else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
+  else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
   else telaEstoque(abortAtual.signal);
 }
 

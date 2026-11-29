@@ -43,6 +43,16 @@ Cada aparelho simulado é identificado pelo parâmetro `?dispositivo=Nome` na UR
 
 O servidor também guarda uma cópia da última versão do app publicada no GitHub e a entrega aos aparelhos que estiverem configurados com ele. Basta o notebook ter internet de vez em quando; os celulares se atualizam pela rede local. Detalhes em [atualizacoes.md](atualizacoes.md#atualização-pela-rede-local).
 
+## Auditoria dos dados
+
+A API grava uma trilha de auditoria no banco (tabela `auditoria`) e a disponibiliza em `GET /api/auditoria` (precisa do token do app; filtros `produto`, `dispositivo` e `limite`). No app, a aba **Auditoria** mostra essa trilha e a **Lixeira**. Para consultar direto no banco:
+
+```
+docker compose exec db psql -U postgres -d app -c "select criado_em, tabela, acao, campos, dispositivo from auditoria order by id desc limit 20"
+```
+
+As migrações do banco (colunas novas, tabela e gatilhos de auditoria) são aplicadas pela API ao iniciar (`api/src/migracoes.js`), tanto em bancos novos quanto nos existentes.
+
 ## Componentes
 
 | Serviço | Função |
@@ -60,7 +70,7 @@ Numa VPS, defina `SITE_ADDRESS` no `.env` com o domínio, aponte o DNS e libere 
 
 1. Criar a tabela no PostgreSQL (`id uuid PRIMARY KEY`; se editável, também `versao`, `atualizado_em` e `excluido_em`).
 2. Incluir em `powersync/sync-config.yaml` e reiniciar o serviço `powersync`.
-3. Declarar campos aceitos e validações em `REGRAS` (`api/src/upload.js`).
+3. Declarar campos aceitos e validações em `REGRAS` (`api/src/upload.js`) e, para auditar, criar o gatilho `registrar_auditoria` da tabela em `api/src/migracoes.js`.
 4. Declarar a tabela em `app/src/db/schema.ts`.
 
 ## Antes de uso real
