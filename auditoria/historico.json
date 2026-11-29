@@ -1349,5 +1349,61 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46319599415",
     "diff": "https://github.com/andreh-m/base-offline/compare/cde8239d364e...26ce0d190557"
+  },
+  {
+    "build": 19,
+    "data_utc": "2026-11-29T23:16:30+00:00",
+    "commit": "ef71e7f98c854c3677aeff9f3bda2713d9985321",
+    "commit_base": "26ce0d19055701fafc09442881b8fb5dbf4907c6",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 15,
+    "bundle_bytes": 3137760,
+    "bundle_sha256": "bc3ca898e1f7118150909c09cf8472f49c3bd9d934918cbe63fcc975d286b7e6",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 91,
+    "linhas_removidas": 71,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/public/simulador.html",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 15,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 49,
+        "linhas_removidas": 63
+      },
+      {
+        "arquivo": "docs/servidor.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "ef71e7f98c854c3677aeff9f3bda2713d9985321",
+        "autor": "andreh-m",
+        "data": "2026-11-29T20:15:59-03:00",
+        "mensagem": "Sincronização num cartão só, ícone de dados como no celular"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46322377290",
+    "diff": "https://github.com/andreh-m/base-offline/compare/26ce0d190557...ef71e7f98c85"
   }
 ]
