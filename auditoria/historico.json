@@ -1221,5 +1221,41 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46302303503",
     "diff": "https://github.com/andreh-m/base-offline/compare/63e1eddb1106...3ab26f462efc"
+  },
+  {
+    "build": 16,
+    "data_utc": "2026-11-29T19:57:55+00:00",
+    "commit": "71af4bf163c6407055f448f5188f648909e87dd6",
+    "commit_base": "3ab26f462efcdc5c3a80175f074f36884ca5cd86",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 16,
+    "bundle_bytes": 3135916,
+    "bundle_sha256": "01836ad62e7fbe207e08dcd84a7b314f7785efb19a7261c0adfc8d09cdaedd96",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 13,
+    "linhas_removidas": 2,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "71af4bf163c6407055f448f5188f648909e87dd6",
+        "autor": "andreh-m",
+        "data": "2026-11-29T16:57:25-03:00",
+        "mensagem": "Corrige Auditoria › Tabelas presa em \"Carregando…\""
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46303761588",
+    "diff": "https://github.com/andreh-m/base-offline/compare/3ab26f462efc...71af4bf163c6"
   }
 ]
