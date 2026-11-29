@@ -98,18 +98,18 @@ function montarEstrutura() {
     <header class="topo">
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
-      <span class="versao-app" title="Versão do app">${esc(ROTULO_VERSAO)}</span>
       <button class="botao-tema" type="button"></button>
       <button class="ind ind-internet" type="button" aria-haspopup="true" aria-expanded="false"></button>
       <div class="balao-sinal" role="status" hidden></div>
       <a class="ind ind-sync" href="#/sync" role="img">${ICONE.sync}<span class="selo" hidden></span></a>
+      <a class="versao-app" href="#/atualizacoes" title="Versão do app: ver atualizações">${esc(ROTULO_VERSAO)}</a>
     </header>
     <main id="tela"></main>
     <nav class="abas" aria-label="Seções">
       <a href="#/" data-aba="estoque">${ICONE.estoque}<span>Estoque</span></a>
       <a href="#/sync" data-aba="sync">${ICONE.sync}<span>Sincronização</span></a>
-      <a href="#/auditoria" data-aba="auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
       <a href="#/atualizacoes" data-aba="atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><i class="ponto-aviso" hidden></i></a>
+      <a href="#/auditoria" data-aba="auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
     </nav>
     <div id="toasts" class="toasts"></div>`;
 }
@@ -849,10 +849,11 @@ function descreverAuditoria(r: RegistroAuditoria): string {
   return `Alterou o movimento de ${q} (${(r.campos ?? []).join(', ')})`;
 }
 
-function abasAuditoria(ativa: 'alteracoes' | 'lixeira') {
+function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas') {
   return `<nav class="segmentos" aria-label="Auditoria">
     <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
     <a href="#/lixeira" ${ativa === 'lixeira' ? 'aria-current="page"' : ''}>Lixeira</a>
+    <a href="#/tabelas" ${ativa === 'tabelas' ? 'aria-current="page"' : ''}>Tabelas</a>
   </nav>`;
 }
 
@@ -1067,6 +1068,30 @@ const telaRestaurar: Tela = async (signal, id) => {
   pintar();
 };
 
+/** Tabelas do banco local deste aparelho, com todas as colunas e valores (funciona offline). */
+const TABELAS = ['produtos', 'movimentacoes'] as const;
+const telaTabelas: Tela = async (signal, escolhida = '') => {
+  definirTopo('Auditoria', { aba: 'auditoria' });
+  const tabela = (TABELAS as readonly string[]).includes(escolhida) ? escolhida : TABELAS[0];
+  const tela = $('#tela');
+  tela.innerHTML = `
+    ${abasAuditoria('tabelas')}
+    <div class="filtros"><label>Tabela<select id="t-tabela">${TABELAS.map((t) => `<option ${t === tabela ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <p class="nota" id="t-info">Carregando…</p>
+    <div class="tabela-rolagem"><table class="tabela-dados"></table></div>
+    <p class="nota">Dados do banco local deste aparelho, incluindo excluídos (coluna excluido_em). Para ver e editar o banco do servidor, abra o Adminer no navegador: no notebook, http://localhost:8091; no celular, ${esc(config.servidor ? config.servidor.replace(/:\d+$/, '') : 'http://IP-DO-NOTEBOOK')}:8091 (se liberado na rede).</p>`;
+  $<HTMLSelectElement>('#t-tabela', tela).addEventListener('change', (e) => location.replace(`#/tabelas/${(e.target as HTMLSelectElement).value}`));
+  const linhas = await db.getAll<Record<string, unknown>>(`SELECT * FROM ${tabela} ORDER BY rowid DESC LIMIT 500`);
+  const total = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabela}`);
+  if (signal.aborted) return;
+  const colunas = linhas.length ? Object.keys(linhas[0]) : [];
+  $('#t-info', tela).textContent = `${total.n} ${total.n === 1 ? 'linha' : 'linhas'}${total.n > 500 ? ' (mostrando as 500 mais recentes)' : ''}`;
+  $('.tabela-dados', tela).innerHTML = linhas.length
+    ? `<thead><tr>${colunas.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+       <tbody>${linhas.map((l) => `<tr>${colunas.map((c) => `<td>${l[c] == null ? '<i>null</i>' : esc(l[c])}</td>`).join('')}</tr>`).join('')}</tbody>`
+    : `<tbody><tr><td>Tabela vazia.</td></tr></tbody>`;
+};
+
 function rotear() {
   abortAtual?.abort();
   abortAtual = new AbortController();
@@ -1078,6 +1103,7 @@ function rotear() {
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
+  else if (rota === 'tabelas') telaTabelas(abortAtual.signal, param ?? '');
   else if (rota === 'restaurar' && param) telaRestaurar(abortAtual.signal, param);
   else telaEstoque(abortAtual.signal);
 }

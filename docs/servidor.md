@@ -55,7 +55,7 @@ As migrações do banco (colunas novas, tabela e gatilhos de auditoria) são apl
 
 ## Administração do banco (Adminer)
 
-Para ver as tabelas e os valores e editar direto no banco, abra **http://localhost:8091** no notebook do servidor (só funciona nele; a porta muda em `PORTA_BANCO` no `.env`). No login:
+Para ver as tabelas e os valores e editar direto no banco, abra **http://localhost:8091** no notebook do servidor (a porta muda em `PORTA_BANCO` no `.env`). Por padrão só funciona no notebook; com `BANCO_ENDERECO=0.0.0.0` no `.env` (e `docker compose up -d adminer`), abre também pelo celular em `http://IP-DO-NOTEBOOK:8091`. Isso expõe a administração do banco a toda a rede local, protegida só pela senha do Postgres: use apenas em rede confiável. No login:
 
 | Campo | Valor |
 |---|---|

@@ -265,7 +265,7 @@ input:focus { border-color: var(--primaria); outline: none; box-shadow: 0 0 0 3p
 .mov-excluir svg { width: 18px; height: 18px; }
 
 /* Auditoria e lixeira */
-.segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: .9rem 1rem .25rem; padding: .25rem; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--linha); }
+.segmentos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; margin: .9rem 1rem .25rem; padding: .25rem; border-radius: var(--raio); background: var(--superficie); border: 1px solid var(--linha); }
 .segmentos a { padding: .5rem; border-radius: 8px; text-align: center; text-decoration: none; color: var(--suave); font-weight: 600; font-size: .9rem; }
 .segmentos a[aria-current] { background: var(--primaria); color: var(--superficie); }
 .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .75rem 1rem 0; }
@@ -337,3 +337,12 @@ a.lx-restaurar { text-decoration: none; }
 /* Alternador de tema no topo */
 .botao-tema { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; }
 .botao-tema svg { width: 20px; height: 20px; }
+
+/* Versão no canto do topo, leva à aba Atualizações */
+a.versao-app { text-decoration: none; margin-left: .15rem; }
+/* Tabelas do banco local */
+.tabela-rolagem { margin: .75rem 1rem 0; overflow: auto; max-height: 65vh; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--superficie); }
+.tabela-dados { border-collapse: collapse; font-size: .75rem; white-space: nowrap; }
+.tabela-dados th, .tabela-dados td { padding: .35rem .55rem; border-bottom: 1px solid var(--linha); text-align: left; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.tabela-dados th { position: sticky; top: 0; background: var(--fundo); color: var(--suave); font-weight: 650; }
+.tabela-dados td i { color: var(--suave); }

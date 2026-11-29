@@ -59,7 +59,8 @@ services:
     environment:
       ADMINER_DEFAULT_SERVER: db
     ports:
-      - "127.0.0.1:${PORTA_BANCO:-8091}:8080"
+      # BANCO_ENDERECO=0.0.0.0 no .env libera na rede local (ex.: pelo celular); padrão só no notebook
+      - "${BANCO_ENDERECO:-127.0.0.1}:${PORTA_BANCO:-8091}:8080"
 
   caddy:
     # Caddy com a versão web do app embutida (ver web/Dockerfile)
