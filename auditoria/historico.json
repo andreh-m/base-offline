@@ -1619,5 +1619,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46398242182",
     "diff": "https://github.com/andreh-m/base-offline/compare/68bbea154abe...a08689c3b95e"
+  },
+  {
+    "build": 24,
+    "data_utc": "2026-11-30T10:31:19+00:00",
+    "commit": "1cfde33494df0f356f61278922842520d597c7a3",
+    "commit_base": "a08689c3b95e88da1042ce44dbdcd98a041f9e88",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 19,
+    "bundle_bytes": 3138701,
+    "bundle_sha256": "63a065d9b282481df0018fa63b523a993147919156bb1d3be8f895d2ae86befb",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 17,
+    "linhas_removidas": 10,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 8
+      }
+    ],
+    "commits": [
+      {
+        "commit": "1cfde33494df0f356f61278922842520d597c7a3",
+        "autor": "andreh-m",
+        "data": "2026-11-30T07:30:40-03:00",
+        "mensagem": "Ícone de conexão do tamanho do ícone de tema, sem espremer"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46400686709",
+    "diff": "https://github.com/andreh-m/base-offline/compare/a08689c3b95e...1cfde33494df"
   }
 ]
