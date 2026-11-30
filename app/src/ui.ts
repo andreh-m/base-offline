@@ -1283,7 +1283,7 @@ function rotear() {
   abortAtual?.abort();
   abortAtual = new AbortController();
   const [, rota, param] = (location.hash.replace(/^#/, '') || '/').split('/');
-  window.scrollTo(0, 0);
+  document.getElementById('tela')?.scrollTo(0, 0);
   if (rota === 'produto' && param) telaProduto(abortAtual.signal, param);
   else if (rota === 'novo') telaNovo(abortAtual.signal);
   else if (rota === 'sync' || rota === 'config') telaSync(abortAtual.signal);

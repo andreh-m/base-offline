@@ -386,7 +386,6 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 .linha-nome { flex: 1; }
 
 /* Sem o "esticar" do Android ao chegar no topo ou no fim (deformava as barras fixas) */
-html, body { overscroll-behavior: none; }
 
 /* Ícone de conexão: barras pelo ping; setas ↑↓ acendem ao enviar/receber */
 .ind-conexao svg { animation: none !important; }
@@ -442,3 +441,14 @@ html, body { overscroll-behavior: none; }
 .bs-legenda .bs-l-barra { border-top: 6px solid var(--primaria); width: .6rem; opacity: .85; }
 .bs-legenda .bs-l-pior { border-top: 2px solid var(--saida); }
 .sync-compacta .alternador button { min-width: 2.6rem; padding: 0 .35rem; font-size: .76rem; }
+
+/* Sem "esticar" nas bordas (Android 12+): a página não rola; só a área de conteúdo rola,
+   com o efeito de borda desligado. O topo e as abas ficam parados. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+#app { height: 100%; display: flex; flex-direction: column; }
+.topo { position: relative; top: auto; flex: none; }
+#tela {
+  flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0;
+  overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+  padding-inline: max(0px, calc((100% - 40rem) / 2));
+}

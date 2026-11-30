@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Sem o "esticar" do Android nas bordas: a página não rola mais; só a área de conteúdo rola, e o topo e as abas ficam parados.
+
+## [22] — 30/11/2026
 - Gráfico de Conexão mostra o ping do servidor e o da internet juntos, no tempo; rótulo "Ping do servidor".
 - Histórico do ping: períodos de 1 min e 15 min (granularidade de segundos) e 1 h e 24 h (minutos); cada barra mostra a média e uma marca do pior ping.
 - Wi-Fi: sem permissão de localização, mostra o botão para permitir (antes ficava em "lendo…").
