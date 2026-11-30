@@ -1578,5 +1578,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46396457743",
     "diff": "https://github.com/andreh-m/base-offline/compare/8f8412018c6e...68bbea154abe"
+  },
+  {
+    "build": 23,
+    "data_utc": "2026-11-30T10:15:37+00:00",
+    "commit": "a08689c3b95e88da1042ce44dbdcd98a041f9e88",
+    "commit_base": "68bbea154abe12a963c6e042455b13ae30a806d4",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 16,
+    "bundle_bytes": 3138712,
+    "bundle_sha256": "f121ba138d95b1969ba882b50cea75dade9abe7bc8df0a0a810d7a598cf31f2e",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 15,
+    "linhas_removidas": 2,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "a08689c3b95e88da1042ce44dbdcd98a041f9e88",
+        "autor": "andreh-m",
+        "data": "2026-11-30T07:15:06-03:00",
+        "mensagem": "Sem esticar nas bordas: só a área de conteúdo rola"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46398242182",
+    "diff": "https://github.com/andreh-m/base-offline/compare/68bbea154abe...a08689c3b95e"
   }
 ]
