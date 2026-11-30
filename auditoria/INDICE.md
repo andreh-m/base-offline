@@ -4,6 +4,7 @@ Gerado automaticamente a cada build. Não edite à mão. Detalhes em [docs/audit
 
 | Versão | Data (Brasília) | Entrega | Arquivos | Linhas | Pacote | APK | Duração |
 |---|---|---|---|---|---|---|---|
+| [v20](v20.md) | 29/11/2026 21:17 | Automática | 6 | +96 / −42 | 2.99 MB | 17.22 MB | 0 min 18 s |
 | [v19](v19.md) | 29/11/2026 20:16 | Automática | 6 | +91 / −71 | 2.99 MB | 17.22 MB | 0 min 15 s |
 | [v18](v18.md) | 29/11/2026 19:46 | Automática | 3 | +54 / −25 | 2.99 MB | 17.22 MB | 0 min 16 s |
 | [v17](v17.md) | 29/11/2026 19:16 | Automática | 5 | +202 / −70 | 2.99 MB | 17.22 MB | 0 min 15 s |

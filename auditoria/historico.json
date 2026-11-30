@@ -1405,5 +1405,61 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46322377290",
     "diff": "https://github.com/andreh-m/base-offline/compare/26ce0d190557...ef71e7f98c85"
+  },
+  {
+    "build": 20,
+    "data_utc": "2026-11-30T00:17:59+00:00",
+    "commit": "9ccde4cf518b994199c9c57164f1e074fb306ed3",
+    "commit_base": "ef71e7f98c854c3677aeff9f3bda2713d9985321",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 18,
+    "bundle_bytes": 3138047,
+    "bundle_sha256": "da4843d9c46b31f0c1e6739c6b1abc34452db671a1878a0f1d3a21c0bbd06350",
+    "apk_bytes": 18056485,
+    "apk_sha256": "5d976b5820466fc0d0afeeb57004c525bcfad626b4db3f71892fd0fa75a28834",
+    "linhas_adicionadas": 96,
+    "linhas_removidas": 42,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 19,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 27,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 40,
+        "linhas_removidas": 35
+      },
+      {
+        "arquivo": "docs/atualizacoes.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 3
+      }
+    ],
+    "commits": [
+      {
+        "commit": "9ccde4cf518b994199c9c57164f1e074fb306ed3",
+        "autor": "andreh-m",
+        "data": "2026-11-29T21:17:20-03:00",
+        "mensagem": "Atualizações automáticas, ícone proporcional e Sincronização compacta"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46328000886",
+    "diff": "https://github.com/andreh-m/base-offline/compare/ef71e7f98c85...9ccde4cf518b"
   }
 ]
