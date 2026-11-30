@@ -616,3 +616,20 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .doc th { color: var(--suave); font-weight: 650; }
 .doc-nav { display: flex; justify-content: space-between; gap: .5rem; margin: .6rem 0 1rem; font-size: .85rem; }
 .doc-nav a { color: var(--primaria); font-weight: 650; text-decoration: none; }
+
+/* Documentação: índice em cartões e leitura mais confortável */
+.doc-intro { margin: .2rem 0 .6rem; color: var(--suave); }
+.doc-indice { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.doc-cartao { display: flex; align-items: center; gap: .8rem; margin: 0; padding: .85rem 1rem; color: inherit; text-decoration: none; }
+.doc-cartao b { display: block; font-size: 1rem; }
+.doc-cartao small { display: block; margin-top: .1rem; color: var(--suave); font-size: .8rem; line-height: 1.35; }
+.doc-cartao > span:nth-child(2) { flex: 1; min-width: 0; }
+.doc-num { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--fundo); color: var(--primaria); font-weight: 800; }
+.doc-seta { color: var(--suave); font-size: 1.4rem; }
+.doc-voltar { display: inline-block; margin: .1rem 0 .5rem; color: var(--primaria); font-weight: 650; text-decoration: none; }
+.doc { font-size: .95rem; line-height: 1.6; }
+.doc h2 { margin-bottom: .2rem; }
+.doc-resumo { margin: 0 0 .8rem !important; color: var(--suave); }
+.doc h3 { margin-top: 1.4rem; padding-top: .9rem; border-top: 1px solid var(--linha); }
+.doc li { margin: .25rem 0; }
+.doc strong { color: var(--tinta); }

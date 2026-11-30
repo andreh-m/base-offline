@@ -11,6 +11,8 @@ const arquivos = import.meta.glob('./docs/*.md', { query: '?raw', import: 'defau
 export interface TopicoDoc {
   slug: string;
   titulo: string;
+  /** Linha "> ..." logo abaixo do título: aparece no cartão do índice. */
+  resumo: string;
   texto: string;
 }
 
@@ -19,7 +21,9 @@ export const TOPICOS: TopicoDoc[] = Object.entries(arquivos)
   .map(([caminho, texto]) => ({
     slug: caminho.replace(/^.*\/\d*-?/, '').replace(/\.md$/, ''),
     titulo: texto.match(/^# (.+)$/m)?.[1] ?? caminho,
-    texto
+    resumo: texto.match(/^> (.+)$/m)?.[1] ?? '',
+    // Sem o título e o resumo: a tela mostra os dois no cabeçalho
+    texto: texto.replace(/^# .+\r?\n/m, '').replace(/^> .+\r?\n/m, '')
   }));
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -87,14 +91,26 @@ export function markdown(md: string): string {
   return html.join('\n');
 }
 
-/** Conteúdo da tela: seletor de tópico e o texto do tópico escolhido. */
+/**
+ * Conteúdo da tela. Sem tópico: índice com um cartão por tópico (título e resumo).
+ * Com tópico: o texto, com "Todos os tópicos" no alto e anterior/próximo no fim.
+ */
 export function htmlDocumentacao(slug: string): string {
-  const atual = TOPICOS.find((t) => t.slug === slug) ?? TOPICOS[0];
-  if (!atual) return '<p class="nota">Sem documentação neste pacote.</p>';
+  if (!TOPICOS.length) return '<p class="nota">Sem documentação neste pacote.</p>';
+  const atual = TOPICOS.find((t) => t.slug === slug);
+  if (!atual) {
+    return `<p class="doc-intro">Toque num assunto para ler.</p>
+      <ul class="doc-indice">${TOPICOS.map(
+        (t, i) => `<li><a class="cartao doc-cartao" href="#/docs/${t.slug}"><span class="doc-num">${i + 1}</span><span><b>${esc(t.titulo)}</b><small>${esc(t.resumo)}</small></span><span class="doc-seta" aria-hidden="true">›</span></a></li>`
+      ).join('')}</ul>`;
+  }
   const indice = TOPICOS.indexOf(atual);
   const ant = TOPICOS[indice - 1], prox = TOPICOS[indice + 1];
   return `
-    <div class="filtros"><label>Tópico<select id="doc-topico">${TOPICOS.map((t) => `<option value="${t.slug}" ${t === atual ? 'selected' : ''}>${esc(t.titulo)}</option>`).join('')}</select></label></div>
-    <article class="cartao doc">${markdown(atual.texto)}</article>
-    <nav class="doc-nav">${ant ? `<a href="#/docs/${ant.slug}">← ${esc(ant.titulo)}</a>` : '<span></span>'}${prox ? `<a href="#/docs/${prox.slug}">${esc(prox.titulo)} →</a>` : ''}</nav>`;
+    <a class="doc-voltar" href="#/docs">‹ Todos os assuntos</a>
+    <article class="cartao doc">
+      <h2>${esc(atual.titulo)}</h2>${atual.resumo ? `<p class="doc-resumo">${esc(atual.resumo)}</p>` : ''}
+      ${markdown(atual.texto)}
+    </article>
+    <nav class="doc-nav">${ant ? `<a href="#/docs/${ant.slug}">‹ ${esc(ant.titulo)}</a>` : '<span></span>'}${prox ? `<a href="#/docs/${prox.slug}">${esc(prox.titulo)} ›</a>` : ''}</nav>`;
 }
