@@ -2299,5 +2299,127 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46535942633",
     "diff": "https://github.com/andreh-m/base-offline/compare/3e71207e1ee2...83f3dd7016fe"
+  },
+  {
+    "build": 34,
+    "data_utc": "2026-11-30T23:44:27+00:00",
+    "commit": "20d201bb488b0f422c2a1eb7bc88e168c9426437",
+    "commit_base": "83f3dd7016fefdd8eea90670fb8443518fc2cfe5",
+    "entrega": "novo_apk",
+    "duracao_segundos": 53,
+    "bundle_bytes": 371640,
+    "bundle_sha256": "3acc0f0396b3d0937c894572e034cd404ae50552b29a8fcacf6020e5baf666a9",
+    "apk_bytes": 18076965,
+    "apk_sha256": "ea04f518c8d93a8991f73794f41c5217ae55d2b5f16d19541f76590bb6ede2d4",
+    "linhas_adicionadas": 544,
+    "linhas_removidas": 276,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/AtualizacaoFundoPlugin.java",
+        "linhas_adicionadas": 56,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 50,
+        "linhas_removidas": 7
+      },
+      {
+        "arquivo": "app/src/docs/01-arquitetura.md",
+        "linhas_adicionadas": 40,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/01-visao-geral.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 24
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 70,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/02-funcionalidades.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 35
+      },
+      {
+        "arquivo": "app/src/docs/03-codigo.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 66
+      },
+      {
+        "arquivo": "app/src/docs/03-dados-e-sincronizacao.md",
+        "linhas_adicionadas": 57,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-atualizacoes.md",
+        "linhas_adicionadas": 51,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-sincronizacao.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 42
+      },
+      {
+        "arquivo": "app/src/docs/05-atualizacoes.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 36
+      },
+      {
+        "arquivo": "app/src/docs/05-servidor.md",
+        "linhas_adicionadas": 54,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/06-rede-e-metricas.md",
+        "linhas_adicionadas": 43,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/06-servidor.md",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 53
+      },
+      {
+        "arquivo": "app/src/documentacao.ts",
+        "linhas_adicionadas": 79,
+        "linhas_removidas": 8
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 38,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/docs.ts",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 5
+      }
+    ],
+    "commits": [
+      {
+        "commit": "20d201bb488b0f422c2a1eb7bc88e168c9426437",
+        "autor": "andreh-m",
+        "data": "2026-11-30T20:37:41-03:00",
+        "mensagem": "Notificação com progresso da atualização (APK) e documentação técnica com diagramas"
+      },
+      {
+        "commit": "7305d6e6636e1caaca70270e7d5f412c1374c88e",
+        "autor": "andreh-m",
+        "data": "2026-11-30T20:25:56-03:00",
+        "mensagem": "Documentação interna simples: tópicos por tarefa e índice em cartões"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46539117660",
+    "diff": "https://github.com/andreh-m/base-offline/compare/83f3dd7016fe...20d201bb488b"
   }
 ]
