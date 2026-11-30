@@ -534,7 +534,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .mp-versao small { margin-left: .9rem; color: var(--suave); font-weight: 650; }
 .mp-versao { border-top: 1px solid var(--linha); border-radius: 0 0 8px 8px; }
 
-/* Conexão: gráfico único (faixas Ping, Wi-Fi e Velocidade) com o valor atual de cada série */
+/* Conexão: gráfico único (faixas Ping, Wi-Fi e Dados) com o valor atual de cada série */
 .bs-grafico-unico { margin-top: .4rem; overflow: visible; }
 .bs-grafico-unico .bs-s-1 { --serie: var(--primaria); }
 .bs-grafico-unico .bs-s-2 { --serie: var(--internet); }
@@ -545,6 +545,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .bs-grafico-unico .bs-atual.nv-bom { fill: var(--entrada); }
 .bs-grafico-unico .bs-atual.nv-lento { fill: var(--aviso); }
 .bs-grafico-unico .bs-atual.nv-ruim { fill: var(--saida); }
+.bs-grafico-unico .bs-vol { fill: var(--serie); }
 .bs-grafico-unico .bs-atual-aviso { fill: var(--suave); font-size: 7.5px; font-weight: 600; }
 .bs-grafico-unico .bs-serie { fill: none; stroke: var(--serie); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .bs-grafico-unico .bs-ponto, .bs-grafico-unico .bs-barra { fill: var(--serie); opacity: .9; }

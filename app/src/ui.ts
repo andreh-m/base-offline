@@ -1,5 +1,6 @@
 import type { SyncStatus } from '@powersync/web';
-import { db, conectar, aoRejeitar, testarServidor, consultarApi, medirVelocidade } from './db/database';
+import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
+import { lerTrafego, fmtBytes } from './trafego';
 import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
 import {
@@ -190,13 +191,13 @@ const nivelPing = (ms: number) => (ms < 150 ? 'bom' : ms < 500 ? 'lento' : 'ruim
 
 interface MinutoPing { t: number; n: number; f: number; soma: number; min: number; max: number }
 type Metrica = 'servidor' | 'internet' | 'wifi' | 'download' | 'upload';
-/** Unidade e o que é "pior": maior ping (ms), sinal mais fraco (dBm) ou menor velocidade (Mbps). */
+/** Unidade e o que é "pior": maior ping (ms) ou sinal mais fraco (dBm). Download/upload: bytes trafegados pelo app (B, somados). */
 const METRICAS: Record<Metrica, { nome: string; chave: string; unidade: string; piorMaior: boolean }> = {
   servidor: { nome: 'Servidor', chave: 'historicoPing', unidade: 'ms', piorMaior: true },
   wifi: { nome: 'Wi-Fi', chave: 'historicoWifi', unidade: 'dBm', piorMaior: false },
   internet: { nome: 'Internet', chave: 'historicoInternet', unidade: 'ms', piorMaior: true },
-  download: { nome: 'Download', chave: 'historicoDownload', unidade: 'Mbps', piorMaior: false },
-  upload: { nome: 'Upload', chave: 'historicoUpload', unidade: 'Mbps', piorMaior: false }
+  download: { nome: 'Download', chave: 'historicoRecebido', unidade: 'B', piorMaior: true },
+  upload: { nome: 'Upload', chave: 'historicoEnviado', unidade: 'B', piorMaior: true }
 };
 const ORDEM_METRICAS = Object.keys(METRICAS) as Metrica[];
 const MINUTOS_HIST = 24 * 60;
@@ -270,18 +271,14 @@ const tipoGrafico = (): TipoGrafico => {
   const t = lerLocal('tipoGrafico');
   return t === 'linha' || t === 'blocos' ? t : 'barras';
 };
-/** Velocidade com o servidor (download/upload, Mbps), medida a cada minuto com o app aberto. */
-const velocidade = { down: null as number | null, up: null as number | null, falhou: false, indisponivel: false, bytes: 256 * 1024, t: 0 };
 
-/** Qualidade de um valor: ping (ms), sinal do Wi-Fi (dBm) ou velocidade (Mbps). */
+/** Qualidade de um valor: ping (ms) ou sinal do Wi-Fi (dBm). */
 function nivelMetrica(m: Metrica, v: number): 'bom' | 'lento' | 'ruim' {
   if (m === 'wifi') return v >= -60 ? 'bom' : v >= -72 ? 'lento' : 'ruim';
-  if (m === 'download' || m === 'upload') return v >= 10 ? 'bom' : v >= 2 ? 'lento' : 'ruim';
   return v < 150 ? 'bom' : v < (m === 'internet' ? 400 : 500) ? 'lento' : 'ruim';
 }
 
-const fmtNum = (v: number, unidade: string) =>
-  unidade === 'Mbps' ? (v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))) : String(Math.round(v));
+const fmtNum = (v: number, _unidade: string) => String(Math.round(v));
 
 /** Agrupa as medições de uma métrica nas colunas do período. */
 function agruparMetrica(metrica: Metrica, inicio: number, fim: number, passo: number, fonte: string) {
@@ -299,7 +296,7 @@ function agruparMetrica(metrica: Metrica, inicio: number, fim: number, passo: nu
   return { grupos, tot };
 }
 
-/** Faixas do gráfico de Conexão: pings juntos (ms), Wi-Fi (dBm) e download/upload juntos (Mbps). */
+/** Faixas do gráfico de Conexão: pings juntos (ms), Wi-Fi (dBm) e dados trafegados juntos (download/upload). */
 const FAIXAS: Metrica[][] = [['servidor', 'internet'], ['wifi'], ['download', 'upload']];
 
 /** Valor atual de uma métrica (ou o motivo de não ter), para a direita da faixa. */
@@ -323,17 +320,13 @@ function valorAtual(m: Metrica): { texto: string; nivel: string } {
     if (w && !w.permissaoLocalizacao) return aviso('sem permissão');
     return aviso(rede.wifiIndisponivel ? 'só no app' : '…');
   }
-  const v = velocidade;
-  if (!config.servidor || !pingAtivo()) return aviso('—');
-  if (v.indisponivel) return aviso('servidor antigo');
-  if (v.falhou) return aviso('falha', 'ruim');
-  const x = m === 'download' ? v.down : v.up;
-  return x == null ? aviso('…') : val(x);
+  return aviso('—');
 }
 
 /**
- * Gráfico único de Conexão: faixas de Ping (servidor e internet), Wi-Fi e Velocidade (download e
- * upload) no mesmo eixo de tempo, cada faixa na sua escala, com o valor atual de cada série à direita.
+ * Gráfico único de Conexão: faixas de Ping (servidor e internet), Wi-Fi e Dados (download e upload
+ * trafegados pelo app) no mesmo eixo de tempo, cada faixa na sua escala. À direita, o valor atual
+ * de cada série; nos dados, o total do período.
  */
 function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
   const { janela, passo, fonte, nome } = PERIODOS[periodo];
@@ -351,8 +344,12 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
     const base = topo + hFaixa;
     const dados = series.map((m) => ({ m, ...agruparMetrica(m, inicio, fim, passo, fonte) }));
     const unidade = METRICAS[series[0]].unidade;
-    const medias = dados.flatMap((d) => d.grupos.filter((g) => g.n).map((g) => g.soma / g.n));
-    const escala = unidade === 'dBm' ? 70 : unidade === 'Mbps' ? Math.max(1, ...medias) * 1.15 : Math.max(50, ...medias) * 1.1;
+    const vol = unidade === 'B';
+    // Valor de cada coluna: média (ping, sinal) ou soma (bytes trafegados)
+    const vg = (g: { n: number; soma: number }) => (vol ? g.soma : g.soma / g.n);
+    const medias = dados.flatMap((d) => d.grupos.filter((g) => g.n).map(vg));
+    const escala = unidade === 'dBm' ? 70 : vol ? Math.max(1024, ...medias) * 1.15 : Math.max(50, ...medias) * 1.1;
+    const totais: Partial<Record<Metrica, number>> = {};
     const valor = (v: number) => (unidade === 'dBm' ? Math.min(Math.max(v + 100, 0), 70) : Math.min(v, escala));
     const y = (v: number) => base - (valor(v) / escala) * (hFaixa - 2);
     const falha = (i: number, y0: number, s: number) => `<rect x="${x(i).toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="2.5" class="bs-falha-barra bs-s-${s + 1}"/>`;
@@ -360,12 +357,18 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
     dados.forEach(({ m, grupos, tot }, s) => {
       const media = tot.n ? tot.soma / tot.n : NaN;
       const pct = tot.n + tot.f ? Math.round((tot.f * 100) / (tot.n + tot.f)) : 0;
-      resumos.push(`${METRICAS[m].nome}: agora ${valorAtual(m).texto}${Number.isNaN(media) ? '' : `, média ${fmtNum(media, unidade)} ${unidade}`}${pct ? `, ${pct}% sem resposta` : ''}`);
+      totais[m] = tot.soma;
+      if (vol) resumos.push(`${METRICAS[m].nome}: ${fmtBytes(tot.soma)} no período`);
+      else resumos.push(`${METRICAS[m].nome}: agora ${valorAtual(m).texto}${Number.isNaN(media) ? '' : `, média ${fmtNum(media, unidade)} ${unidade}`}${pct ? `, ${pct}% sem resposta` : ''}`);
       if (tipo === 'blocos') {
         const h = (hFaixa - (series.length - 1)) / series.length;
         const y0 = topo + s * (h + 1);
         corpo += grupos
           .map((g, i) => {
+            if (vol) {
+              const op = g.soma ? (0.2 + (0.8 * g.soma) / escala).toFixed(2) : '';
+              return `<rect x="${x(i).toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="1" class="${op ? `bs-bloco bs-vol bs-s-${s + 1}` : 'bs-bloco bs-bloco-vazio'}"${op ? ` style="opacity:${op}"` : ''}/>`;
+            }
             const cls = g.n ? `bs-bloco nv-${nivelMetrica(m, g.soma / g.n)}` : g.f ? 'bs-bloco nv-ruim' : 'bs-bloco bs-bloco-vazio';
             return `<rect x="${x(i).toFixed(1)}" y="${y0.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="1" class="${cls}"/>`;
           })
@@ -377,7 +380,7 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
           if (!g.n) {
             if (atual.length) trechos.push(atual.join(' '));
             atual = [];
-          } else atual.push(`${(x(i) + larg / 2).toFixed(1)},${y(g.soma / g.n).toFixed(1)}`);
+          } else atual.push(`${(x(i) + larg / 2).toFixed(1)},${y(vg(g)).toFixed(1)}`);
         });
         if (atual.length) trechos.push(atual.join(' '));
         corpo +=
@@ -390,7 +393,8 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
           .map((g, i) => {
             const xb = x(i) + s * wb;
             if (!g.n) return g.f ? `<rect x="${xb.toFixed(2)}" y="${(base - 2.5).toFixed(1)}" width="${wb.toFixed(2)}" height="2.5" class="bs-falha-barra"/>` : '';
-            const t = Math.min(y(g.soma / g.n), base - 1);
+            if (vol && !g.soma) return '';
+            const t = Math.min(y(vg(g)), base - 1);
             return `<rect x="${xb.toFixed(2)}" y="${t.toFixed(1)}" width="${wb.toFixed(2)}" height="${(base - t).toFixed(1)}" class="bs-barra bs-s-${s + 1}"/>`;
           })
           .join('');
@@ -406,7 +410,7 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
           if (conexao.tipo === 'cellular' && !(w0 && w0.rssi != null && w0.rssi > -127)) nomeSerie = 'Rede';
           else if (w0?.ssid) sub = `<tspan x="0" dy="9" class="bs-rotulo-sub">${esc(w0.ssid.length > 11 ? `${w0.ssid.slice(0, 10)}…` : w0.ssid)}</tspan>`;
         }
-        const a = valorAtual(m);
+        const a = vol ? { texto: fmtBytes(totais[m] ?? 0), nivel: 'vol' } : valorAtual(m);
         const yl = sub ? linhas[s] - 4 : linhas[s];
         return `<text x="0" y="${yl}" class="bs-rotulo${series.length > 1 ? ` bs-s-${s + 1}` : ''}">${nomeSerie}${sub}</text>
           <text x="${L}" y="${linhas[s]}" class="bs-atual${a.nivel ? ` nv-${a.nivel}` : ' bs-atual-aviso'}">${a.texto}</text>`;
@@ -427,31 +431,6 @@ function conteudoBalao() {
   const w = rede.wifi;
   const pedir = w && !w.ssid && !w.permissaoLocalizacao ? `<button type="button" class="metrica-acao bs-acao" data-acao="permitir-wifi">Ver nome e sinal do Wi-Fi</button>` : '';
   return graficoConexao(periodoGrafico(), tipoGrafico()) + pedir;
-}
-
-/** Mede download e upload com o servidor; o tamanho do teste se ajusta à velocidade. */
-async function medirVelocidadeServidor() {
-  if (!pingAtivo() || document.hidden || velocidade.indisponivel) return;
-  // Em dados móveis o teste fica pequeno para não gastar o plano
-  const bytes = conexao.tipo === 'cellular' ? Math.min(velocidade.bytes, 128 * 1024) : velocidade.bytes;
-  const inicio = performance.now();
-  try {
-    const r = await medirVelocidade(bytes);
-    if (!r) {
-      velocidade.indisponivel = true;
-      return;
-    }
-    Object.assign(velocidade, { down: r.down, up: r.up, falhou: false, t: Date.now() });
-    registrar('download', r.down);
-    registrar('upload', r.up);
-    const ms = performance.now() - inicio;
-    velocidade.bytes = ms < 800 ? Math.min(bytes * 2, 4 * 1024 * 1024) : ms > 4000 ? Math.max(bytes / 2, 64 * 1024) : bytes;
-  } catch {
-    Object.assign(velocidade, { down: null, up: null, falhou: true, t: Date.now() });
-    registrar('download', null);
-    registrar('upload', null);
-  }
-  pintarIndicadores();
 }
 
 async function medirPing() {
@@ -484,7 +463,6 @@ async function medirPing() {
 /** Recomeça a medição do zero (servidor trocado, pausa, internet voltou). */
 function reiniciarPing() {
   Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [], serie: [], tempos: [] });
-  Object.assign(velocidade, { down: null, up: null, falhou: false, indisponivel: false });
   pintarIndicadores();
   medirPing();
 }
@@ -1443,13 +1421,12 @@ export function iniciarUI() {
   };
   medirRede();
   setInterval(medirRede, INTERVALO_REDE);
-  // Download/upload com o servidor a cada minuto (o primeiro logo depois de abrir)
-  setTimeout(medirVelocidadeServidor, 4000);
-  setInterval(medirVelocidadeServidor, 60e3);
-  aoMudarConexao(() => {
-    velocidade.indisponivel = false;
-    velocidade.bytes = 256 * 1024;
-  });
+  // Dados trafegados pelo app (download/upload), somados a cada segundo, mesmo em segundo plano
+  setInterval(() => {
+    const t = lerTrafego();
+    registrar('download', t.recebidos);
+    registrar('upload', t.enviados);
+  }, 1000);
   // Simulador: o botão "Ficar offline" de cada aparelho pausa a sincronização dele (só na versão web)
   if (config.simulado) {
     window.addEventListener('message', async (e) => {

@@ -1,3 +1,4 @@
+import './trafego'; // primeiro: conta os bytes de todas as requisições do app
 import './style.css';
 import { db, conectar } from './db/database';
 import { iniciarUI } from './ui';
