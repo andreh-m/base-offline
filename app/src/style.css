@@ -336,7 +336,7 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 .tabela-dados th { position: sticky; top: 0; background: var(--fundo); color: var(--suave); font-weight: 650; }
 .tabela-dados td i { color: var(--suave); }
 
-.ind-conexao { width: 2.75rem; height: 2.75rem; }
+.ind-conexao { width: 2.25rem; height: 2.25rem; }
 
 /* Cartões da aba Sincronização */
 .painel-conexao { font-size: .9rem; }
@@ -371,7 +371,7 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 
 /* Ícone único de conexão: setas pela sincronização, barras pelo ping */
 .icone-conexao { display: grid; place-items: center; }
-.icone-conexao svg { width: 26px; height: 26px; }
+.icone-conexao svg { width: 20px; height: 20px; }
 .ind-conexao .barras { color: var(--suave); }
 .ind-conexao[data-nivel='bom'] .barras { color: var(--entrada); }
 .ind-conexao[data-nivel='lento'] .barras { color: var(--aviso); }
@@ -452,3 +452,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch;
   padding-inline: max(0px, calc((100% - 40rem) / 2));
 }
+
+/* Ícones do topo não encolhem quando falta espaço (o título é que corta) */
+.topo > .ind, .topo > .botao-tema, .topo > .versao-app, .topo > .voltar { flex: none; }
+.icone-conexao { width: 20px; height: 20px; }

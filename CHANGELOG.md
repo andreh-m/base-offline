@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Ícone de conexão do mesmo tamanho do ícone de tema, sem ser espremido pelo topo; barras redesenhadas com espaçamento uniforme.
+
+## [23] — 30/11/2026
 - Sem o "esticar" do Android nas bordas: a página não rola mais; só a área de conteúdo rola, e o topo e as abas ficam parados.
 
 ## [22] — 30/11/2026

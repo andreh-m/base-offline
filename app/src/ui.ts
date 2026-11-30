@@ -84,18 +84,18 @@ const ICONE = {
  * as setas de envio (↑) e recebimento (↓), que acendem quando a sincronização envia ou recebe.
  */
 const iconeConexao = (barrasAcesas: number, rede: string) =>
-  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     ${rede === 'wifi'
-      ? `<g class="rede" stroke-width="1.6"><path d="M1.8 6.2a5.3 5.3 0 0 1 7.4 0"/><path d="M3.5 8a2.9 2.9 0 0 1 4 0"/><circle cx="5.5" cy="9.9" r=".8" fill="currentColor" stroke="none"/></g>`
+      ? `<g class="rede" stroke-width="1.7"><path d="M1 5.6a5.7 5.7 0 0 1 8 0"/><path d="M2.9 7.5a3 3 0 0 1 4.2 0"/><circle cx="5" cy="9.4" r="1" fill="currentColor" stroke="none"/></g>`
       : rede
-        ? `<text class="rede" x="5.6" y="9.6" text-anchor="middle" font-size="8" font-weight="800" font-family="system-ui, sans-serif" fill="currentColor" stroke="none">${rede}</text>`
+        ? `<text class="rede" x="5" y="8.8" text-anchor="middle" font-size="7.6" font-weight="800" font-family="system-ui, sans-serif" fill="currentColor" stroke="none">${rede}</text>`
         : ''}
-    <g stroke-width="1.5">
-      <path class="seta-envio" d="M3.3 21v-6.2M1.7 16.4l1.6-1.6 1.6 1.6"/>
-      <path class="seta-recebe" d="M7.7 14.8V21M6.1 19.4l1.6 1.6 1.6-1.6"/>
+    <g stroke-width="1.7">
+      <path class="seta-envio" d="M2.8 21v-6.8M1.2 15.8l1.6-1.6 1.6 1.6"/>
+      <path class="seta-recebe" d="M7.2 14.2V21M5.6 19.4l1.6 1.6 1.6-1.6"/>
     </g>
-    <g class="barras" stroke-width="2">
-      ${[['M12 21v-3', 1], ['M15.3 21v-6.5', 2], ['M18.6 21v-10', 3], ['M21.9 21v-14', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
+    <g class="barras" stroke-width="2.4">
+      ${[['M11 21v-3.5', 1], ['M14.5 21v-7', 2], ['M18 21v-11', 3], ['M21.5 21v-15', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
     </g>
   </svg>`;
 const barrasConexao = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
