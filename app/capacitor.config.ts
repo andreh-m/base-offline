@@ -17,7 +17,10 @@ const config: CapacitorConfig = {
     CapacitorUpdater: {
       // Modo manual: o próprio app verifica atualizações (ver src/atualizacao.ts)
       autoUpdate: false,
-      statsUrl: ''
+      statsUrl: '',
+      // O servidor local é http (rede local, sem certificado). Por padrão o plugin só baixa por
+      // https e recusava os pacotes do servidor local; a integridade segue garantida pelo SHA-256.
+      httpsOnly: false
     }
   }
 };
