@@ -1,6 +1,7 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
-import { lerTrafego, fmtBytes, trafegoTotal } from './trafego';
+import { lerTrafego, fmtBytes, trafegoTotal, recebidosSync } from './trafego';
+import { historicoSync, registrarSync, aoMudarHistoricoSync } from './historicoSync';
 import { procurarServidor, lembrarServidor } from './descoberta';
 import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
@@ -971,6 +972,10 @@ const telaSync: Tela = (signal) => {
         <p><span>Erro</span><b id="s-erro"></b></p>
         <p><span>Este aparelho</span><b class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo.slice(0, 8))}</b></p>
       </div>
+      <details class="log-sync">
+        <summary>Histórico de sincronização <small id="s-log-resumo"></small></summary>
+        <ul class="log-sync-lista" id="s-log"></ul>
+      </details>
       <details class="editar-servidor" ${config.completa ? '' : 'open'}>
         <summary>${config.completa ? 'Editar servidor' : 'Configurar servidor'}</summary>
         <form class="formulario" id="form-config">
@@ -1019,6 +1024,29 @@ const telaSync: Tela = (signal) => {
 
 
 `;
+
+  // Log de sincronização: envios e recebimentos com os bytes transferidos
+  const pintarLog = () => {
+    const hoje = new Date().toDateString();
+    const deHoje = historicoSync.filter((e) => new Date(e.t).toDateString() === hoje);
+    const soma = (tipo: string) => deHoje.filter((e) => e.tipo === tipo).reduce((a, e) => a + e.bytes, 0);
+    $('#s-log-resumo', tela).textContent = deHoje.length ? `hoje ↓ ${fmtBytes(soma('recebido'))} · ↑ ${fmtBytes(soma('enviado'))}` : '';
+    $('#s-log', tela).innerHTML = historicoSync.length
+      ? historicoSync
+          .map(
+            (e) => `<li class="log-${e.tipo}"><span class="log-seta" aria-hidden="true">${e.tipo === 'enviado' ? '↑' : '↓'}</span>
+              <span class="log-txt">${
+                e.tipo === 'enviado'
+                  ? `Enviou ${e.ops ?? 0} ${e.ops === 1 ? 'alteração' : 'alterações'}${e.recusadas ? ` (${e.recusadas} recusada${e.recusadas > 1 ? 's' : ''})` : ''}`
+                  : 'Recebeu dados do servidor'
+              }<small>${esc(fmtData.format(new Date(e.t)))}</small></span><b>${fmtBytes(e.bytes)}</b></li>`
+          )
+          .join('')
+      : '<li class="log-vazio">Nenhuma sincronização registrada ainda.</li>';
+  };
+  pintarLog();
+  const pararLog = aoMudarHistoricoSync(pintarLog);
+  signal.addEventListener('abort', () => pararLog());
 
   enquantoAberta(signal, aoIndicadores, () => {
     const { texto } = estadoSync();
@@ -1314,6 +1342,17 @@ function descreverAuditoria(r: RegistroAuditoria): string {
   return `Alterou o movimento de ${q} (${(r.campos ?? []).join(', ')})`;
 }
 
+/**
+ * Bytes modificados por uma alteração: o registro inteiro ao criar/restaurar/apagar; ao editar ou
+ * excluir (para a lixeira), só os campos que mudaram, com o valor novo.
+ */
+function bytesAlterados(r: RegistroAuditoria): number {
+  const tam = (v: unknown) => new TextEncoder().encode(JSON.stringify(v ?? null)).byteLength;
+  if ((r.acao === 'editou' || r.acao === 'excluiu') && r.campos?.length && r.depois)
+    return tam(Object.fromEntries(r.campos.map((c) => [c, r.depois![c]])));
+  return tam(r.acao === 'apagou' ? r.antes : (r.depois ?? r.antes));
+}
+
 function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas' | 'dados') {
   return `<nav class="segmentos" aria-label="Auditoria">
     <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
@@ -1461,7 +1500,7 @@ const telaAuditoria: Tela = (signal, produtoInicial = '') => {
           (r) => `
           <li class="aud aud-${esc(r.acao)}">
             <p class="aud-acao">${esc(descreverAuditoria(r))}</p>
-            <p class="aud-info">${r.produto_nome ? `<a href="#/produto/${esc(r.produto_id)}">${esc(r.produto_nome)}</a> · ` : ''}${esc(quem(r.dispositivo))} · ${esc(fmtData.format(new Date(r.criado_em)))}</p>
+            <p class="aud-info">${r.produto_nome ? `<a href="#/produto/${esc(r.produto_id)}">${esc(r.produto_nome)}</a> · ` : ''}${esc(quem(r.dispositivo))} · ${esc(fmtData.format(new Date(r.criado_em)))} · <span class="aud-bytes" title="Dados modificados">${fmtBytes(bytesAlterados(r))}</span></p>
           </li>`
         )
         .join('');
@@ -1669,10 +1708,21 @@ function rotear() {
   else telaEstoque(abortAtual.signal);
 }
 
+let ultimoRecebimento = 0;
+let baseRecebidos = 0;
+
 export function iniciarUI() {
   montarEstrutura();
   db.registerListener({
     statusChanged: (s) => {
+      // Log de sincronização: a cada recebimento concluído, os bytes que chegaram pelo stream
+      const t = s.lastSyncedAt?.getTime() ?? 0;
+      if (t && t !== ultimoRecebimento) {
+        const bytes = recebidosSync.bytes - baseRecebidos;
+        if (ultimoRecebimento && bytes > 0) registrarSync({ tipo: 'recebido', bytes });
+        ultimoRecebimento = t;
+        baseRecebidos = recebidosSync.bytes;
+      }
       ultimoStatus = s;
       atualizarPendentes();
     }

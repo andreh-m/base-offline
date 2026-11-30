@@ -8,6 +8,8 @@
  * sincronização roda num worker e não é contada; no app instalado roda na página e é.
  */
 export const trafego = { enviados: 0, recebidos: 0 };
+/** Bytes recebidos pelo stream de sincronização (/powersync/), acumulados; para o log de sincronização. */
+export const recebidosSync = { bytes: 0 };
 
 const codificador = new TextEncoder();
 const tamTexto = (s: string) => codificador.encode(s).byteLength;
@@ -37,9 +39,11 @@ window.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
   trafego.recebidos += tamCabecalhos(res.headers) + 16;
   if (!res.body || res.type === 'opaque' || res.type === 'opaqueredirect') return res;
   // Conta o corpo conforme chega (serve também para o stream contínuo da sincronização)
+  const ehSync = url.includes('/powersync/');
   const contador = new TransformStream<Uint8Array, Uint8Array>({
     transform(pedaco, ctrl) {
       trafego.recebidos += pedaco.byteLength;
+      if (ehSync) recebidosSync.bytes += pedaco.byteLength;
       ctrl.enqueue(pedaco);
     }
   });

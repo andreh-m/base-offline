@@ -5,6 +5,8 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Auditoria > Alterações: cada alteração mostra os bytes modificados (registro inteiro ao criar/apagar; só os campos alterados ao editar).
+- Sincronização: histórico com cada envio (alterações, recusadas e bytes) e recebimento (bytes) e o total do dia.
 - **Exige APK**: o plugin de atualização passa a aceitar o servidor local em http (`httpsOnly: false`). Antes ele recusava os pacotes da rede local e só o GitHub entregava; versões publicadas só no servidor local falhavam com "failed to download".
 - Auditoria > Dados: volume registrado no aparelho (registros e tamanho por tabela, lixeira e fila de envio) e volume trafegado pelo app (hoje, 7 e 30 dias, desde o início da contagem e por dia, com download e upload).
 - Servidor encontrado automaticamente na rede local: ao abrir sem servidor e depois de 3 pings sem resposta (no máximo a cada 2 min), o app varre os servidores já usados, as sub-redes deles e sub-redes comuns (portas 8090 e 80) procurando `/api/descoberta`; botão "Procurar servidor na rede" em Editar servidor.

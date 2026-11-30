@@ -581,3 +581,18 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* Auditoria > Dados */
 .tabela-volume td:not(:first-child), .tabela-volume th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 #d-trafegados .minicards { margin-bottom: .6rem; }
+
+/* Log de sincronização (bytes por envio/recebimento) e bytes por alteração na Auditoria */
+.log-sync { margin-top: .6rem; border-top: 1px solid var(--linha); padding-top: .4rem; }
+.log-sync summary { cursor: pointer; font-weight: 650; font-size: .85rem; }
+.log-sync summary small { margin-left: .35rem; color: var(--suave); font-weight: 500; }
+.log-sync-lista { list-style: none; margin: .4rem 0 0; padding: 0; max-height: 18rem; overflow: auto; }
+.log-sync-lista li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; border-bottom: 1px solid var(--linha); font-size: .8rem; }
+.log-sync-lista .log-seta { width: 1.2rem; text-align: center; font-weight: 800; }
+.log-enviado .log-seta { color: var(--internet); }
+.log-recebido .log-seta { color: var(--primaria); }
+.log-sync-lista .log-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.log-sync-lista .log-txt small { color: var(--suave); font-size: .7rem; }
+.log-sync-lista b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.log-vazio { color: var(--suave); }
+.aud-bytes { font-variant-numeric: tabular-nums; }

@@ -4,6 +4,7 @@ import type {
   PowerSyncCredentials
 } from '@powersync/web';
 import { config } from '../config';
+import { registrarSync } from '../historicoSync';
 
 export interface Rejeicao {
   table: string;
@@ -59,11 +60,12 @@ export class Connector implements PowerSyncBackendConnector {
       data: op.opData
     }));
 
+    const corpo = JSON.stringify({ batch });
     const enviar = async (token: string) =>
       fetch(`${config.servidor}/api/upload`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ batch })
+        body: corpo
       });
 
     let res = await enviar(this.token ?? (await this.pedirToken()));
@@ -72,8 +74,12 @@ export class Connector implements PowerSyncBackendConnector {
     // Qualquer erro aqui faz o PowerSync tentar de novo em alguns segundos, sem perder nada
     if (!res.ok) throw new Error(`Envio falhou: ${res.status}`);
 
-    const { rejeitadas = [] } = (await res.json()) as { rejeitadas?: Rejeicao[] };
+    const resposta = await res.text();
+    const { rejeitadas = [] } = JSON.parse(resposta || '{}') as { rejeitadas?: Rejeicao[] };
     if (rejeitadas.length) this.aoRejeitar(rejeitadas);
+    // Log de sincronização: bytes do lote enviado (e da resposta) e quantas alterações
+    const tam = (s: string) => new TextEncoder().encode(s).byteLength;
+    registrarSync({ tipo: 'enviado', bytes: tam(corpo) + tam(resposta), ops: batch.length, recusadas: rejeitadas.length });
 
     // Recusadas também saem da fila: o aparelho volta ao estado do servidor no próximo sync
     await transacao.complete();
