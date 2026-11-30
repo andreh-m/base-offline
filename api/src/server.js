@@ -1,6 +1,6 @@
 import express from 'express';
 import pg from 'pg';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify, base64url } from 'jose';
 import { aplicarLote } from './upload.js';
 import { rotasAtualizacoes } from './atualizacoes.js';
@@ -119,6 +119,18 @@ app.get('/api/auditoria', autenticar, async (req, res) => {
     console.error('[auditoria] erro', err);
     res.status(500).json({ erro: 'Falha ao consultar a auditoria' });
   }
+});
+
+// Teste de velocidade com o aparelho (cartão Conexão): baixa bytes aleatórios e recebe um
+// envio descartado. Nada é gravado; o tamanho é limitado para não pesar no servidor.
+const MAX_TESTE = 4 * 1024 * 1024;
+app.get('/api/velocidade', (req, res) => {
+  const bytes = Math.min(Math.max(Number(req.query.bytes) || 262144, 1024), MAX_TESTE);
+  res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'application/octet-stream' });
+  res.send(randomBytes(bytes));
+});
+app.post('/api/velocidade', express.raw({ type: () => true, limit: MAX_TESTE }), (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ bytes: req.body?.length ?? 0 });
 });
 
 // Espelho local das atualizações do app (ver src/atualizacoes.js)

@@ -533,3 +533,26 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .mp-linha .alternador-icones button svg { width: 16px; height: 16px; color: inherit; }
 .mp-versao small { margin-left: .9rem; color: var(--suave); font-weight: 650; }
 .mp-versao { border-top: 1px solid var(--linha); border-radius: 0 0 8px 8px; }
+
+/* Conexão: gráfico único (uma faixa por métrica) e quatro colunas */
+.metricas-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.metricas-4 .metrica { cursor: default; padding-left: .4rem; padding-right: .3rem; }
+.metricas-4 .metrica:first-child { padding-left: 0; }
+.metricas-4 .metrica-valor { font-size: 1.02rem; }
+.bs-grafico-unico { margin-top: .5rem; overflow: visible; }
+.bs-grafico-unico .bs-rotulo { fill: var(--suave); font-size: 8.5px; font-weight: 650; }
+.bs-grafico-unico .bs-media-faixa { fill: var(--tinta); font-size: 9.5px; font-weight: 750; text-anchor: end; font-variant-numeric: tabular-nums; }
+.bs-grafico-unico .bs-media-faixa.nv-bom { fill: var(--entrada); }
+.bs-grafico-unico .bs-media-faixa.nv-lento { fill: var(--aviso); }
+.bs-grafico-unico .bs-media-faixa.nv-ruim { fill: var(--saida); }
+.bs-grafico-unico .bs-unidade { font-size: 6.5px; font-weight: 600; fill-opacity: .75; }
+.bs-grafico-unico .bs-falha-texto { fill: var(--saida); font-size: 6.5px; text-anchor: end; }
+.bs-grafico-unico .bs-linha-media { stroke-width: 1.6; }
+.bs-grafico-unico .bs-s-servidor { --serie: var(--primaria); }
+.bs-grafico-unico .bs-s-wifi { --serie: var(--aviso); }
+.bs-grafico-unico .bs-s-internet { --serie: var(--internet); }
+.bs-grafico-unico .bs-s-download { --serie: var(--entrada); }
+.bs-grafico-unico .bs-s-upload { --serie: var(--entrada); }
+.bs-grafico-unico polyline.bs-linha-media { stroke: var(--serie); }
+.bs-grafico-unico .bs-ponto, .bs-grafico-unico .bs-barra { fill: var(--serie); }
+.bs-eixo-unico { padding: 0 calc(48 / 300 * 100%) 0 calc(50 / 300 * 100%); }
