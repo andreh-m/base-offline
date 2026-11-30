@@ -1788,5 +1788,41 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46518725561",
     "diff": "https://github.com/andreh-m/base-offline/compare/dca7dd2bac14...3e2acae2be9e"
+  },
+  {
+    "build": 28,
+    "data_utc": "2026-11-30T21:55:40+00:00",
+    "commit": "34ac2ba60b1bd76d455d3145a81324babba1a110",
+    "commit_base": "3e2acae2be9e79323e630a39e114fffb2d53b095",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 24,
+    "bundle_bytes": 3141441,
+    "bundle_sha256": "50317d23f074193930fc2d676ca9679f132c004ea3e00f0508b5a577d461ac79",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 110,
+    "linhas_removidas": 120,
+    "arquivos": [
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 22
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 94,
+        "linhas_removidas": 98
+      }
+    ],
+    "commits": [
+      {
+        "commit": "34ac2ba60b1bd76d455d3145a81324babba1a110",
+        "autor": "andreh-m",
+        "data": "2026-11-30T18:54:54-03:00",
+        "mensagem": "Conexão: faixas Ping, Wi-Fi e Velocidade com valor atual; sem colunas de resumo"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46521685734",
+    "diff": "https://github.com/andreh-m/base-offline/compare/3e2acae2be9e...34ac2ba60b1b"
   }
 ]
