@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Histórico de sincronizações guardado no servidor (tabela `sincronizacoes`, `POST/GET /api/sincronizacoes`): cada aparelho envia seus envios/recebimentos com bytes; Auditoria > Sincronizações mostra todos os aparelhos, com filtro e totais.
 - Auditoria > Alterações: cada alteração mostra os bytes modificados (registro inteiro ao criar/apagar; só os campos alterados ao editar).
 - Sincronização: histórico com cada envio (alterações, recusadas e bytes) e recebimento (bytes) e o total do dia.
 - **Exige APK**: o plugin de atualização passa a aceitar o servidor local em http (`httpsOnly: false`). Antes ele recusava os pacotes da rede local e só o GitHub entregava; versões publicadas só no servidor local falhavam com "failed to download".

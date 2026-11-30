@@ -43,6 +43,23 @@ export class Connector implements PowerSyncBackendConnector {
     return (await res.json()) as T;
   }
 
+  /** POST autenticado (JSON) na API do servidor. Renova o token se expirou. */
+  async postar<T>(caminho: string, corpo: unknown): Promise<T> {
+    if (!config.completa) throw new Error('Servidor não configurado');
+    const texto = JSON.stringify(corpo);
+    const pedir = async (token: string) =>
+      fetch(`${config.servidor}${caminho}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: texto,
+        signal: AbortSignal.timeout(15000)
+      });
+    let res = await pedir(this.token ?? (await this.pedirToken()));
+    if (res.status === 401) res = await pedir(await this.pedirToken());
+    if (!res.ok) throw new Error(`Servidor respondeu ${res.status}`);
+    return (await res.json()) as T;
+  }
+
   async fetchCredentials(): Promise<PowerSyncCredentials | null> {
     if (!config.completa) return null;
     // O Caddy encaminha /powersync para o serviço de sincronização (ver Caddyfile)

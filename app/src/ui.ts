@@ -1,7 +1,7 @@
 import type { SyncStatus } from '@powersync/web';
-import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
+import { db, conectar, aoRejeitar, testarServidor, consultarApi, postarApi } from './db/database';
 import { lerTrafego, fmtBytes, trafegoTotal, recebidosSync } from './trafego';
-import { historicoSync, registrarSync, aoMudarHistoricoSync } from './historicoSync';
+import { historicoSync, registrarSync, aoMudarHistoricoSync, pendentesServidor, marcarNoServidor } from './historicoSync';
 import { procurarServidor, lembrarServidor } from './descoberta';
 import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
@@ -1353,14 +1353,78 @@ function bytesAlterados(r: RegistroAuditoria): number {
   return tam(r.acao === 'apagou' ? r.antes : (r.depois ?? r.antes));
 }
 
-function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas' | 'dados') {
+function abasAuditoria(ativa: 'alteracoes' | 'sincronizacoes' | 'lixeira' | 'tabelas' | 'dados') {
   return `<nav class="segmentos" aria-label="Auditoria">
     <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
+    <a href="#/sincronizacoes" ${ativa === 'sincronizacoes' ? 'aria-current="page"' : ''}>Sincronizações</a>
     <a href="#/lixeira" ${ativa === 'lixeira' ? 'aria-current="page"' : ''}>Lixeira</a>
     <a href="#/tabelas" ${ativa === 'tabelas' ? 'aria-current="page"' : ''}>Tabelas</a>
     <a href="#/dados" ${ativa === 'dados' ? 'aria-current="page"' : ''}>Dados</a>
   </nav>`;
 }
+
+interface RegistroSincronizacao {
+  id: string;
+  dispositivo: string;
+  tipo: 'enviado' | 'recebido';
+  bytes: number;
+  ops: number | null;
+  recusadas: number | null;
+  ocorrido_em: string;
+}
+
+/** Histórico de sincronizações de todos os aparelhos, guardado no servidor. */
+const telaSincronizacoes: Tela = (signal) => {
+  definirTopo('Auditoria', { aba: 'auditoria' });
+  const tela = $('#tela');
+  tela.innerHTML = `
+    ${abasAuditoria('sincronizacoes')}
+    <div class="filtros"><label>Aparelho<select id="f-aparelho-sync"><option value="">Todos</option></select></label></div>
+    <div class="minicards" id="sinc-totais"></div>
+    <p class="nota" id="sinc-estado"></p>
+    <ul class="log-sync-lista log-sync-auditoria" id="sinc-lista"></ul>`;
+  const sel = $<HTMLSelectElement>('#f-aparelho-sync', tela);
+  const aparelhos = new Set<string>([config.dispositivo]);
+  const carregar = async () => {
+    const estado = $('#sinc-estado', tela);
+    if (!config.completa) {
+      estado.textContent = 'Sem servidor configurado';
+      return;
+    }
+    estado.textContent = 'Carregando…';
+    await enviarHistoricoSync(); // o que este aparelho ainda não mandou entra na lista
+    const q = new URLSearchParams({ limite: '300' });
+    if (sel.value) q.set('dispositivo', sel.value);
+    try {
+      const { registros, totais } = await consultarApi<{ registros: RegistroSincronizacao[]; totais: { tipo: string; n: number; bytes: number }[] }>(`/api/sincronizacoes?${q}`);
+      if (signal.aborted) return;
+      registros.forEach((r) => aparelhos.add(r.dispositivo));
+      const atual = sel.value;
+      sel.innerHTML = `<option value="">Todos</option>` + [...aparelhos].map((d) => `<option value="${esc(d)}">${esc(config.nomeAparelho(d))}</option>`).join('');
+      sel.value = atual;
+      const tot = (tipo: string) => totais.find((t) => t.tipo === tipo) ?? { n: 0, bytes: 0 };
+      const rec = tot('recebido'), env = tot('enviado');
+      $('#sinc-totais', tela).innerHTML = `
+        <div class="minicard"><span class="minicard-nome">Recebido</span><b class="minicard-atual">${fmtBytes(rec.bytes)}</b><span class="minicard-media">${rec.n} recebimentos</span></div>
+        <div class="minicard"><span class="minicard-nome">Enviado</span><b class="minicard-atual">${fmtBytes(env.bytes)}</b><span class="minicard-media">${env.n} envios</span></div>`;
+      estado.textContent = registros.length ? `${registros.length} mais recentes` : 'Nenhuma sincronização registrada';
+      $('#sinc-lista', tela).innerHTML = registros
+        .map(
+          (r) => `<li class="log-${r.tipo}"><span class="log-seta" aria-hidden="true">${r.tipo === 'enviado' ? '↑' : '↓'}</span>
+            <span class="log-txt">${
+              r.tipo === 'enviado'
+                ? `Enviou ${r.ops ?? 0} ${r.ops === 1 ? 'alteração' : 'alterações'}${r.recusadas ? ` (${r.recusadas} recusada${r.recusadas > 1 ? 's' : ''})` : ''}`
+                : 'Recebeu dados do servidor'
+            }<small>${esc(config.nomeAparelho(r.dispositivo))} · ${esc(fmtData.format(new Date(r.ocorrido_em)))}</small></span><b>${fmtBytes(r.bytes)}</b></li>`
+        )
+        .join('');
+    } catch {
+      if (!signal.aborted) estado.textContent = 'Sem conexão com o servidor';
+    }
+  };
+  sel.addEventListener('change', carregar);
+  carregar();
+};
 
 /**
  * Volume de dados deste aparelho: registrados (banco local e fila de envio) e trafegados
@@ -1702,6 +1766,7 @@ function rotear() {
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'dados') telaDados(abortAtual.signal);
+  else if (rota === 'sincronizacoes') telaSincronizacoes(abortAtual.signal);
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
   else if (rota === 'tabelas') telaTabelas(abortAtual.signal, param ?? '');
   else if (rota === 'restaurar' && param) telaRestaurar(abortAtual.signal, param);
@@ -1710,6 +1775,25 @@ function rotear() {
 
 let ultimoRecebimento = 0;
 let baseRecebidos = 0;
+
+/** Grava no servidor os eventos do log de sincronização que ainda não foram (em lotes de 200). */
+let enviandoHistorico = false;
+async function enviarHistoricoSync() {
+  if (enviandoHistorico || !config.completa || !conexao.online) return;
+  const lote = pendentesServidor().slice(0, 200);
+  if (!lote.length) return;
+  enviandoHistorico = true;
+  try {
+    await postarApi('/api/sincronizacoes', {
+      eventos: lote.map(({ id, t, tipo, bytes, ops, recusadas }) => ({ id, t, tipo, bytes, ops: ops ?? null, recusadas: recusadas ?? null }))
+    });
+    marcarNoServidor(lote.map((e) => e.id));
+  } catch {
+    /* servidor fora ou versão antiga da API: tenta de novo depois */
+  } finally {
+    enviandoHistorico = false;
+  }
+}
 
 export function iniciarUI() {
   montarEstrutura();
@@ -1731,6 +1815,14 @@ export function iniciarUI() {
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
   aoMudarConexao(reiniciarPing);
+  // Histórico de sincronizações vai para o servidor: logo depois de cada evento e a cada minuto
+  let timerHist: ReturnType<typeof setTimeout> | undefined;
+  aoMudarHistoricoSync(() => {
+    clearTimeout(timerHist);
+    timerHist = setTimeout(enviarHistoricoSync, 3000);
+  });
+  setInterval(enviarHistoricoSync, 60e3);
+  setTimeout(enviarHistoricoSync, 5000);
   // Sem servidor configurado: procura sozinho na rede ao abrir
   if (!config.servidor) setTimeout(() => descobrirServidor(), 1500);
 

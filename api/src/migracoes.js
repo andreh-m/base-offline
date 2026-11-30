@@ -57,7 +57,23 @@ export const MIGRACOES = [
      FOR EACH ROW EXECUTE FUNCTION registrar_auditoria()`,
   `DROP TRIGGER IF EXISTS auditoria_movimentacoes ON movimentacoes`,
   `CREATE TRIGGER auditoria_movimentacoes AFTER INSERT OR UPDATE OR DELETE ON movimentacoes
-     FOR EACH ROW EXECUTE FUNCTION registrar_auditoria()`
+     FOR EACH ROW EXECUTE FUNCTION registrar_auditoria()`,
+
+  // ── Histórico de sincronizações ─────────────────────────────────────────
+  // Enviado pelos aparelhos (cada envio e recebimento, com os bytes); o id vem do aparelho,
+  // então reenviar o mesmo evento não duplica.
+  `CREATE TABLE IF NOT EXISTS sincronizacoes (
+     id           uuid PRIMARY KEY,
+     dispositivo  text NOT NULL,
+     tipo         text NOT NULL,            -- enviado | recebido
+     bytes        bigint NOT NULL,
+     ops          integer,                  -- envio: alterações no lote
+     recusadas    integer,                  -- envio: recusadas pelo servidor
+     ocorrido_em  timestamptz NOT NULL,     -- relógio do aparelho
+     recebido_em  timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS sincronizacoes_dispositivo_idx ON sincronizacoes (dispositivo, ocorrido_em DESC)`,
+  `CREATE INDEX IF NOT EXISTS sincronizacoes_ocorrido_idx ON sincronizacoes (ocorrido_em DESC)`
 ];
 
 export async function migrar(pool) {

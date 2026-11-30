@@ -32,6 +32,11 @@ export function consultarApi<T>(caminho: string): Promise<T> {
   return connector.consultar<T>(caminho);
 }
 
+/** POST autenticado na API do servidor (precisa de conexão). */
+export function postarApi<T>(caminho: string, corpo: unknown): Promise<T> {
+  return connector.postar<T>(caminho, corpo);
+}
+
 /** Testa se o servidor responde, sem depender da sincronização. */
 export async function testarServidor(): Promise<{ ok: boolean; ms: number; erro?: string }> {
   const inicio = performance.now();

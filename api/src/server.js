@@ -126,6 +126,60 @@ app.get('/api/auditoria', autenticar, async (req, res) => {
   }
 });
 
+// Histórico de sincronizações: o aparelho envia seus eventos (envio/recebimento com bytes)
+app.post('/api/sincronizacoes', autenticar, async (req, res) => {
+  const eventos = Array.isArray(req.body?.eventos) ? req.body.eventos.slice(0, 500) : null;
+  if (!eventos) return res.status(400).json({ erro: 'eventos deve ser uma lista' });
+  const validos = eventos.filter(
+    (e) =>
+      typeof e?.id === 'string' && /^[0-9a-f-]{36}$/i.test(e.id) &&
+      (e.tipo === 'enviado' || e.tipo === 'recebido') &&
+      Number.isFinite(e.bytes) && e.bytes >= 0 &&
+      Number.isFinite(e.t)
+  );
+  try {
+    if (validos.length) {
+      await pool.query(
+        `INSERT INTO sincronizacoes (id, dispositivo, tipo, bytes, ops, recusadas, ocorrido_em)
+         SELECT x.id, $1, x.tipo, x.bytes, x.ops, x.recusadas, to_timestamp(x.t / 1000.0)
+           FROM jsonb_to_recordset($2::jsonb) AS x(id uuid, tipo text, bytes bigint, ops int, recusadas int, t double precision)
+         ON CONFLICT (id) DO NOTHING`,
+        [req.dispositivo, JSON.stringify(validos)]
+      );
+    }
+    res.json({ gravados: validos.length });
+  } catch (err) {
+    console.error('[sincronizacoes] erro', err);
+    res.status(500).json({ erro: 'Falha ao gravar o histórico' });
+  }
+});
+
+app.get('/api/sincronizacoes', autenticar, async (req, res) => {
+  const dispositivo = typeof req.query.dispositivo === 'string' && req.query.dispositivo ? req.query.dispositivo : null;
+  const limite = Math.min(Math.max(Number(req.query.limite) || 200, 1), 1000);
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, dispositivo, tipo, bytes::float8 AS bytes, ops, recusadas, ocorrido_em
+         FROM sincronizacoes
+        WHERE ($1::text IS NULL OR dispositivo = $1::text)
+        ORDER BY ocorrido_em DESC
+        LIMIT $2`,
+      [dispositivo, limite]
+    );
+    const { rows: totais } = await pool.query(
+      `SELECT tipo, COUNT(*)::int AS n, COALESCE(SUM(bytes), 0)::float8 AS bytes
+         FROM sincronizacoes
+        WHERE ($1::text IS NULL OR dispositivo = $1::text)
+        GROUP BY tipo`,
+      [dispositivo]
+    );
+    res.json({ registros: rows, totais });
+  } catch (err) {
+    console.error('[sincronizacoes] erro', err);
+    res.status(500).json({ erro: 'Falha ao consultar o histórico' });
+  }
+});
+
 // Espelho local das atualizações do app (ver src/atualizacoes.js)
 rotasAtualizacoes(app);
 
