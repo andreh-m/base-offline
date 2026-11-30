@@ -577,3 +577,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .minicard-media { color: var(--suave); font-size: .64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .bs-eixo-unico { padding: 0 calc(2 / 300 * 100%) 0 calc(50 / 300 * 100%); }
 @media (max-width: 360px) { .minicards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Auditoria > Dados */
+.tabela-volume td:not(:first-child), .tabela-volume th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+#d-trafegados .minicards { margin-bottom: .6rem; }

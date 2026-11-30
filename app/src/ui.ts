@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
-import { lerTrafego, fmtBytes } from './trafego';
+import { lerTrafego, fmtBytes, trafegoTotal } from './trafego';
 import { procurarServidor, lembrarServidor } from './descoberta';
 import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
@@ -1314,13 +1314,102 @@ function descreverAuditoria(r: RegistroAuditoria): string {
   return `Alterou o movimento de ${q} (${(r.campos ?? []).join(', ')})`;
 }
 
-function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas') {
+function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas' | 'dados') {
   return `<nav class="segmentos" aria-label="Auditoria">
     <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
     <a href="#/lixeira" ${ativa === 'lixeira' ? 'aria-current="page"' : ''}>Lixeira</a>
     <a href="#/tabelas" ${ativa === 'tabelas' ? 'aria-current="page"' : ''}>Tabelas</a>
+    <a href="#/dados" ${ativa === 'dados' ? 'aria-current="page"' : ''}>Dados</a>
   </nav>`;
 }
+
+/**
+ * Volume de dados deste aparelho: registrados (banco local e fila de envio) e trafegados
+ * (download/upload do app por dia, 7 e 30 dias e desde que a contagem começou).
+ */
+const telaDados: Tela = async (signal) => {
+  definirTopo('Auditoria', { aba: 'auditoria' });
+  const tela = $('#tela');
+  tela.innerHTML = `
+    ${abasAuditoria('dados')}
+    <section class="cartao"><h2 class="cartao-titulo">Registrados neste aparelho</h2><div id="d-registrados"><p class="nota">Calculando…</p></div></section>
+    <section class="cartao"><h2 class="cartao-titulo">Trafegados pelo app</h2><div id="d-trafegados"></div></section>`;
+
+  // Trafegados: resumos por hora (31 dias) e total acumulado
+  const pintarTrafego = () => {
+    const porDia = new Map<string, { down: number; up: number }>();
+    const somarHist = (m: 'download' | 'upload') => {
+      for (const r of historicosHora[m]) {
+        const dia = new Date(r.t * 3600e3).toLocaleDateString('sv-SE'); // AAAA-MM-DD local
+        const d = porDia.get(dia) ?? { down: 0, up: 0 };
+        if (m === 'download') d.down += r.soma;
+        else d.up += r.soma;
+        porDia.set(dia, d);
+      }
+    };
+    somarHist('download');
+    somarHist('upload');
+    const hoje = new Date();
+    const chaveDia = (diasAtras: number) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasAtras).toLocaleDateString('sv-SE');
+    const somaDias = (n: number) => {
+      const t = { down: 0, up: 0 };
+      for (let i = 0; i < n; i++) {
+        const d = porDia.get(chaveDia(i));
+        if (d) {
+          t.down += d.down;
+          t.up += d.up;
+        }
+      }
+      return t;
+    };
+    const cartao = (nome: string, t: { down: number; up: number }) =>
+      `<div class="minicard"><span class="minicard-nome">${nome}</span><b class="minicard-atual">${fmtBytes(t.down + t.up)}</b><span class="minicard-media">↓ ${fmtBytes(t.down)} · ↑ ${fmtBytes(t.up)}</span></div>`;
+    const dias = [...porDia.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+    const fmtDia = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    $('#d-trafegados', tela).innerHTML = `
+      <div class="minicards">
+        ${cartao('Hoje', somaDias(1))}${cartao('7 dias', somaDias(7))}${cartao('30 dias', somaDias(30))}
+        ${cartao(`Desde ${new Date(trafegoTotal.desde).toLocaleDateString('pt-BR')}`, { down: trafegoTotal.recebidos, up: trafegoTotal.enviados })}
+      </div>
+      <div class="tabela-rolagem"><table class="tabela-dados tabela-volume">
+        <thead><tr><th>Dia</th><th>Download</th><th>Upload</th><th>Total</th></tr></thead>
+        <tbody>${
+          dias.length
+            ? dias.map(([k, d]) => `<tr><td>${esc(fmtDia(k))}</td><td>${fmtBytes(d.down)}</td><td>${fmtBytes(d.up)}</td><td><b>${fmtBytes(d.down + d.up)}</b></td></tr>`).join('')
+            : '<tr><td colspan="4">Sem tráfego registrado ainda.</td></tr>'
+        }</tbody>
+      </table></div>
+      <p class="nota">Sincronização, API, pings e atualizações; aproximado (conteúdo e cabeçalhos, sem o que a rede acrescenta). Por dia: últimos 31 dias.</p>`;
+  };
+  pintarTrafego();
+  const timer = setInterval(pintarTrafego, 5000);
+  signal.addEventListener('abort', () => clearInterval(timer));
+
+  // Registrados: linhas e tamanho de cada tabela do banco local e da fila de envio
+  const tam = (linhas: unknown[]) => new TextEncoder().encode(JSON.stringify(linhas)).byteLength;
+  const linhasTab: { nome: string; n: number; bytes: number }[] = [];
+  try {
+    for (const t of TABELAS) {
+      const linhas = await db.getAll<Record<string, unknown>>(`SELECT * FROM ${t}`);
+      const excl = linhas.filter((l) => l.excluido_em != null).length;
+      linhasTab.push({ nome: `${t}${excl ? ` (${excl} na lixeira)` : ''}`, n: linhas.length, bytes: tam(linhas) });
+    }
+    const fila = await db.get<{ n: number; b: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(data)), 0) AS b FROM ps_crud').catch(() => null);
+    if (fila) linhasTab.push({ nome: 'fila de envio (pendentes)', n: fila.n, bytes: fila.b });
+  } catch (err) {
+    if (!signal.aborted) $('#d-registrados', tela).innerHTML = `<p class="nota">Não foi possível ler o banco local: ${esc((err as Error)?.message ?? err)}</p>`;
+    return;
+  }
+  if (signal.aborted) return;
+  const total = linhasTab.reduce((a, l) => ({ n: a.n + l.n, bytes: a.bytes + l.bytes }), { n: 0, bytes: 0 });
+  $('#d-registrados', tela).innerHTML = `
+    <div class="tabela-rolagem"><table class="tabela-dados tabela-volume">
+      <thead><tr><th>Tabela</th><th>Registros</th><th>Tamanho</th></tr></thead>
+      <tbody>${linhasTab.map((l) => `<tr><td>${esc(l.nome)}</td><td>${l.n}</td><td>${fmtBytes(l.bytes)}</td></tr>`).join('')}
+        <tr><td><b>Total</b></td><td><b>${total.n}</b></td><td><b>${fmtBytes(total.bytes)}</b></td></tr></tbody>
+    </table></div>
+    <p class="nota">Tamanho dos dados (sem índices e controle interno do banco).</p>`;
+};
 
 /** Trilha de auditoria do servidor: quem criou, editou, excluiu ou restaurou cada registro. */
 const telaAuditoria: Tela = (signal, produtoInicial = '') => {
@@ -1573,6 +1662,7 @@ function rotear() {
   else if (rota === 'sync' || rota === 'config') telaSync(abortAtual.signal);
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
+  else if (rota === 'dados') telaDados(abortAtual.signal);
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
   else if (rota === 'tabelas') telaTabelas(abortAtual.signal, param ?? '');
   else if (rota === 'restaurar' && param) telaRestaurar(abortAtual.signal, param);

@@ -62,11 +62,36 @@ window.WebSocket = class extends WsOriginal {
   }
 };
 
-/** Bytes trocados desde a última chamada (e zera a contagem). */
+/** Total acumulado neste aparelho desde que a contagem começou (guardado, para a Auditoria). */
+const CHAVE_TOTAL = 'trafegoTotal';
+export const trafegoTotal: { enviados: number; recebidos: number; desde: string } = (() => {
+  try {
+    const t = JSON.parse(localStorage.getItem(CHAVE_TOTAL) || 'null');
+    if (t && typeof t.enviados === 'number' && typeof t.recebidos === 'number' && t.desde) return t;
+  } catch {
+    /* sem armazenamento */
+  }
+  return { enviados: 0, recebidos: 0, desde: new Date().toISOString() };
+})();
+let gravarTotal: ReturnType<typeof setTimeout> | undefined;
+
+/** Bytes trocados desde a última chamada (e zera a contagem); soma no total acumulado. */
 export function lerTrafego() {
   const r = { ...trafego };
   trafego.enviados = 0;
   trafego.recebidos = 0;
+  if (r.enviados || r.recebidos) {
+    trafegoTotal.enviados += r.enviados;
+    trafegoTotal.recebidos += r.recebidos;
+    gravarTotal ??= setTimeout(() => {
+      gravarTotal = undefined;
+      try {
+        localStorage.setItem(CHAVE_TOTAL, JSON.stringify(trafegoTotal));
+      } catch {
+        /* sem armazenamento */
+      }
+    }, 10000);
+  }
   return r;
 }
 
