@@ -1,6 +1,7 @@
 import type { SyncStatus } from '@powersync/web';
 import { db, conectar, aoRejeitar, testarServidor, consultarApi } from './db/database';
 import { lerTrafego, fmtBytes } from './trafego';
+import { procurarServidor, lembrarServidor } from './descoberta';
 import { config, lerLocal, gravarLocal } from './config';
 import { conexao, aoMudarConexao, textoConexao } from './conexao';
 import {
@@ -578,6 +579,47 @@ function conteudoBalao() {
   return graficoConexao(periodoGrafico(), tipoGrafico());
 }
 
+let falhasSeguidas = 0;
+let servidorLembrado = false;
+let ultimaDescoberta = 0;
+/** Progresso da busca, para o botão "Procurar servidor" (null = parada). */
+let progressoDescoberta: { feitos: number; total: number } | null = null;
+
+/**
+ * Procura o servidor na rede local (ver descoberta.ts) e, se achar em outro endereço, passa a
+ * usá-lo. Automática no máximo a cada 2 min; `manual` ignora esse limite e avisa o resultado.
+ */
+async function descobrirServidor(manual = false) {
+  if (config.simulado || !conexao.online || progressoDescoberta) return;
+  if (!manual && Date.now() - ultimaDescoberta < 2 * 60e3) return;
+  ultimaDescoberta = Date.now();
+  progressoDescoberta = { feitos: 0, total: 1 };
+  aoProgressoDescoberta();
+  const achado = await procurarServidor(config.servidor, (feitos, total) => {
+    progressoDescoberta = { feitos, total };
+    aoProgressoDescoberta();
+  });
+  progressoDescoberta = null;
+  aoProgressoDescoberta();
+  if (!achado) {
+    if (manual) toast('Nenhum servidor encontrado na rede', 'erro');
+    return;
+  }
+  if (achado === config.servidor) {
+    if (manual) toast(`Servidor responde em ${new URL(achado).host}`);
+    return;
+  }
+  config.definirServidor(achado);
+  falhasSeguidas = 0;
+  toast(`Servidor encontrado em ${new URL(achado).host}${config.appKey ? '' : '. Falta a chave do app'}`);
+  const campo = document.querySelector<HTMLInputElement>('#form-config [name="servidor"]');
+  if (campo) campo.value = achado;
+  await conectar();
+  atualizarPendentes();
+  reiniciarPing();
+}
+let aoProgressoDescoberta = () => {};
+
 async function medirPing() {
   clearTimeout(timerPing);
   if (medindo) return;
@@ -589,6 +631,12 @@ async function medirPing() {
     ping.tempos.push(Date.now());
     if (ping.tempos.length > MAX_PING) ping.tempos.shift();
     registrar('servidor', r.ok ? r.ms : null);
+    // Servidor some (rede trocou, IP mudou): depois de 3 falhas seguidas, procura na rede
+    if (r.ok) {
+      if (falhasSeguidas || !servidorLembrado) lembrarServidor(config.servidor);
+      servidorLembrado = true;
+      falhasSeguidas = 0;
+    } else if (++falhasSeguidas >= 3) descobrirServidor();
     if (ping.serie.length > MAX_PING) ping.serie.shift();
     if (r.ok) {
       ping.medicoes.push(r.ms);
@@ -929,6 +977,7 @@ const telaSync: Tela = (signal) => {
           <label>Endereço do servidor
             <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
           </label>
+          <button class="botao" type="button" id="b-procurar-servidor">Procurar servidor na rede</button>
           <label>Chave do app
             <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
           </label>
@@ -1039,6 +1088,17 @@ const telaSync: Tela = (signal) => {
     reagendarRede();
     toast(`Ping da internet a cada ${config.intervaloInternetSeg} s`);
   });
+  // Procurar servidor: varre a rede local e mostra o progresso no próprio botão
+  const botaoProcurar = $<HTMLButtonElement>('#b-procurar-servidor', tela);
+  const pintarProcurar = () => {
+    const p = progressoDescoberta;
+    botaoProcurar.disabled = Boolean(p);
+    botaoProcurar.textContent = p ? `Procurando… ${Math.round((p.feitos * 100) / Math.max(p.total, 1))}%` : 'Procurar servidor na rede';
+  };
+  aoProgressoDescoberta = pintarProcurar;
+  signal.addEventListener('abort', () => (aoProgressoDescoberta = () => {}));
+  pintarProcurar();
+  botaoProcurar.addEventListener('click', () => descobrirServidor(true));
   $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
@@ -1531,6 +1591,8 @@ export function iniciarUI() {
     toast(`${r.length} alteração${r.length > 1 ? 'ões recusadas' : ' recusada'} pelo servidor: ${r[0].motivo}`, 'erro')
   );
   aoMudarConexao(reiniciarPing);
+  // Sem servidor configurado: procura sozinho na rede ao abrir
+  if (!config.servidor) setTimeout(() => descobrirServidor(), 1500);
 
   // Menu do perfil: versão, Atualizações, Auditoria e tema
   const botaoPerfil = $<HTMLButtonElement>('.botao-perfil');

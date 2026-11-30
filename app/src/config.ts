@@ -113,6 +113,10 @@ export const config = {
   set intervaloAtualizacaoMin(valor: number) {
     gravar('intervaloAtualizacaoMin', String(Math.max(0, Math.round(valor))));
   },
+  /** Troca só o endereço (servidor achado na rede pela descoberta automática). */
+  definirServidor(servidor: string) {
+    gravar('servidor', limparUrl(servidor));
+  },
   salvar(servidor: string, appKey: string) {
     gravar('servidor', limparUrl(servidor));
     gravar('appKey', appKey.trim());

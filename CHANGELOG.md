@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Servidor encontrado automaticamente na rede local: ao abrir sem servidor e depois de 3 pings sem resposta (no máximo a cada 2 min), o app varre os servidores já usados, as sub-redes deles e sub-redes comuns (portas 8090 e 80) procurando `/api/descoberta`; botão "Procurar servidor na rede" em Editar servidor.
 - Topo: ícone só com as barras do ping do servidor (sem setas e sem Wi-Fi/4G), na cor da qualidade.
 - Conexão: mini cards com valor atual e média do período (Servidor, Internet, Download, Upload); período num seletor (Minuto/Hora/Dia/Semana/Mês); zoom (pinça, roda do mouse) e deslizar para os lados no gráfico, toque duplo volta; blocos quadrados; intervalo do ping da internet ajustável.
 - Atualizações: o app consulta primeiro o servidor local e só vai ao GitHub se ele não tiver versão mais nova. `scripts/publicar-local.mjs` publica uma versão só no servidor local (29 → 29.1…).

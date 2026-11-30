@@ -59,6 +59,11 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+// Identificação para a descoberta automática: o app varre a rede local procurando esta resposta
+app.get('/api/descoberta', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ servico: 'base-offline' });
+});
+
 // Troca a chave do app + id do aparelho por um token de sincronização.
 // TODO: trocar por login de usuário quando o app tiver usuários.
 app.post('/api/auth/token', async (req, res) => {
