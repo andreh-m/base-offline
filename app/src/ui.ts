@@ -296,8 +296,8 @@ function agruparMetrica(metrica: Metrica, inicio: number, fim: number, passo: nu
   return { grupos, tot };
 }
 
-/** Faixas do gráfico de Conexão: pings juntos (ms), Wi-Fi (dBm) e dados trafegados juntos (download/upload). */
-const FAIXAS: Metrica[][] = [['servidor', 'internet'], ['wifi'], ['download', 'upload']];
+/** Faixas do gráfico de Conexão: pings juntos (ms) e dados trafegados juntos (download/upload). */
+const FAIXAS: Metrica[][] = [['servidor', 'internet'], ['download', 'upload']];
 
 /** Valor atual de uma métrica (ou o motivo de não ter), para a direita da faixa. */
 function valorAtual(m: Metrica): { texto: string; nivel: string } {
@@ -426,11 +426,8 @@ function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
 }
 
 function conteudoBalao() {
-  // Sem as colunas de resumo: os valores atuais ficam no próprio gráfico.
-  // Só o pedido de localização do Wi-Fi (para ver o nome da rede) aparece abaixo, quando falta.
-  const w = rede.wifi;
-  const pedir = w && !w.ssid && !w.permissaoLocalizacao ? `<button type="button" class="metrica-acao bs-acao" data-acao="permitir-wifi">Ver nome e sinal do Wi-Fi</button>` : '';
-  return graficoConexao(periodoGrafico(), tipoGrafico()) + pedir;
+  // Os valores atuais ficam no próprio gráfico (Ping e Dados); o sinal do Wi-Fi só no ícone do topo
+  return graficoConexao(periodoGrafico(), tipoGrafico());
 }
 
 async function medirPing() {
@@ -1415,7 +1412,6 @@ export function iniciarUI() {
     if (document.hidden) return;
     const comWifi = conexao.tipo === 'wifi';
     await Promise.all([comWifi ? lerWifi() : Promise.resolve(), conexao.online ? medirInternet() : Promise.resolve()]);
-    if (comWifi && rede.wifi) registrar('wifi', rede.wifi.rssi != null && rede.wifi.rssi > -127 ? rede.wifi.rssi : null);
     if (conexao.online) registrar('internet', rede.internet.falhou ? null : rede.internet.ms);
     pintarIndicadores();
   };
