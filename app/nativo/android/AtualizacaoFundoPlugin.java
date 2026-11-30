@@ -85,6 +85,62 @@ public class AtualizacaoFundoPlugin extends Plugin {
         call.resolve();
     }
 
+    static final String CANAL_PROGRESSO = "atualizacoes_progresso";
+    static final int ID_PROGRESSO = 3;
+
+    /**
+     * Notificação de progresso da atualização (download e instalação), sempre a mesma (id 3),
+     * atualizada no lugar e sem som. percent: 0–100, ou -1 para "em andamento" sem porcentagem.
+     * fim = true: tira a barra, deixa de ser fixa e pode ser dispensada (concluída ou falhou).
+     */
+    @PluginMethod
+    public void progresso(PluginCall call) {
+        Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null && nm.getNotificationChannel(CANAL_PROGRESSO) == null) {
+                NotificationChannel canal = new NotificationChannel(CANAL_PROGRESSO, "Progresso das atualizações", NotificationManager.IMPORTANCE_LOW);
+                canal.setShowBadge(false);
+                nm.createNotificationChannel(canal);
+            }
+        }
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+            call.resolve();
+            return;
+        }
+        boolean fim = Boolean.TRUE.equals(call.getBoolean("fim", false));
+        int percent = call.getInt("percent", -1);
+        Intent abrir = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        PendingIntent pi = abrir == null ? null : PendingIntent.getActivity(ctx, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL_PROGRESSO)
+            .setSmallIcon(fim ? ctx.getApplicationInfo().icon : android.R.drawable.stat_sys_download)
+            .setContentTitle(call.getString("titulo", "Atualização"))
+            .setContentText(call.getString("texto", ""))
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setOngoing(!fim)
+            .setAutoCancel(fim)
+            .setPriority(NotificationCompat.PRIORITY_LOW);
+        if (!fim) {
+            if (percent >= 0) b.setProgress(100, Math.min(percent, 100), false).setSubText(percent + "%");
+            else b.setProgress(0, 0, true);
+        }
+        if (pi != null) b.setContentIntent(pi);
+        try {
+            NotificationManagerCompat.from(ctx).notify(ID_PROGRESSO, b.build());
+        } catch (SecurityException semPermissao) {
+            // sem permissão de notificação: ignora
+        }
+        call.resolve();
+    }
+
+    /** Tira a notificação de progresso. */
+    @PluginMethod
+    public void limparProgresso(PluginCall call) {
+        NotificationManagerCompat.from(getContext()).cancel(ID_PROGRESSO);
+        call.resolve();
+    }
+
     /** Mostra uma notificação que abre o app ao tocar. */
     static void mostrar(Context ctx, String titulo, String texto, int id) {
         if (Build.VERSION.SDK_INT >= 26) {

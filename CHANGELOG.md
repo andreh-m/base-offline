@@ -5,7 +5,8 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
-- Documentação interna reescrita em linguagem simples: Começando, Como faço…, Entendendo a tela, Algo deu errado? e Para quem mantém o app; índice em cartões com resumo, leitura com anterior/próximo.
+- **Exige APK (v34)**: notificação com barra de progresso do download e da instalação das atualizações (pacote e APK); sem o APK novo, só a mensagem final.
+- Documentação interna técnica e visual: Arquitetura, Estrutura do código, Dados e sincronização, Atualizações, Servidor, Rede e métricas; diagramas de fluxo e de camadas desenhados pelo próprio app.
 - Segurança: manifesto de atualização assinado (ECDSA P-256; pipeline com o segredo `ATUALIZACAO_CHAVE_PRIVADA`, publicação local com `.chaves/`); o app só aceita versão decidida pelo servidor local (http) com assinatura válida.
 - Pacote de atualização sem o SQLite em WebAssembly (só o navegador usa): ~70% menor.
 - Servidor: PowerSync fixo na 1.29.1; backup diário do banco em `./backups` (14 dias); registro de acessos no Caddy; retenção de 180 dias no histórico de sincronizações.

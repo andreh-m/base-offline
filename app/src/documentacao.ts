@@ -45,6 +45,60 @@ function emLinha(s: string): string {
     .join('');
 }
 
+/**
+ * Diagrama de fluxo (bloco ```fluxo): uma etapa por linha, "Título | detalhe".
+ * Uma linha "> texto" entre etapas vira o rótulo da seta. Desenhado em caixas empilhadas,
+ * legível na largura do celular.
+ */
+function diagramaFluxo(linhas: string[]): string {
+  const partes: string[] = [];
+  let rotulo = '';
+  let primeira = true;
+  for (const l of linhas.map((x) => x.trim()).filter(Boolean)) {
+    if (l.startsWith('> ')) {
+      rotulo = l.slice(2);
+      continue;
+    }
+    if (!primeira) partes.push(`<div class="dg-seta"><span aria-hidden="true">↓</span>${rotulo ? `<small>${emLinha(rotulo)}</small>` : ''}</div>`);
+    const [titulo, detalhe] = l.split('|').map((x) => x.trim());
+    partes.push(`<div class="dg-etapa"><b>${emLinha(titulo)}</b>${detalhe ? `<span>${emLinha(detalhe)}</span>` : ''}</div>`);
+    rotulo = '';
+    primeira = false;
+  }
+  return `<div class="dg-fluxo">${partes.join('')}</div>`;
+}
+
+/**
+ * Diagrama de camadas (bloco ```camadas): "## Nome do bloco" abre um bloco; as linhas seguintes,
+ * "Item | detalhe", são os componentes dele. "= texto" entre blocos desenha a ligação (⇅ texto).
+ */
+function diagramaCamadas(linhas: string[]): string {
+  const partes: string[] = [];
+  let itens: string[] = [];
+  let titulo = '';
+  let n = 0;
+  const fechar = () => {
+    if (!titulo) return;
+    partes.push(`<div class="dg-bloco dg-cor-${n++ % 4}"><div class="dg-bloco-titulo">${emLinha(titulo)}</div>${itens.length ? `<div class="dg-itens">${itens.join('')}</div>` : ''}</div>`);
+    titulo = '';
+    itens = [];
+  };
+  for (const l of linhas.map((x) => x.trim()).filter(Boolean)) {
+    if (l.startsWith('## ')) {
+      fechar();
+      titulo = l.slice(3);
+    } else if (l.startsWith('= ')) {
+      fechar();
+      partes.push(`<div class="dg-ligacao"><span aria-hidden="true">⇅</span><small>${emLinha(l.slice(2))}</small></div>`);
+    } else {
+      const [nome, detalhe] = l.split('|').map((x) => x.trim());
+      itens.push(`<div class="dg-item"><b>${emLinha(nome)}</b>${detalhe ? `<span>${emLinha(detalhe)}</span>` : ''}</div>`);
+    }
+  }
+  fechar();
+  return `<div class="dg-camadas">${partes.join('')}</div>`;
+}
+
 /** Markdown → HTML (subconjunto usado em src/docs). */
 export function markdown(md: string): string {
   const linhas = md.replace(/\r\n/g, '\n').split('\n');
@@ -55,11 +109,12 @@ export function markdown(md: string): string {
     if (!l.trim()) {
       i++;
     } else if (l.startsWith('```')) {
+      const tipo = l.slice(3).trim();
       const bloco: string[] = [];
       i++;
       while (i < linhas.length && !linhas[i].startsWith('```')) bloco.push(linhas[i++]);
       i++;
-      html.push(`<pre><code>${esc(bloco.join('\n'))}</code></pre>`);
+      html.push(tipo === 'fluxo' ? diagramaFluxo(bloco) : tipo === 'camadas' ? diagramaCamadas(bloco) : `<pre><code>${esc(bloco.join('\n'))}</code></pre>`);
     } else if (/^#{1,4} /.test(l)) {
       const n = l.match(/^#+/)![0].length;
       html.push(`<h${n + 1}>${emLinha(l.slice(n + 1))}</h${n + 1}>`);
