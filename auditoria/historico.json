@@ -1927,5 +1927,66 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46523546388",
     "diff": "https://github.com/andreh-m/base-offline/compare/38cab4fc0903...ea170c746043"
+  },
+  {
+    "build": 31,
+    "data_utc": "2026-11-30T22:17:31+00:00",
+    "commit": "85a75cec02bfc228d29736184a2f239244a02082",
+    "commit_base": "ea170c746043b206f8ed9ae4504cf284fd751fe7",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 16,
+    "bundle_bytes": 3142649,
+    "bundle_sha256": "cf86cd8099545562b90707fbebdaf060ad9fa3f438b1d2fe2c70b81787f1453c",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 383,
+    "linhas_removidas": 107,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 7,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 19,
+        "linhas_removidas": 19
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 8,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 29,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 239,
+        "linhas_removidas": 84
+      },
+      {
+        "arquivo": "scripts/publicar-local.mjs",
+        "linhas_adicionadas": 78,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "85a75cec02bfc228d29736184a2f239244a02082",
+        "autor": "andreh-m",
+        "data": "2026-11-30T19:12:52-03:00",
+        "mensagem": "Conexão: mini cards, seletor de período, zoom e deslizar; ícone só de barras; atualização pela rede local primeiro"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46525511157",
+    "diff": "https://github.com/andreh-m/base-offline/compare/ea170c746043...85a75cec02bf"
   }
 ]
