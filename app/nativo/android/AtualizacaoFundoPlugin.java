@@ -1,0 +1,112 @@
+package __PACOTE__;
+
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Verificação de atualizações com o app fechado ou em segundo plano (WorkManager, a cada
+ * 15 min no mínimo, regra do Android) e notificações de atualização. Ver VerificadorWorker
+ * e src/atualizacao.ts. Copiado para o projeto Android pelo pipeline (app/nativo/).
+ */
+@CapacitorPlugin(
+    name = "AtualizacaoFundo",
+    permissions = { @Permission(alias = "notificacoes", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
+)
+public class AtualizacaoFundoPlugin extends Plugin {
+    static final String PREFS = "atualizacao_fundo";
+    static final String CANAL = "atualizacoes";
+    static final String TRABALHO = "verificar_atualizacao";
+
+    @PluginMethod
+    public void configurar(PluginCall call) {
+        SharedPreferences.Editor ed = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+        ed.putString("versao", call.getString("versao", ""));
+        ed.putString("manifesto", call.getString("manifesto", ""));
+        ed.putString("servidor", call.getString("servidor", ""));
+        ed.apply();
+        long minutos = Math.max(15, call.getInt("intervaloMin", 15));
+        PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(VerificadorWorker.class, minutos, TimeUnit.MINUTES)
+            .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build();
+        WorkManager.getInstance(getContext()).enqueueUniquePeriodicWork(TRABALHO, ExistingPeriodicWorkPolicy.UPDATE, req);
+        JSObject r = new JSObject();
+        r.put("intervaloMin", minutos);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void pedirPermissao(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState("notificacoes") == PermissionState.GRANTED) {
+            resolverPermissao(call);
+        } else {
+            requestPermissionForAlias("notificacoes", call, "aposPermissao");
+        }
+    }
+
+    @PermissionCallback
+    private void aposPermissao(PluginCall call) {
+        resolverPermissao(call);
+    }
+
+    private void resolverPermissao(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("permitido", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void notificar(PluginCall call) {
+        mostrar(getContext(), call.getString("titulo", "Estoque"), call.getString("texto", ""), 2);
+        call.resolve();
+    }
+
+    /** Mostra uma notificação que abre o app ao tocar. */
+    static void mostrar(Context ctx, String titulo, String texto, int id) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null && nm.getNotificationChannel(CANAL) == null) {
+                nm.createNotificationChannel(new NotificationChannel(CANAL, "Atualizações", NotificationManager.IMPORTANCE_DEFAULT));
+            }
+        }
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return;
+        Intent abrir = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        PendingIntent pi = abrir == null ? null : PendingIntent.getActivity(ctx, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL)
+            .setSmallIcon(ctx.getApplicationInfo().icon)
+            .setContentTitle(titulo)
+            .setContentText(texto)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+        if (pi != null) b.setContentIntent(pi);
+        try {
+            NotificationManagerCompat.from(ctx).notify(id, b.build());
+        } catch (SecurityException semPermissao) {
+            // sem permissão de notificação: ignora
+        }
+    }
+}

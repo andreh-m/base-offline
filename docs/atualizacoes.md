@@ -9,6 +9,7 @@
 5. O pacote é conferido pelo SHA-256; se não bater, é descartado.
 6. A versão nova é aplicada sozinha alguns segundos depois do download, assim que a pessoa não estiver digitando (o app recarrega na versão nova). Também dá para tocar em **Atualizar agora**; em segundo plano, ela é aplicada ao voltar para o app.
 7. Sem internet e sem servidor local, o app continua com a última versão baixada.
+8. Com o app em segundo plano ou fechado, uma tarefa do Android (WorkManager, plugin `AtualizacaoFundo` em `app/nativo/android/`) verifica a cada 15 minutos no mínimo e mostra uma notificação quando há versão nova; ao tocar, o app abre e atualiza sozinho. O app também notifica quando uma versão é instalada. A partir do APK da v21; no Android 13+ pede a permissão de notificações.
 
 ### Aba Atualizações
 

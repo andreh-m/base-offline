@@ -20,7 +20,7 @@ echo "AndroidManifest: usesCleartextTraffic=true"
 # 2. Permissões para o nome do Wi-Fi e o sinal (plugin WifiInfo; o nome da rede só é revelado
 #    com a permissão de localização, pedida pelo app quando a pessoa toca no balão) e para
 #    instalar o APK de versões novas pelo próprio app (plugin InstaladorApk).
-for p in ACCESS_WIFI_STATE ACCESS_NETWORK_STATE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION REQUEST_INSTALL_PACKAGES; do
+for p in ACCESS_WIFI_STATE ACCESS_NETWORK_STATE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION REQUEST_INSTALL_PACKAGES POST_NOTIFICATIONS; do
   if ! grep -q "android.permission.$p\"" "$MANIFESTO"; then
     sed -i -E "0,/<application/s//<uses-permission android:name=\"android.permission.$p\" \/>\n    <application/" "$MANIFESTO"
   fi
@@ -32,10 +32,18 @@ ATIVIDADE=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
 [ -n "$ATIVIDADE" ] || { echo "MainActivity.java não encontrada"; exit 1; }
 PASTA=$(dirname "$ATIVIDADE")
 PACOTE=$(sed -n -E 's/^package ([a-zA-Z0-9_.]+);.*/\1/p' "$ATIVIDADE" | head -n 1)
-for f in WifiInfoPlugin InstaladorApkPlugin MainActivity; do
+for f in WifiInfoPlugin InstaladorApkPlugin AtualizacaoFundoPlugin VerificadorWorker MainActivity; do
   sed "s/__PACOTE__/$PACOTE/" "nativo/android/$f.java" > "$PASTA/$f.java"
 done
-echo "Plugins WifiInfo e InstaladorApk registrados em $PACOTE"
+echo "Plugins WifiInfo, InstaladorApk e AtualizacaoFundo registrados em $PACOTE"
+
+# 5. WorkManager para verificar atualizações com o app em segundo plano (AtualizacaoFundo)
+GRADLE=android/app/build.gradle
+if ! grep -q 'androidx.work:work-runtime' "$GRADLE"; then
+  sed -i -E '0,/^dependencies \{/s//dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"/' "$GRADLE"
+fi
+grep -q 'androidx.work:work-runtime' "$GRADLE"
+echo "build.gradle: WorkManager adicionado"
 
 # 4. O instalador entrega o APK ao Android pelo FileProvider do Capacitor (pasta de cache)
 grep -q 'android:name="androidx.core.content.FileProvider"' "$MANIFESTO" || { echo "FileProvider ausente no AndroidManifest"; exit 1; }

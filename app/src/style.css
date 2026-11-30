@@ -371,7 +371,7 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 
 /* Ícone único de conexão: setas pela sincronização, barras pelo ping */
 .icone-conexao { display: grid; place-items: center; }
-.icone-conexao svg { width: 22px; height: 22px; }
+.icone-conexao svg { width: 26px; height: 26px; }
 .ind-conexao .barras { color: var(--suave); }
 .ind-conexao[data-nivel='bom'] .barras { color: var(--entrada); }
 .ind-conexao[data-nivel='lento'] .barras { color: var(--aviso); }
@@ -425,3 +425,7 @@ html, body { overscroll-behavior: none; }
 .sync-compacta .alternador button { min-height: 2rem; }
 .sync-compacta .mov-excluir { width: 2.5rem; height: 2.5rem; }
 .sync-compacta .editar-servidor summary { min-height: 2.25rem; }
+
+/* "Ver mais" nas listas da aba Atualizações */
+.ver-mais { list-style: none; }
+.ver-mais button { width: 100%; min-height: 2.75rem; border: 0; background: transparent; color: var(--primaria); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; }

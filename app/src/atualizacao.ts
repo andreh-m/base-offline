@@ -396,6 +396,7 @@ function registrarAplicacao() {
   gravarJson(CHAVE_APLICADAS, aplicadas);
   gravarJson(CHAVE_PENDENTE, null);
   estado.aplicadas = aplicadas;
+  notificar('Estoque atualizado', `Versão v${VERSAO} instalada`);
 }
 
 let timerVerificacao: ReturnType<typeof setInterval> | undefined;
@@ -405,6 +406,36 @@ export function reagendarVerificacao() {
   clearInterval(timerVerificacao);
   const min = config.intervaloAtualizacaoMin;
   if (min > 0) timerVerificacao = setInterval(verificarAtualizacao, min * 60 * 1000);
+  configurarSegundoPlano();
+}
+
+// ── verificação em segundo plano e notificações (plugin nativo, APK da v21 em diante) ──
+interface AtualizacaoFundoPlugin {
+  configurar(o: { versao: string; manifesto: string; servidor: string; intervaloMin: number }): Promise<{ intervaloMin: number }>;
+  pedirPermissao(): Promise<{ permitido: boolean }>;
+  notificar(o: { titulo: string; texto: string }): Promise<void>;
+}
+const AtualizacaoFundo = registerPlugin<AtualizacaoFundoPlugin>('AtualizacaoFundo');
+const fundoDisponivel = () => nativo && Capacitor.isPluginAvailable('AtualizacaoFundo');
+
+/** Agenda a verificação com o app fechado (mínimo de 15 min, regra do Android). */
+export async function configurarSegundoPlano() {
+  if (!fundoDisponivel()) return;
+  try {
+    await AtualizacaoFundo.configurar({
+      versao: VERSAO,
+      manifesto: MANIFESTO,
+      servidor: config.servidor,
+      intervaloMin: Math.max(15, config.intervaloAtualizacaoMin || 15)
+    });
+    await AtualizacaoFundo.pedirPermissao();
+  } catch (err) {
+    console.warn('[atualização] segundo plano', err);
+  }
+}
+
+function notificar(titulo: string, texto: string) {
+  if (fundoDisponivel()) AtualizacaoFundo.notificar({ titulo, texto }).catch(() => {});
 }
 
 /** Inicia o controle de versões. Chamar uma vez, na abertura do app. */

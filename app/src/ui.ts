@@ -83,12 +83,19 @@ const ICONE = {
  * Ícone de conexão, como o de dados do celular: barras de sinal (ping do servidor) e, ao lado,
  * as setas de envio (↑) e recebimento (↓), que acendem quando a sincronização envia ou recebe.
  */
-const iconeConexao = (barrasAcesas: number) =>
-  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path class="seta-envio" d="M4.5 10.5V3.5M2.5 5.5l2-2 2 2"/>
-    <path class="seta-recebe" d="M4.5 13.5v7M2.5 18.5l2 2 2-2"/>
-    <g class="barras">
-      ${[['M10 20.5v-3', 1], ['M13.5 20.5v-6.5', 2], ['M17 20.5v-10', 3], ['M20.5 20.5v-14', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
+const iconeConexao = (barrasAcesas: number, rede: string) =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    ${rede === 'wifi'
+      ? `<g class="rede" stroke-width="1.6"><path d="M1.8 6.2a5.3 5.3 0 0 1 7.4 0"/><path d="M3.5 8a2.9 2.9 0 0 1 4 0"/><circle cx="5.5" cy="9.9" r=".8" fill="currentColor" stroke="none"/></g>`
+      : rede
+        ? `<text class="rede" x="5.6" y="9.6" text-anchor="middle" font-size="8" font-weight="800" font-family="system-ui, sans-serif" fill="currentColor" stroke="none">${rede}</text>`
+        : ''}
+    <g stroke-width="1.5">
+      <path class="seta-envio" d="M3.3 21v-6.2M1.7 16.4l1.6-1.6 1.6 1.6"/>
+      <path class="seta-recebe" d="M7.7 14.8V21M6.1 19.4l1.6 1.6 1.6-1.6"/>
+    </g>
+    <g class="barras" stroke-width="2">
+      ${[['M12 21v-3', 1], ['M15.3 21v-6.5', 2], ['M18.6 21v-10', 3], ['M21.9 21v-14', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
     </g>
   </svg>`;
 const barrasConexao = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
@@ -370,10 +377,14 @@ function pintarIndicadores() {
   // barras no canto mostram o sinal do servidor (ping); tocar leva à aba Sincronização.
   const comPing = conexao.online && pingAtivo() && (ping.ms != null || ping.falhou);
   const barras = !conexao.online || ping.falhou ? 0 : comPing ? barrasConexao(ping.ms!) : 4;
+  // Tipo de rede no alto do ícone, como no celular: Wi-Fi, 4G/3G… (estimativa do Android) ou nada
+  const est = estimativaConexao();
+  const rede = !conexao.online ? '' : conexao.tipo === 'wifi' ? 'wifi' : conexao.tipo === 'cellular' ? (est?.tipo ?? '4g').replace('slow-', '').toUpperCase() : '';
   const icone = $('.ind-conexao .icone-conexao');
-  if (icone.dataset.barras !== String(barras)) {
-    icone.innerHTML = iconeConexao(barras);
-    icone.dataset.barras = String(barras);
+  const chave = `${barras}|${rede}`;
+  if (icone.dataset.chave !== chave) {
+    icone.innerHTML = iconeConexao(barras, rede);
+    icone.dataset.chave = chave;
   }
   const ind = $('.ind-conexao');
   ind.dataset.nivel = !conexao.online || ping.falhou ? 'ruim' : comPing ? nivelPing(ping.ms!) : '';
@@ -472,7 +483,7 @@ const telaEstoque: Tela = (signal) => {
       : '';
     const ul = $('.lista', tela);
     if (!todos.length) {
-      ul.innerHTML = `<li class="vazio">Nenhum produto ainda. Toque em <b>Novo produto</b> para cadastrar o primeiro e começar a registrar entradas e saídas.</li>`;
+      ul.innerHTML = `<li class="vazio">Nenhum produto</li>`;
       return;
     }
     if (!lista.length) {
@@ -562,7 +573,7 @@ const telaProduto: Tela = (signal, id) => {
 
   repo.observarProduto(id, (p) => {
     if (!p || p.excluido_em) {
-      tela.innerHTML = `<p class="vazio">Este produto foi excluído ou ainda não chegou neste aparelho.</p>`;
+      tela.innerHTML = `<p class="vazio">Produto não encontrado</p>`;
       return;
     }
     produto = p;
@@ -596,7 +607,7 @@ const telaProduto: Tela = (signal, id) => {
           </li>`
           )
           .join('')
-      : `<li class="vazio">Nenhum movimento registrado.</li>`;
+      : `<li class="vazio">Nenhum movimento</li>`;
   }, signal);
 
   // Excluir movimento: toque na lixeira de uma linha do histórico
@@ -670,7 +681,6 @@ const telaSync: Tela = (signal) => {
       </div>
       <details class="editar-servidor" ${config.completa ? '' : 'open'}>
         <summary>${config.completa ? 'Editar servidor' : 'Configurar servidor'}</summary>
-        <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
         <form class="formulario" id="form-config">
           <label>Endereço do servidor
             <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
@@ -779,7 +789,7 @@ const telaSync: Tela = (signal) => {
 };
 
 const TEXTO_STATUS: Record<string, string> = {
-  indisponivel: 'Atualizações automáticas existem só no app instalado',
+  indisponivel: 'Só no app instalado',
   verificando: 'Verificando…',
   disponivel: 'Versão nova disponível',
   baixando: 'Baixando…',
@@ -788,7 +798,7 @@ const TEXTO_STATUS: Record<string, string> = {
   baixando_apk: 'Baixando o APK…',
   apk_pronto: 'APK baixado e conferido: toque em Instalar agora',
   atualizado: 'Você está na versão mais recente',
-  offline: 'Sem internet; verifica de novo quando a conexão voltar',
+  offline: 'Sem internet',
   erro: 'Falha na verificação'
 };
 
@@ -818,11 +828,11 @@ const telaAtualizacoes: Tela = (signal) => {
 
     <label class="opcao">
       <input type="checkbox" id="a-wifi" ${config.atualizarSoWifi ? 'checked' : ''} />
-      <span>Baixar atualizações só no Wi-Fi<small>Desligado (padrão): o app verifica, baixa e instala sozinho em qualquer rede. Ligado: em dados móveis, espera você tocar em “Baixar agora”.</small></span>
+      <span>Baixar atualizações só no Wi-Fi</span>
     </label>
 
     <label class="opcao opcao-select">
-      <span>Verificar atualizações com o app aberto<small>Além disso, o app sempre verifica ao abrir e ao voltar para ele.</small></span>
+      <span>Verificar atualizações</span>
       <select id="a-intervalo">
         ${OPCOES_INTERVALO_MIN.map((m) => `<option value="${m}" ${m === config.intervaloAtualizacaoMin ? 'selected' : ''}>${m ? `A cada ${m} min` : 'Só ao abrir'}</option>`).join('')}
       </select>
@@ -830,13 +840,27 @@ const telaAtualizacoes: Tela = (signal) => {
 
     <h2 class="secao">Atualizações aplicadas neste aparelho</h2>
     <ul class="registros" id="a-aplicadas"></ul>
-    <button class="botao botao-secundario botao-limpar" type="button" id="a-limpar">Limpar histórico deste aparelho</button>
+    <button class="botao botao-secundario botao-limpar" type="button" id="a-limpar">Limpar histórico</button>
 
     <h2 class="secao">Versões publicadas</h2>
     <ul class="registros" id="a-historico"></ul>`;
 
   const notas = (v: InfoVersao) =>
     v.notas?.length ? `<ul class="notas">${v.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+
+  // Listas mostram só as 3 mais recentes; "Ver mais" expande
+  const expandidas = new Set<string>();
+  const recentes = <T,>(lista: T[], nome: string) => (expandidas.has(nome) ? lista : lista.slice(0, 3));
+  const verMais = (total: number, nome: string) =>
+    total > 3 ? `<li class="ver-mais"><button type="button" data-expandir="${nome}">${expandidas.has(nome) ? 'Ver menos' : `Ver mais (${total - 3})`}</button></li>` : '';
+  tela.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-expandir]');
+    if (!b) return;
+    const nome = b.dataset.expandir!;
+    if (expandidas.has(nome)) expandidas.delete(nome);
+    else expandidas.add(nome);
+    pintar();
+  });
 
   const pintar = () => {
     const a = atualizacao;
@@ -874,22 +898,22 @@ const telaAtualizacoes: Tela = (signal) => {
     $('#a-ultima', tela).textContent = a.ultimaVerificacao ? `Última verificação: ${fmtData.format(new Date(a.ultimaVerificacao))}${origem}` : '';
 
     $('#a-aplicadas', tela).innerHTML = a.aplicadas.length
-      ? a.aplicadas
+      ? recentes(a.aplicadas, 'aplicadas')
           .map(
             (r) => `<li><p><b>v${esc(r.de)} → v${esc(r.para)}</b><span>${esc(data(r.aplicadaEm))}</span></p>
               <small>${tamanho(r.tamanho)} · download em ${duracao(r.duracaoDownloadMs)}${r.baixadaDe === 'local' ? ' pelo servidor local' : r.baixadaDe === 'github' ? ' pela internet' : ''}${r.duracaoAplicacaoMs != null ? ` · aplicação em ${duracao(r.duracaoAplicacaoMs)}` : ''}</small></li>`
           )
-          .join('')
-      : `<li class="vazio">Nenhuma atualização aplicada ainda neste aparelho.</li>`;
+          .join('') + verMais(a.aplicadas.length, 'aplicadas')
+      : `<li class="vazio">Nenhuma ainda</li>`;
 
     $('#a-historico', tela).innerHTML = a.historico.length
-      ? a.historico
+      ? recentes(a.historico, 'historico')
           .map(
             (v) => `<li class="${v.version === VERSAO ? 'atual' : ''}"><p><b>v${esc(v.version)}</b>${v.version === VERSAO ? '<em>instalada</em>' : ''}<span>${esc(data(v.data))}</span></p>
               <small>${tamanho(v.tamanho)}${v.exige_apk ? ' · exige APK' : ''}</small>${notas(v)}</li>`
           )
-          .join('')
-      : `<li class="vazio">${atualizacao.status === 'indisponivel' ? 'Disponível no app instalado.' : 'Toque em “Verificar agora” para carregar.'}</li>`;
+          .join('') + verMais(a.historico.length, 'historico')
+      : `<li class="vazio">${atualizacao.status === 'indisponivel' ? 'Só no app instalado' : 'Nenhuma carregada'}</li>`;
   };
 
   enquantoAberta(signal, aoMudarAtualizacao, pintar);
@@ -986,8 +1010,7 @@ const telaAuditoria: Tela = (signal, produtoInicial = '') => {
       <label>Aparelho<select id="f-aparelho"><option value="">Todos</option></select></label>
     </div>
     <p class="nota" id="aud-estado"></p>
-    <ul class="auditoria" aria-label="Alterações"></ul>
-    <p class="nota">A trilha é gravada pelo servidor a cada alteração recebida e precisa de conexão para ser consultada. Alterações anteriores à implantação da auditoria não aparecem.</p>`;
+    <ul class="auditoria" aria-label="Alterações"></ul>`;
 
   const selProduto = $<HTMLSelectElement>('#f-produto', tela);
   const selAparelho = $<HTMLSelectElement>('#f-aparelho', tela);
@@ -1005,7 +1028,7 @@ const telaAuditoria: Tela = (signal, produtoInicial = '') => {
     const estado = $('#aud-estado', tela);
     const ul = $('.auditoria', tela);
     if (!config.completa) {
-      estado.textContent = 'Configure um servidor na aba Sincronização para ver a auditoria.';
+      estado.textContent = 'Sem servidor configurado';
       ul.innerHTML = '';
       return;
     }
@@ -1020,7 +1043,7 @@ const telaAuditoria: Tela = (signal, produtoInicial = '') => {
       pintarAparelhos();
       estado.textContent = registros.length
         ? `${registros.length} ${registros.length > 1 ? 'alterações' : 'alteração'} (mais recentes primeiro)`
-        : 'Nenhuma alteração registrada para este filtro.';
+        : 'Nenhuma alteração';
       ul.innerHTML = registros
         .map(
           (r) => `
@@ -1032,7 +1055,7 @@ const telaAuditoria: Tela = (signal, produtoInicial = '') => {
         .join('');
     } catch (err) {
       if (signal.aborted) return;
-      estado.textContent = `Não foi possível consultar o servidor (${(err as Error)?.message ?? err}). A auditoria precisa de conexão.`;
+      estado.textContent = `Sem conexão com o servidor`;
     }
   };
 
@@ -1058,7 +1081,7 @@ const telaLixeira: Tela = (signal) => {
     <ul class="lixeira" id="lx-produtos"></ul>
     <h3 class="secao">Movimentos excluídos</h3>
     <ul class="lixeira" id="lx-movs"></ul>
-    <p class="nota">Itens excluídos não entram no saldo, mas ficam guardados. Restaurar volta o item em todos os aparelhos.</p>`;
+`;
 
   repo.observarExcluidos(({ produtos, movimentos }) => {
     $('#lx-produtos', tela).innerHTML = produtos.length
@@ -1196,8 +1219,7 @@ const telaTabelas: Tela = async (signal, escolhida = '') => {
     ${abasAuditoria('tabelas')}
     <div class="filtros"><label>Tabela<select id="t-tabela">${TABELAS.map((t) => `<option ${t === tabela ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <p class="nota" id="t-info">Carregando…</p>
-    <div class="tabela-rolagem"><table class="tabela-dados"></table></div>
-    <p class="nota">Dados do banco local deste aparelho, incluindo excluídos (coluna excluido_em). Para ver e editar o banco do servidor, abra o Adminer no navegador: no notebook, http://localhost:8091; no celular, ${esc(config.servidor ? config.servidor.replace(/:\d+$/, '') : 'http://IP-DO-NOTEBOOK')}:8091 (se liberado na rede).</p>`;
+    <div class="tabela-rolagem"><table class="tabela-dados"></table></div>`;
   $<HTMLSelectElement>('#t-tabela', tela).addEventListener('change', (e) => location.replace(`#/tabelas/${(e.target as HTMLSelectElement).value}`));
   // As tabelas do PowerSync são views (sem rowid): ordena pela data de criação
   let linhas: Record<string, unknown>[];

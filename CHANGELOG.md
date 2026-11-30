@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- **Exige APK novo (baixado e aberto pelo próprio app).** Verificação de atualizações com o app em segundo plano ou fechado (WorkManager, a cada 15 min no mínimo) e notificação no celular quando há versão nova e quando ela é instalada.
+- Ícone de conexão como o do celular: tipo de rede no alto (Wi-Fi, 4G…), setinhas ↑↓ lado a lado e barras de sinal.
+- Aba Atualizações: listas mostram só as 3 mais recentes, com "Ver mais".
+- Textos explicativos longos removidos do app.
+
+## [20] — 29/11/2026
 - Atualizações totalmente automáticas: verificação a cada 5 min (padrão), download em qualquer rede (opção "só no Wi-Fi" desligada por padrão) e instalação assim que a pessoa não estiver digitando. Versões com APK abrem a instalação sozinhas (o Android pede a confirmação).
 - Ícone de conexão no tamanho dos demais, com as setas ↑↓ à esquerda das barras.
 - Aba Sincronização compacta: os três cartões cabem numa tela; intervalo do ping no cartão Conexão.
