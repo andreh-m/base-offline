@@ -161,7 +161,7 @@ const intervaloPing = () => config.intervaloPingSeg * 1000;
 const INTERVALO_REDE = 5000;
 const MAX_PING = 60;
 /** medicoes: só os valores ok (média); serie: cada medição, null = sem resposta (gráfico). */
-const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[], serie: [] as (number | null)[] };
+const ping = { ms: null as number | null, media: null as number | null, falhou: false, medicoes: [] as number[], serie: [] as (number | null)[], tempos: [] as number[] };
 let timerPing: ReturnType<typeof setTimeout> | undefined;
 let medindo = false;
 
@@ -183,6 +183,8 @@ let gravacaoPendente: ReturnType<typeof setTimeout> | undefined;
 
 /** Soma a medição no minuto atual e guarda (no máximo a cada 10 s) as últimas 24 h. */
 function registrarHistoricoPing(ms: number | null) {
+  historicoSegundos.push({ t: Date.now(), ms });
+  if (historicoSegundos.length && historicoSegundos[0].t < Date.now() - 15 * 60e3) historicoSegundos = historicoSegundos.filter((p) => p.t >= Date.now() - 15 * 60e3);
   const t = Math.floor(Date.now() / 60000);
   let u = historicoPing[historicoPing.length - 1];
   if (!u || u.t !== t) {
@@ -205,44 +207,61 @@ function registrarHistoricoPing(ms: number | null) {
 
 function limparHistoricoPing() {
   historicoPing = [];
+  historicoSegundos = [];
   gravarLocal(CHAVE_HIST_PING, '[]');
 }
 
 /** Gráfico de barras do histórico: média por intervalo; vermelho onde houve falhas. */
-function graficoHistorico(janelaMin: number) {
-  const agora = Math.floor(Date.now() / 60000);
-  const passo = janelaMin <= 60 ? 1 : 15; // 1 h: por minuto; 24 h: a cada 15 min
-  const colunas = Math.ceil(janelaMin / passo);
+/** Períodos do histórico: segundos (memória, últimos 15 min) e minutos (guardado, 24 h). */
+const PERIODOS_HIST = {
+  '1m': { janela: 60e3, passo: 1e3, rotulo: 'por segundo' },
+  '15m': { janela: 15 * 60e3, passo: 15e3, rotulo: 'a cada 15 s' },
+  '1h': { janela: 60 * 60e3, passo: 60e3, rotulo: 'por minuto' },
+  '24h': { janela: 24 * 60 * 60e3, passo: 15 * 60e3, rotulo: 'a cada 15 min' }
+} as const;
+type PeriodoHist = keyof typeof PERIODOS_HIST;
+
+/** Últimas medições por segundo (só em memória, 15 min). */
+let historicoSegundos: { t: number; ms: number | null }[] = [];
+
+/** Barras do histórico: média por intervalo, marca do pior ping, vermelho onde houve falha. */
+function graficoHistorico(periodo: PeriodoHist) {
+  const { janela, passo, rotulo } = PERIODOS_HIST[periodo];
+  const agora = Date.now();
+  const fim = Math.floor(agora / passo) * passo + passo;
+  const inicio = fim - janela;
+  const colunas = Math.round(janela / passo);
   const grupos = Array.from({ length: colunas }, () => ({ n: 0, f: 0, soma: 0, max: 0 }));
-  for (const m of historicoPing) {
-    const idade = agora - m.t;
-    if (idade < 0 || idade >= janelaMin) continue;
-    const g = grupos[colunas - 1 - Math.floor(idade / passo)];
-    g.n += m.n; g.f += m.f; g.soma += m.soma; g.max = Math.max(g.max, m.max);
-  }
-  const com = grupos.filter((g) => g.n);
-  if (!com.length && !grupos.some((g) => g.f)) return `<p class="bs-vazio">Ainda não há medições nesse período. O histórico é guardado neste aparelho enquanto o app está aberto.</p>`;
-  const medias = grupos.map((g) => (g.n ? g.soma / g.n : 0));
+  const somar = (t: number, n: number, f: number, soma: number, max: number) => {
+    if (t < inicio || t >= fim) return;
+    const g = grupos[Math.floor((t - inicio) / passo)];
+    g.n += n; g.f += f; g.soma += soma; g.max = Math.max(g.max, max);
+  };
+  if (passo < 60e3) for (const p of historicoSegundos) somar(p.t, p.ms == null ? 0 : 1, p.ms == null ? 1 : 0, p.ms ?? 0, p.ms ?? 0);
+  else for (const m of historicoPing) somar(m.t * 60e3, m.n, m.f, m.soma, m.max);
+  if (!grupos.some((g) => g.n || g.f)) return `<p class="bs-vazio">Sem medições nesse período</p>`;
   const total = grupos.reduce((a, g) => ({ n: a.n + g.n, f: a.f + g.f, soma: a.soma + g.soma, max: Math.max(a.max, g.max) }), { n: 0, f: 0, soma: 0, max: 0 });
-  const max = Math.max(50, ...medias) * 1.15;
-  const L = 300, A = 46, m = 3, larg = (L - 2 * m) / colunas;
+  const escala = Math.max(50, total.max) * 1.1;
+  const L = 300, A = 52, m = 3, larg = (L - 2 * m) / colunas;
+  const y = (v: number) => A - m - (v / escala) * (A - 2 * m - 6);
   const barras = grupos
     .map((g, i) => {
-      const x = (m + i * larg).toFixed(1);
-      const w = Math.max(larg - 1, 1).toFixed(1);
-      const falha = g.f ? `<rect x="${x}" y="${m}" width="${w}" height="4" class="bs-falha-barra"/>` : '';
+      const x = m + i * larg;
+      const w = Math.max(larg - (larg > 3 ? 1 : 0.3), 0.6);
+      const falha = g.f ? `<rect x="${x.toFixed(1)}" y="${m}" width="${w.toFixed(1)}" height="4" class="bs-falha-barra"/>` : '';
       if (!g.n) return falha;
-      const h = Math.max(((g.soma / g.n) / max) * (A - 2 * m - 6), 1);
-      return `<rect x="${x}" y="${(A - m - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" class="bs-barra"/>${falha}`;
+      const topo = y(g.soma / g.n);
+      const pior = g.max > g.soma / g.n ? `<line x1="${x.toFixed(1)}" x2="${(x + w).toFixed(1)}" y1="${y(g.max).toFixed(1)}" y2="${y(g.max).toFixed(1)}" class="bs-pior"/>` : '';
+      return `<rect x="${x.toFixed(1)}" y="${topo.toFixed(1)}" width="${w.toFixed(1)}" height="${(A - m - topo).toFixed(1)}" class="bs-barra"/>${pior}${falha}`;
     })
     .join('');
-  const hora = (min: number) => new Date(min * 60000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', passo < 60e3 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
   const pctFalha = total.n + total.f ? Math.round((total.f * 100) / (total.n + total.f)) : 0;
-  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Histórico do ping: média ${total.n ? Math.round(total.soma / total.n) : '—'} ms, máximo ${total.max} ms, ${pctFalha}% sem resposta">
+  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Histórico do ping do servidor ${rotulo}: média ${total.n ? Math.round(total.soma / total.n) : '—'} ms, pior ${total.max} ms, ${pctFalha}% sem resposta">
       <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>${barras}
-      <text x="${L - m}" y="9" class="bs-escala">${Math.round(max)} ms</text>
+      <text x="${L - m}" y="9" class="bs-escala">${Math.round(escala)} ms</text>
     </svg>
-    <p class="bs-legenda bs-eixo-tempo"><span>${hora(agora - janelaMin + 1)}</span><span>agora</span></p>
+    <p class="bs-legenda bs-eixo-tempo"><span>${hora(inicio)}</span><span><i class="bs-l-barra"></i>média <i class="bs-l-pior"></i>pior · ${rotulo}</span><span>agora</span></p>
     <p class="bs-resumo"><span><b>${total.n ? Math.round(total.soma / total.n) : '—'} ms</b> média</span><span><b>${total.max || '—'} ms</b> pior</span><span><b>${pctFalha}%</b> sem resposta</span><span><b>${total.n + total.f}</b> medições</span></p>`;
 }
 
@@ -254,6 +273,8 @@ async function medirPing() {
     const r = await testarServidor();
     medindo = false;
     ping.serie.push(r.ok ? r.ms : null);
+    ping.tempos.push(Date.now());
+    if (ping.tempos.length > MAX_PING) ping.tempos.shift();
     registrarHistoricoPing(r.ok ? r.ms : null);
     if (ping.serie.length > MAX_PING) ping.serie.shift();
     if (r.ok) {
@@ -273,7 +294,7 @@ async function medirPing() {
 
 /** Recomeça a medição do zero (servidor trocado, pausa, internet voltou). */
 function reiniciarPing() {
-  Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [], serie: [] });
+  Object.assign(ping, { ms: null, media: null, falhou: false, medicoes: [], serie: [], tempos: [] });
   pintarIndicadores();
   medirPing();
 }
@@ -287,36 +308,49 @@ function textoPing() {
   return `${ping.ms} ms${ping.medicoes.length > 1 ? ` · média ${ping.media} ms` : ''}`;
 }
 
-/** Gráfico de linha do ping (últimas medições) com a média tracejada; falhas como marcas vermelhas. */
-function graficoPing(serie: (number | null)[], mediaMs: number | null) {
+/**
+ * Gráfico de conexão no tempo: ping do servidor (verde, média tracejada, falhas em vermelho)
+ * e ping da internet (azul), na mesma escala.
+ */
+function graficoConexao() {
   const L = 300, A = 46, m = 3;
-  if (serie.length < 2) return `<p class="bs-vazio">Coletando medições…</p>`;
-  const valores = serie.filter((v): v is number => v != null);
-  const max = Math.max(50, ...valores, mediaMs ?? 0) * 1.15;
-  const x = (i: number) => m + (i * (L - 2 * m)) / (MAX_PING - 1);
+  const agora = Date.now();
+  const janela = Math.max(60, MAX_PING * config.intervaloPingSeg) * 1000;
+  const inicio = agora - janela;
+  const servidor = ping.serie.map((ms, i) => ({ t: ping.tempos[i] ?? agora, ms })).filter((p) => p.t >= inicio);
+  const internet = rede.internet.serie.filter((p) => p.t >= inicio);
+  if (servidor.length < 2 && internet.length < 2) return `<p class="bs-vazio">Coletando medições…</p>`;
+  const valores = [...servidor, ...internet].flatMap((p) => (p.ms == null ? [] : [p.ms]));
+  const max = Math.max(50, ...valores, ping.media ?? 0) * 1.15;
+  const x = (t: number) => m + ((t - inicio) / janela) * (L - 2 * m);
   const y = (v: number) => A - m - (v / max) * (A - 2 * m);
-  const desloc = MAX_PING - serie.length;
-  const trechos: string[] = [];
-  let atual: string[] = [];
-  serie.forEach((v, i) => {
-    if (v == null) {
-      if (atual.length) trechos.push(atual.join(' '));
-      atual = [];
-    } else atual.push(`${x(i + desloc).toFixed(1)},${y(v).toFixed(1)}`);
-  });
-  if (atual.length) trechos.push(atual.join(' '));
-  const falhas = serie
-    .map((v, i) => (v == null ? `<line x1="${x(i + desloc)}" x2="${x(i + desloc)}" y1="${A - m - 10}" y2="${A - m}" class="bs-falha"/>` : ''))
+  const linhas = (pts: { t: number; ms: number | null }[], classe: string) => {
+    const trechos: string[] = [];
+    let atual: string[] = [];
+    for (const p of pts) {
+      if (p.ms == null) {
+        if (atual.length) trechos.push(atual.join(' '));
+        atual = [];
+      } else atual.push(`${x(p.t).toFixed(1)},${y(p.ms).toFixed(1)}`);
+    }
+    if (atual.length) trechos.push(atual.join(' '));
+    return trechos.map((t) => `<polyline points="${t}" class="${classe}"/>`).join('');
+  };
+  const falhas = servidor
+    .filter((p) => p.ms == null)
+    .map((p) => `<line x1="${x(p.t)}" x2="${x(p.t)}" y1="${A - m - 10}" y2="${A - m}" class="bs-falha"/>`)
     .join('');
-  const linhaMedia = mediaMs != null ? `<line x1="${m}" x2="${L - m}" y1="${y(mediaMs)}" y2="${y(mediaMs)}" class="bs-media"/>` : '';
-  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Gráfico do ping: últimas ${serie.length} medições, média ${mediaMs ?? '—'} ms">
+  const linhaMedia = ping.media != null ? `<line x1="${m}" x2="${L - m}" y1="${y(ping.media)}" y2="${y(ping.media)}" class="bs-media"/>` : '';
+  const segundos = Math.round(janela / 1000);
+  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Ping do servidor ${ping.ms ?? '—'} ms, média ${ping.media ?? '—'} ms; ping da internet ${rede.internet.ms ?? '—'} ms">
     <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>
     ${linhaMedia}
-    ${trechos.map((p) => `<polyline points="${p}" class="bs-linha"/>`).join('')}
+    ${linhas(internet, 'bs-linha-internet')}
+    ${linhas(servidor, 'bs-linha')}
     ${falhas}
     <text x="${L - m}" y="9" class="bs-escala">${Math.round(max)} ms</text>
   </svg>
-  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições</p>`;
+  <p class="bs-legenda"><i class="bs-l-ping"></i>servidor <i class="bs-l-internet"></i>internet <i class="bs-l-media"></i>média do servidor · ${segundos >= 120 ? `${Math.round(segundos / 60)} min` : `${segundos} s`}</p>`;
 }
 
 const barras = (nivel: number, niveis: number) =>
@@ -326,10 +360,10 @@ const barras = (nivel: number, niveis: number) =>
 function conteudoBalao() {
   const partes: string[] = [];
   if (pingAtivo()) {
-    partes.push(`<p><b>Ping</b> ${esc(textoPing())}</p>`);
-    partes.push(graficoPing(ping.serie, ping.media));
+    partes.push(`<p><b>Ping do servidor</b> ${esc(textoPing())}</p>`);
+    partes.push(graficoConexao());
   } else {
-    partes.push(`<p><b>Ping</b> ${esc(textoPing().replace(/^— \(|\)$/g, ''))}</p>`);
+    partes.push(`<p><b>Ping do servidor</b> ${esc(textoPing().replace(/^— \(|\)$/g, ''))}</p>`);
   }
 
   // Wi-Fi
@@ -342,10 +376,16 @@ function conteudoBalao() {
       partes.push(`<p><b>Wi-Fi</b> ${nome}</p>
         <p class="bs-sub"><span class="bs-barras">${barras(w.nivel ?? 0, w.niveis ?? 5)}</span> sinal ${w.nivel ?? 0} de ${(w.niveis ?? 5) - 1} (${w.rssi} dBm)${vel}${ghz}</p>`);
       if (!w.ssid && !w.permissaoLocalizacao) {
-        partes.push(`<button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o nome do Wi-Fi</button>`);
+        partes.push(`<button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o nome</button>`);
       } else if (!w.ssid) {
-        partes.push(`<p class="bs-sub bs-suave">Ligue a localização do aparelho para o Android mostrar o nome da rede.</p>`);
+        partes.push(`<p class="bs-sub bs-suave">Ligue a localização para ver o nome</p>`);
       }
+    } else if (w && !w.permissaoLocalizacao) {
+      partes.push(`<p><b>Wi-Fi</b></p><button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o Wi-Fi</button>`);
+    } else if (w && w.ligado === false) {
+      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">desligado</span></p>`);
+    } else if (w) {
+      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">ligue a localização do aparelho</span></p>`);
     } else {
       partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">${esc(rede.wifiIndisponivel || 'lendo…')}</span></p>`);
     }
@@ -707,11 +747,10 @@ const telaSync: Tela = (signal) => {
 
     <section class="cartao painel-conexao" aria-labelledby="t-historico">
       <div class="cartao-cabecalho">
-        <h2 class="cartao-titulo" id="t-historico">Histórico do ping</h2>
+        <h2 class="cartao-titulo" id="t-historico">Histórico</h2>
         <div class="cabecalho-acoes">
           <div class="alternador" role="group" aria-label="Período">
-            <button type="button" data-janela="60" aria-pressed="true">1 h</button>
-            <button type="button" data-janela="1440" aria-pressed="false">24 h</button>
+            ${(['1m', '15m', '1h', '24h'] as const).map((p) => `<button type="button" data-janela="${p}" aria-pressed="${p === '1m'}">${p.replace('m', ' min').replace('h', ' h')}</button>`).join('')}
           </div>
           <button class="mov-excluir" type="button" id="s-limpar-ping" aria-label="Limpar histórico do ping" title="Limpar histórico do ping">${ICONE.lixeira}</button>
         </div>
@@ -751,17 +790,17 @@ const telaSync: Tela = (signal) => {
   });
 
   // Histórico do ping: 1 h ou 24 h, redesenhado a cada 10 s
-  let janela = 60;
+  let janela: PeriodoHist = '1m';
   const pintarHistorico = () => ($('#historico-ping', tela).innerHTML = graficoHistorico(janela));
   tela.querySelectorAll<HTMLButtonElement>('[data-janela]').forEach((b) =>
     b.addEventListener('click', () => {
-      janela = Number(b.dataset.janela);
+      janela = b.dataset.janela as PeriodoHist;
       tela.querySelectorAll('[data-janela]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       pintarHistorico();
     })
   );
   pintarHistorico();
-  const timerHist = setInterval(pintarHistorico, 10000);
+  const timerHist = setInterval(pintarHistorico, 2000);
   signal.addEventListener('abort', () => clearInterval(timerHist));
   $('#s-limpar-ping', tela).addEventListener('click', () => {
     if (!confirm('Apagar o histórico do ping deste aparelho?')) return;

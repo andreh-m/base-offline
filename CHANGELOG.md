@@ -5,6 +5,11 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Gráfico de Conexão mostra o ping do servidor e o da internet juntos, no tempo; rótulo "Ping do servidor".
+- Histórico do ping: períodos de 1 min e 15 min (granularidade de segundos) e 1 h e 24 h (minutos); cada barra mostra a média e uma marca do pior ping.
+- Wi-Fi: sem permissão de localização, mostra o botão para permitir (antes ficava em "lendo…").
+
+## [21] — 30/11/2026
 - **Exige APK novo (baixado e aberto pelo próprio app).** Verificação de atualizações com o app em segundo plano ou fechado (WorkManager, a cada 15 min no mínimo) e notificação no celular quando há versão nova e quando ela é instalada.
 - Ícone de conexão como o do celular: tipo de rede no alto (Wi-Fi, 4G…), setinhas ↑↓ lado a lado e barras de sinal.
 - Aba Atualizações: listas mostram só as 3 mais recentes, com "Ver mais".

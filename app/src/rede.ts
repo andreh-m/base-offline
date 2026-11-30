@@ -32,7 +32,7 @@ export const rede = {
   wifi: null as InfoWifi | null,
   /** Motivo de não haver dados do Wi-Fi (navegador, APK antigo), ou vazio. */
   wifiIndisponivel: '',
-  internet: { ms: null as number | null, falhou: false, medicoes: [] as number[] }
+  internet: { ms: null as number | null, falhou: false, medicoes: [] as number[], serie: [] as { t: number; ms: number | null }[] }
 };
 
 export async function lerWifi() {
@@ -56,6 +56,11 @@ export async function permitirLocalizacaoWifi() {
   }
 }
 
+function guardarInternet(ms: number | null) {
+  rede.internet.serie.push({ t: Date.now(), ms });
+  if (rede.internet.serie.length > MAX_MEDICOES) rede.internet.serie.shift();
+}
+
 /** Mede o tempo de resposta até a internet (GitHub Pages), sem depender do servidor local. */
 export async function medirInternet() {
   const inicio = performance.now();
@@ -65,9 +70,11 @@ export async function medirInternet() {
     rede.internet.ms = ms;
     rede.internet.falhou = false;
     rede.internet.medicoes.push(ms);
+    guardarInternet(ms);
     if (rede.internet.medicoes.length > MAX_MEDICOES) rede.internet.medicoes.shift();
   } catch {
     rede.internet.ms = null;
+    guardarInternet(null);
     rede.internet.falhou = true;
   }
 }

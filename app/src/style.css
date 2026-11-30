@@ -429,3 +429,16 @@ html, body { overscroll-behavior: none; }
 /* "Ver mais" nas listas da aba Atualizações */
 .ver-mais { list-style: none; }
 .ver-mais button { width: 100%; min-height: 2.75rem; border: 0; background: transparent; color: var(--primaria); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; }
+
+/* Gráfico de conexão: linha da internet */
+.bs-grafico .bs-linha-internet { fill: none; stroke: var(--primaria); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
+.bs-legenda .bs-l-internet { border-top: 2px solid var(--primaria); }
+:root { --internet: #6b4fd8; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema='claro']) { --internet: #a993ff; } }
+:root[data-tema='escuro'] { --internet: #a993ff; }
+.bs-grafico .bs-linha-internet { stroke: var(--internet); }
+.bs-legenda .bs-l-internet { border-top-color: var(--internet); }
+.bs-grafico .bs-pior { stroke: var(--saida); stroke-width: 1.4; }
+.bs-legenda .bs-l-barra { border-top: 6px solid var(--primaria); width: .6rem; opacity: .85; }
+.bs-legenda .bs-l-pior { border-top: 2px solid var(--saida); }
+.sync-compacta .alternador button { min-width: 2.6rem; padding: 0 .35rem; font-size: .76rem; }
