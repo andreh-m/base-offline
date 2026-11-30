@@ -74,6 +74,11 @@ public class WifiInfoPlugin extends Plugin {
         }
         r.put("velocidadeMbps", info.getLinkSpeed());
         r.put("frequenciaMHz", info.getFrequency());
+        // IP do aparelho na rede Wi-Fi (a descoberta do servidor varre só esta sub-rede)
+        int ip = info.getIpAddress();
+        if (ip != 0) {
+            r.put("ip", (ip & 0xff) + "." + ((ip >> 8) & 0xff) + "." + ((ip >> 16) & 0xff) + "." + ((ip >> 24) & 0xff));
+        }
         return r;
     }
 }

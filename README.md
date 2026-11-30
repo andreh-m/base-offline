@@ -32,9 +32,12 @@ api/                 API do servidor de sincronização (Node.js)
 web/                 imagem do Caddy com a versão web do app
 db/init/             esquema do banco PostgreSQL
 powersync/           configuração do serviço de sincronização
-scripts/             automações do build (auditoria)
+scripts/             auditoria do build, assinatura do manifesto, publicação só no servidor local
 auditoria/           trilha de auditoria gerada pelo build (não editar à mão)
 docs/                documentação técnica
+app/src/docs/        documentação interna, embutida no app (menu do perfil › Documentação)
+backups/             cópias diárias do banco (container backup; fora do git)
+.chaves/             chave privada de assinatura das atualizações (fora do git)
 .github/workflows/   pipeline de build, publicação e auditoria
 .signing/            chave de assinatura de TESTE (ver docs/decisoes.md)
 ```

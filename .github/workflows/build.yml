@@ -139,6 +139,9 @@ jobs:
       - name: Preparar atualização automática
         run: |
           mkdir -p ../pages
+          # O APK já foi montado com o dist completo. O pacote de atualização vai sem o SQLite em
+          # WebAssembly (só a versão de navegador usa; no Android o banco é o SQLite nativo): ~70% menor.
+          find dist -name '*.wasm' -type f -delete
           (cd dist && zip -qr ../../pages/bundle-${{ github.run_number }}.zip .)
           # O manifesto (latest.json) é gerado no passo de auditoria, com tamanho, checksum e notas
 
@@ -148,6 +151,12 @@ jobs:
           BUILD: ${{ github.run_number }}
           URL_PACOTES: https://andreh-m.github.io/base-offline
         run: python3 scripts/auditoria.py
+
+      - name: Assinar manifesto
+        working-directory: ${{ github.workspace }}
+        env:
+          ATUALIZACAO_CHAVE_PRIVADA: ${{ secrets.ATUALIZACAO_CHAVE_PRIVADA }}
+        run: node scripts/assinar-manifesto.mjs pages/latest.json
 
       - uses: actions/upload-artifact@v4
         with:

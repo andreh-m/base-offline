@@ -5,6 +5,12 @@
 {$SITE_ADDRESS::80} {
 	encode gzip
 
+	# Registro de acessos (docker compose logs caddy): quem pediu o quê, para diagnóstico
+	log {
+		output stdout
+		format console
+	}
+
 	handle /api/* {
 		reverse_proxy api:6060
 	}

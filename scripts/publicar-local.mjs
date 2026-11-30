@@ -19,6 +19,7 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assinar } from './assinar-manifesto.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pastaApp = join(raiz, 'app');
@@ -49,6 +50,8 @@ const adicionar = (pasta) => {
   for (const nome of readdirSync(pasta)) {
     const caminho = join(pasta, nome);
     if (statSync(caminho).isDirectory()) adicionar(caminho);
+    // Sem o SQLite em WebAssembly: no Android o banco é o SQLite nativo (pacote ~70% menor)
+    else if (nome.endsWith('.wasm')) continue;
     else zip.file(relative(dist, caminho).split(sep).join('/'), readFileSync(caminho));
   }
 };
@@ -59,7 +62,7 @@ const checksum = createHash('sha256').update(conteudo).digest('hex');
 
 // 4. Manifesto (mesmo formato do GitHub, com local: true)
 const info = { version: versao, data: new Date().toISOString(), tamanho: conteudo.length, exige_apk: false, notas: notas.length ? notas : ['Versão publicada no servidor local'] };
-const manifesto = {
+const semAssinatura = {
   ...info,
   url: arquivo,
   url_local: arquivo,
@@ -67,6 +70,9 @@ const manifesto = {
   local: true,
   historico: [info, ...(atual.historico ?? [])].slice(0, 10)
 };
+// Assinado com .chaves/atualizacao-privada.pem: o app só aceita manifesto local assinado
+const manifesto = assinar(semAssinatura);
+if (!manifesto) throw new Error('Sem chave de assinatura (.chaves/atualizacao-privada.pem ou ATUALIZACAO_CHAVE_PRIVADA): o app recusaria esta versão.');
 
 // 5. Copia para o volume do container api
 const tmp = mkdtempSync(join(tmpdir(), 'publicar-local-'));

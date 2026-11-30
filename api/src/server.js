@@ -192,4 +192,19 @@ app.use((err, _req, res, _next) => {
 
 // Migrações idempotentes (bancos novos e existentes), ver src/migracoes.js
 await migrar(pool);
+
+// Retenção do histórico de sincronizações (RETENCAO_SINCRONIZACOES_DIAS, padrão 180; 0 = guarda tudo).
+// A trilha de auditoria não é apagada: é o registro de quem alterou o quê.
+const RETENCAO_DIAS = Number(process.env.RETENCAO_SINCRONIZACOES_DIAS ?? 180);
+async function aplicarRetencao() {
+  if (!(RETENCAO_DIAS > 0)) return;
+  try {
+    const { rowCount } = await pool.query(`DELETE FROM sincronizacoes WHERE ocorrido_em < now() - make_interval(days => $1)`, [RETENCAO_DIAS]);
+    if (rowCount) console.log(`[retenção] ${rowCount} sincronizações com mais de ${RETENCAO_DIAS} dias apagadas`);
+  } catch (err) {
+    console.warn('[retenção] falhou', err.message);
+  }
+}
+aplicarRetencao();
+setInterval(aplicarRetencao, 24 * 3600e3).unref();
 app.listen(Number(PORT), () => console.log(`API ouvindo na porta ${PORT}`));

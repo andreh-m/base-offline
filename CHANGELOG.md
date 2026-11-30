@@ -5,6 +5,13 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Segurança: manifesto de atualização assinado (ECDSA P-256; pipeline com o segredo `ATUALIZACAO_CHAVE_PRIVADA`, publicação local com `.chaves/`); o app só aceita versão decidida pelo servidor local (http) com assinatura válida.
+- Pacote de atualização sem o SQLite em WebAssembly (só o navegador usa): ~70% menor.
+- Servidor: PowerSync fixo na 1.29.1; backup diário do banco em `./backups` (14 dias); registro de acessos no Caddy; retenção de 180 dias no histórico de sincronizações.
+- Consumo: ping do servidor a cada 5 s e da internet a cada 15 s por padrão; históricos do gráfico no IndexedDB em vez do localStorage.
+- **Exige APK (próximo)**: o plugin de Wi-Fi informa o IP do aparelho e a descoberta varre só a rede dele.
+- Documentação interna no app (menu do perfil › Documentação): visão geral, funcionalidades, código, sincronização, atualizações e servidor.
+- Código: `ui.ts` dividido em módulos (`src/ui/`).
 - Histórico de sincronizações guardado no servidor (tabela `sincronizacoes`, `POST/GET /api/sincronizacoes`): cada aparelho envia seus envios/recebimentos com bytes; Auditoria > Sincronizações mostra todos os aparelhos, com filtro e totais.
 - Auditoria > Alterações: cada alteração mostra os bytes modificados (registro inteiro ao criar/apagar; só os campos alterados ao editar).
 - Sincronização: histórico com cada envio (alterações, recusadas e bytes) e recebimento (bytes) e o total do dia.

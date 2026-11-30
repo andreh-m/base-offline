@@ -17,7 +17,9 @@ services:
       retries: 20
 
   powersync:
-    image: journeyapps/powersync-service:latest
+    # Versão fixa: um "pull" não troca o serviço de sincronização sem querer. Para atualizar,
+    # troque a tag/digest aqui e teste antes (ver documentação interna: Servidor).
+    image: journeyapps/powersync-service:1.29.1@sha256:4c6c2c4312e7339206dfbc5cc385ae2a6e29e2908fa0b2a2d669f07f3c959635
     restart: unless-stopped
     command: ["start", "-r", "unified"]
     depends_on:
@@ -43,9 +45,28 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       APP_KEY: ${APP_KEY}
       ATUALIZACOES_INTERVALO_MIN: ${ATUALIZACOES_INTERVALO_MIN:-10}
+      RETENCAO_SINCRONIZACOES_DIAS: ${RETENCAO_SINCRONIZACOES_DIAS:-180}
     volumes:
       # Espelho das atualizações do app para os aparelhos da rede local
       - atualizacoes:/data/atualizacoes
+
+  backup:
+    # Cópia diária do banco em ./backups (últimos BACKUP_DIAS, padrão 14). Ver db/backup.sh.
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: app
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./db/backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
 
   adminer:
     # Administração do banco (ver tabelas e valores, editar direto). Só no próprio notebook:

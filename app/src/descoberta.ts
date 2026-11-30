@@ -5,6 +5,7 @@
  * 1. servidores já usados por este aparelho (endereço exato);
  * 2. as sub-redes desses servidores (x.y.z.1–254);
  * 3. sub-redes comuns de roteadores e hotspots.
+ * Com o IP do aparelho (APK v33+), varre primeiro a sub-rede dele e dispensa as comuns.
  * Em cada endereço tenta GET /api/descoberta (resposta { servico: 'base-offline' }), nas portas
  * conhecidas (8090 primeiro, depois 80). Para no primeiro que responder.
  */
@@ -73,12 +74,15 @@ let buscaAtual: Promise<string | null> | null = null;
  * Procura o servidor na rede. `atual` (o endereço configurado) entra como primeiro candidato.
  * Devolve a URL encontrada ou null.
  */
-export function procurarServidor(atual = '', aoProgredir?: (feitos: number, total: number) => void): Promise<string | null> {
+export function procurarServidor(atual = '', aoProgredir?: (feitos: number, total: number) => void, ipAparelho = ''): Promise<string | null> {
   buscaAtual ??= (async () => {
     const conhecidos = [...new Set([atual, ...lerConhecidos()].filter(Boolean))];
     const portas = [...new Set([...conhecidos.map(portaDe).filter((p): p is number => p != null && p !== 443), ...PORTAS])];
     const subredes = [...new Set([...conhecidos.map(subredeDe).filter((s): s is string => Boolean(s)), ...SUBREDES_COMUNS])];
-    const proprias = new Set(conhecidos.map(subredeDe).filter(Boolean));
+    // Com o IP do aparelho (plugin de Wi-Fi, APK v33+), a sub-rede dele vem primeiro e as comuns saem
+    const daRede = ipAparelho.match(/^(d+.d+.d+).d+$/)?.[1];
+    if (daRede) subredes.splice(0, subredes.length, daRede, ...subredes.filter((x) => x !== daRede && conhecidos.some((c) => subredeDe(c) === x)));
+    const proprias = new Set([...(daRede ? [daRede] : []), ...conhecidos.map(subredeDe).filter(Boolean)]);
 
     // Ordem: conhecidos → sub-redes conhecidas (todas as portas) → sub-redes comuns, porta a porta
     const candidatos: string[] = [...conhecidos];

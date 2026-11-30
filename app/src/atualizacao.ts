@@ -213,6 +213,32 @@ export function verificarAtualizacao(opcoes: { forcarDownload?: boolean } = {}):
   return emAndamento;
 }
 
+/**
+ * Chave pública (ECDSA P-256) que confere a assinatura dos manifestos. A privada fica no segredo
+ * ATUALIZACAO_CHAVE_PRIVADA do GitHub e em .chaves/ no notebook (ver scripts/assinar-manifesto.mjs).
+ */
+const CHAVE_PUBLICA: JsonWebKey = {
+  kty: 'EC',
+  crv: 'P-256',
+  x: 'k827F-qsoxj5uZkvzFxeob-RqohhTsTwj5qNSMc-kwo',
+  y: 'bMlkXm2_1agUFWQZR8-u4t7-pTWBWuRmwIBbHD3nD1s'
+};
+let chaveImportada: Promise<CryptoKey> | null = null;
+
+/** A assinatura do manifesto confere? (mesmo texto de scripts/assinar-manifesto.mjs) */
+async function assinaturaValida(m: Manifesto): Promise<boolean> {
+  const assinatura = (m as Manifesto & { assinatura?: string }).assinatura;
+  if (!assinatura || !crypto?.subtle) return false;
+  try {
+    chaveImportada ??= crypto.subtle.importKey('jwk', CHAVE_PUBLICA, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const texto = ['base-offline', m.version, m.checksum ?? '', m.apk_sha256 ?? '', m.exige_apk ? '1' : '0'].join('|');
+    const sig = Uint8Array.from(atob(assinatura), (c) => c.charCodeAt(0));
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await chaveImportada, sig, new TextEncoder().encode(texto));
+  } catch {
+    return false;
+  }
+}
+
 /** Lê um manifesto e resolve a URL do pacote (relativa no espelho local). */
 async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs: number): Promise<Manifesto> {
   const res = await fetch(`${endereco}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
@@ -234,7 +260,13 @@ async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs
  * O download sai do servidor local quando ele tem a mesma versão e checksum; se falhar, do GitHub.
  */
 async function buscarManifesto(): Promise<Manifesto> {
-  const doLocal = config.servidor ? await lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000).catch(() => null) : null;
+  const lido = config.servidor ? await lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000).catch(() => null) : null;
+  // O servidor local é http: só decide a versão se o manifesto estiver assinado pelo pipeline
+  // (ou por scripts/publicar-local.mjs). Sem assinatura válida, serve só de espelho de download
+  // quando o checksum bater com o do GitHub (https).
+  const assinado = lido ? await assinaturaValida(lido) : false;
+  if (lido && !assinado) console.warn('[atualização] manifesto do servidor local sem assinatura válida; usando o GitHub');
+  const doLocal = assinado ? lido : null;
   manifestoDoServidor = doLocal;
   // Do espelho, baixa primeiro o pacote local (rede local) e, se falhar, o endereço do GitHub
   const peloLocal = (m: Manifesto): Manifesto[] =>
@@ -245,8 +277,11 @@ async function buscarManifesto(): Promise<Manifesto> {
   }
   try {
     const m = await lerManifesto(MANIFESTO, 'github', 15000);
-    const localIgual = doLocal && doLocal.version === m.version && doLocal.checksum === m.checksum;
-    fontesDownload = localIgual ? [...peloLocal(doLocal).slice(0, 1), m] : [m];
+    // Espelho com a mesma versão e checksum do GitHub: baixa pela rede local (o checksum que vale é o do GitHub)
+    const espelho = doLocal ?? lido;
+    const localIgual = espelho && espelho.version === m.version && espelho.checksum === m.checksum;
+    if (localIgual && !manifestoDoServidor) manifestoDoServidor = espelho;
+    fontesDownload = localIgual ? [...peloLocal(espelho).slice(0, 1), m] : [m];
     return m;
   } catch (err) {
     if (doLocal) {

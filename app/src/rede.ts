@@ -15,6 +15,8 @@ export interface InfoWifi {
   niveis?: number;
   velocidadeMbps?: number;
   frequenciaMHz?: number;
+  /** IP do aparelho na rede Wi-Fi (APK da v33 em diante). */
+  ip?: string;
   permissaoLocalizacao?: boolean;
 }
 

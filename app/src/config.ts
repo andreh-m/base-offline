@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
  */
 const parametros = new URLSearchParams(location.search);
 const simulado = parametros.get('dispositivo')?.trim().replace(/[^\w-]/g, '').slice(0, 30) || '';
-const prefixo = simulado ? `cfg.${simulado}.` : 'cfg.';
+export const prefixo = simulado ? `cfg.${simulado}.` : 'cfg.';
 
 function ler(chave: string): string {
   try {
@@ -89,18 +89,18 @@ export const config = {
     gravar('tema', valor === 'auto' ? '' : valor);
     aplicarTema();
   },
-  /** De quantos em quantos segundos medir o ping do servidor (padrão 1). */
+  /** De quantos em quantos segundos medir o ping do servidor (padrão 5: economiza bateria). */
   get intervaloPingSeg() {
     const v = Number(ler('intervaloPingSeg'));
-    return Number.isFinite(v) && v >= 1 ? v : 1;
+    return Number.isFinite(v) && v >= 1 ? v : 5;
   },
   set intervaloPingSeg(valor: number) {
     gravar('intervaloPingSeg', String(Math.max(1, Math.round(valor))));
   },
-  /** De quantos em quantos segundos medir o ping da internet (padrão 5). */
+  /** De quantos em quantos segundos medir o ping da internet (padrão 15). */
   get intervaloInternetSeg() {
     const v = Number(ler('intervaloInternetSeg'));
-    return Number.isFinite(v) && v >= 1 ? v : 5;
+    return Number.isFinite(v) && v >= 1 ? v : 15;
   },
   set intervaloInternetSeg(valor: number) {
     gravar('intervaloInternetSeg', String(Math.max(1, Math.round(valor))));
