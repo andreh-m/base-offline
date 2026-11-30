@@ -76,6 +76,8 @@ const ICONE = {
   temaAuto: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'),
   temaClaro: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   temaEscuro: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
+  perfil: svg('<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.4a7.2 7.2 0 0 1 11.4 0"/>'),
+  config: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   lixeira: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>')
 };
 
@@ -83,21 +85,26 @@ const ICONE = {
  * Ícone de conexão, como o de dados do celular: barras de sinal (ping do servidor) e, ao lado,
  * as setas de envio (↑) e recebimento (↓), que acendem quando a sincronização envia ou recebe.
  */
-const iconeConexao = (barrasAcesas: number, rede: string) =>
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    ${rede === 'wifi'
-      ? `<g class="rede" stroke-width="1.7"><path d="M1 5.6a5.7 5.7 0 0 1 8 0"/><path d="M2.9 7.5a3 3 0 0 1 4.2 0"/><circle cx="5" cy="9.4" r="1" fill="currentColor" stroke="none"/></g>`
+/** arcosWifi: 0 a 3 acesos pelo nível do sinal; -1 = desconhecido (todos acesos). */
+const iconeConexao = (barrasAcesas: number, rede: string, arcosWifi = -1) => {
+  const arco = (d: string, n: number) => `<path d="${d}"${arcosWifi >= 0 && n > arcosWifi ? ' opacity=".25"' : ''}/>`;
+  const topo =
+    rede === 'wifi'
+      ? `<g class="rede" stroke-width="1.4">${arco('M0.4 4.9a6.5 6.5 0 0 1 9.2 0', 3)}${arco('M1.9 6.4a4.4 4.4 0 0 1 6.2 0', 2)}${arco('M3.4 7.9a2.3 2.3 0 0 1 3.2 0', 1)}<circle cx="5" cy="9.6" r=".9" fill="currentColor" stroke="none"/></g>`
       : rede
         ? `<text class="rede" x="5" y="8.8" text-anchor="middle" font-size="7.6" font-weight="800" font-family="system-ui, sans-serif" fill="currentColor" stroke="none">${rede}</text>`
-        : ''}
+        : '';
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    ${topo}
     <g stroke-width="1.7">
       <path class="seta-envio" d="M2.8 21v-6.8M1.2 15.8l1.6-1.6 1.6 1.6"/>
       <path class="seta-recebe" d="M7.2 14.2V21M5.6 19.4l1.6 1.6 1.6-1.6"/>
     </g>
     <g class="barras" stroke-width="2.4">
-      ${[['M11 21v-3.5', 1], ['M14.5 21v-7', 2], ['M18 21v-11', 3], ['M21.5 21v-15', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
+      ${[['M11 21v-3', 1], ['M14.5 21v-6', 2], ['M18 21v-9', 3], ['M21.5 21v-12', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
     </g>
   </svg>`;
+};
 const barrasConexao = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
 
 
@@ -107,16 +114,25 @@ function montarEstrutura() {
     <header class="topo">
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
       <h1 class="titulo">Estoque</h1>
-      <button class="botao-tema" type="button"></button>
       <a class="ind ind-sync ind-conexao" href="#/sync"><span class="icone-conexao"></span><span class="selo" hidden></span></a>
-      <a class="versao-app" href="#/atualizacoes" title="Versão do app: ver atualizações">${esc(ROTULO_VERSAO)}</a>
+      <button class="botao-perfil" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Perfil e opções">${ICONE.perfil}<i class="ponto-aviso" hidden></i></button>
+      <div class="menu-perfil" role="menu" hidden>
+        <p class="mp-cab"><b>Estoque</b><span>${esc(ROTULO_VERSAO)}</span></p>
+        <a role="menuitem" href="#/atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><i class="ponto-aviso" hidden></i></a>
+        <a role="menuitem" href="#/auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
+        <div class="mp-tema"><span>Tema</span>
+          <div class="alternador" role="group" aria-label="Tema">
+            <button type="button" data-tema="auto">Auto</button>
+            <button type="button" data-tema="claro">Claro</button>
+            <button type="button" data-tema="escuro">Escuro</button>
+          </div>
+        </div>
+      </div>
     </header>
     <main id="tela"></main>
     <nav class="abas" aria-label="Seções">
       <a href="#/" data-aba="estoque">${ICONE.estoque}<span>Estoque</span></a>
       <a href="#/sync" data-aba="sync">${ICONE.sync}<span>Sincronização</span></a>
-      <a href="#/atualizacoes" data-aba="atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><i class="ponto-aviso" hidden></i></a>
-      <a href="#/auditoria" data-aba="auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
     </nav>
     <div id="toasts" class="toasts"></div>`;
 }
@@ -169,49 +185,59 @@ const pingAtivo = () => Boolean(config.servidor) && !config.pausada && conexao.o
 const nivelPing = (ms: number) => (ms < 150 ? 'bom' : ms < 500 ? 'lento' : 'ruim');
 
 interface MinutoPing { t: number; n: number; f: number; soma: number; min: number; max: number }
-const CHAVE_HIST_PING = 'historicoPing';
+type Metrica = 'servidor' | 'internet' | 'wifi';
+/** Unidade e o que é "pior": maior ping (ms) ou sinal mais fraco (dBm, mais negativo). */
+const METRICAS: Record<Metrica, { nome: string; chave: string; unidade: string; piorMaior: boolean }> = {
+  servidor: { nome: 'Servidor', chave: 'historicoPing', unidade: 'ms', piorMaior: true },
+  internet: { nome: 'Internet', chave: 'historicoInternet', unidade: 'ms', piorMaior: true },
+  wifi: { nome: 'Wi-Fi', chave: 'historicoWifi', unidade: 'dBm', piorMaior: false }
+};
 const MINUTOS_HIST = 24 * 60;
-let historicoPing: MinutoPing[] = (() => {
+const lerHist = (chave: string): MinutoPing[] => {
   try {
-    const h = JSON.parse(lerLocal(CHAVE_HIST_PING) || '[]');
+    const h = JSON.parse(lerLocal(chave) || '[]');
     return Array.isArray(h) ? h : [];
   } catch {
     return [];
   }
-})();
+};
+/** Resumos por minuto (guardados, 24 h) e medições soltas (memória, 15 min), por métrica. */
+const historicos: Record<Metrica, MinutoPing[]> = {
+  servidor: lerHist(METRICAS.servidor.chave),
+  internet: lerHist(METRICAS.internet.chave),
+  wifi: lerHist(METRICAS.wifi.chave)
+};
+const segundos: Record<Metrica, { t: number; v: number | null }[]> = { servidor: [], internet: [], wifi: [] };
 let gravacaoPendente: ReturnType<typeof setTimeout> | undefined;
 
 /** Soma a medição no minuto atual e guarda (no máximo a cada 10 s) as últimas 24 h. */
-function registrarHistoricoPing(ms: number | null) {
-  historicoSegundos.push({ t: Date.now(), ms });
-  if (historicoSegundos.length && historicoSegundos[0].t < Date.now() - 15 * 60e3) historicoSegundos = historicoSegundos.filter((p) => p.t >= Date.now() - 15 * 60e3);
-  const t = Math.floor(Date.now() / 60000);
-  let u = historicoPing[historicoPing.length - 1];
+function registrar(metrica: Metrica, v: number | null) {
+  const agora = Date.now();
+  const seg = segundos[metrica];
+  seg.push({ t: agora, v });
+  if (seg[0].t < agora - 15 * 60e3) segundos[metrica] = seg.filter((p) => p.t >= agora - 15 * 60e3);
+  const t = Math.floor(agora / 60000);
+  let lista = historicos[metrica];
+  let u = lista[lista.length - 1];
   if (!u || u.t !== t) {
     u = { t, n: 0, f: 0, soma: 0, min: 0, max: 0 };
-    historicoPing.push(u);
-    historicoPing = historicoPing.filter((m) => m.t > t - MINUTOS_HIST);
+    lista.push(u);
+    historicos[metrica] = lista = lista.filter((m) => m.t > t - MINUTOS_HIST);
   }
-  if (ms == null) u.f++;
+  if (v == null) u.f++;
   else {
-    u.min = u.n ? Math.min(u.min, ms) : ms;
-    u.max = Math.max(u.max, ms);
+    u.min = u.n ? Math.min(u.min, v) : v;
+    u.max = u.n ? Math.max(u.max, v) : v;
     u.n++;
-    u.soma += ms;
+    u.soma += v;
   }
   gravacaoPendente ??= setTimeout(() => {
     gravacaoPendente = undefined;
-    gravarLocal(CHAVE_HIST_PING, JSON.stringify(historicoPing));
+    for (const m of Object.keys(METRICAS) as Metrica[]) gravarLocal(METRICAS[m].chave, JSON.stringify(historicos[m]));
   }, 10000);
 }
 
-function limparHistoricoPing() {
-  historicoPing = [];
-  historicoSegundos = [];
-  gravarLocal(CHAVE_HIST_PING, '[]');
-}
 
-/** Gráfico de barras do histórico: média por intervalo; vermelho onde houve falhas. */
 /** Períodos do histórico: segundos (memória, últimos 15 min) e minutos (guardado, 24 h). */
 const PERIODOS_HIST = {
   '1m': { janela: 60e3, passo: 1e3, rotulo: 'por segundo' },
@@ -221,48 +247,70 @@ const PERIODOS_HIST = {
 } as const;
 type PeriodoHist = keyof typeof PERIODOS_HIST;
 
-/** Últimas medições por segundo (só em memória, 15 min). */
-let historicoSegundos: { t: number; ms: number | null }[] = [];
+const tipoGrafico = (): 'barras' | 'linha' => (lerLocal('tipoGrafico') === 'linha' ? 'linha' : 'barras');
 
-/** Barras do histórico: média por intervalo, marca do pior ping, vermelho onde houve falha. */
-function graficoHistorico(periodo: PeriodoHist) {
+/** Barras do histórico: média por intervalo, marca do pior valor, vermelho onde houve falha. */
+function graficoHistorico(periodo: PeriodoHist, metrica: Metrica) {
   const { janela, passo, rotulo } = PERIODOS_HIST[periodo];
-  const agora = Date.now();
-  const fim = Math.floor(agora / passo) * passo + passo;
+  const { unidade, piorMaior } = METRICAS[metrica];
+  const fim = Math.floor(Date.now() / passo) * passo + passo;
   const inicio = fim - janela;
   const colunas = Math.round(janela / passo);
-  const grupos = Array.from({ length: colunas }, () => ({ n: 0, f: 0, soma: 0, max: 0 }));
-  const somar = (t: number, n: number, f: number, soma: number, max: number) => {
+  const grupos = Array.from({ length: colunas }, () => ({ n: 0, f: 0, soma: 0, pior: NaN }));
+  const somar = (t: number, n: number, f: number, soma: number, pior: number) => {
     if (t < inicio || t >= fim) return;
     const g = grupos[Math.floor((t - inicio) / passo)];
-    g.n += n; g.f += f; g.soma += soma; g.max = Math.max(g.max, max);
+    g.n += n; g.f += f; g.soma += soma;
+    if (n) g.pior = Number.isNaN(g.pior) ? pior : piorMaior ? Math.max(g.pior, pior) : Math.min(g.pior, pior);
   };
-  if (passo < 60e3) for (const p of historicoSegundos) somar(p.t, p.ms == null ? 0 : 1, p.ms == null ? 1 : 0, p.ms ?? 0, p.ms ?? 0);
-  else for (const m of historicoPing) somar(m.t * 60e3, m.n, m.f, m.soma, m.max);
+  if (passo < 60e3) for (const p of segundos[metrica]) somar(p.t, p.v == null ? 0 : 1, p.v == null ? 1 : 0, p.v ?? 0, p.v ?? 0);
+  else for (const m of historicos[metrica]) somar(m.t * 60e3, m.n, m.f, m.soma, piorMaior ? m.max : m.min);
   if (!grupos.some((g) => g.n || g.f)) return `<p class="bs-vazio">Sem medições nesse período</p>`;
-  const total = grupos.reduce((a, g) => ({ n: a.n + g.n, f: a.f + g.f, soma: a.soma + g.soma, max: Math.max(a.max, g.max) }), { n: 0, f: 0, soma: 0, max: 0 });
-  const escala = Math.max(50, total.max) * 1.1;
-  const L = 300, A = 52, m = 3, larg = (L - 2 * m) / colunas;
-  const y = (v: number) => A - m - (v / escala) * (A - 2 * m - 6);
-  const barras = grupos
+  const tot = grupos.reduce((a, g) => ({ n: a.n + g.n, f: a.f + g.f, soma: a.soma + g.soma }), { n: 0, f: 0, soma: 0 });
+  const piores = grupos.filter((g) => g.n).map((g) => g.pior);
+  const piorTotal = piores.length ? (piorMaior ? Math.max(...piores) : Math.min(...piores)) : NaN;
+  // Altura: ping em ms a partir de 0; sinal em dBm de -100 (fraco) a -30 (forte)
+  const valor = (v: number) => (unidade === 'dBm' ? Math.min(Math.max(v + 100, 0), 70) : v);
+  const escala = unidade === 'dBm' ? 70 : Math.max(50, piorTotal || 0) * 1.1;
+  const L = 300, A = 40, m = 3, larg = (L - 2 * m) / colunas;
+  const y = (v: number) => A - m - (valor(v) / escala) * (A - 2 * m - 6);
+  const emLinha = tipoGrafico() === 'linha';
+  const linha = (f: (g: (typeof grupos)[number]) => number, classe: string) => {
+    const trechos: string[] = [];
+    let atual: string[] = [];
+    grupos.forEach((g, i) => {
+      if (!g.n) {
+        if (atual.length) trechos.push(atual.join(' '));
+        atual = [];
+      } else atual.push(`${(m + (i + 0.5) * larg).toFixed(1)},${Math.min(y(f(g)), A - m).toFixed(1)}`);
+    });
+    if (atual.length) trechos.push(atual.join(' '));
+    return trechos.map((t) => (t.includes(' ') ? `<polyline points="${t}" class="${classe}"/>` : `<circle cx="${t.split(',')[0]}" cy="${t.split(',')[1]}" r="1.4" class="${classe}-ponto"/>`)).join('');
+  };
+  const falhasLinha = grupos.map((g, i) => (g.f ? `<rect x="${(m + i * larg).toFixed(1)}" y="${m}" width="${Math.max(larg - 0.3, 0.6).toFixed(1)}" height="4" class="bs-falha-barra"/>` : '')).join('');
+  const barras = emLinha
+    ? linha((g) => g.pior, 'bs-linha-pior') + linha((g) => g.soma / g.n, 'bs-linha-media') + falhasLinha
+    : grupos
     .map((g, i) => {
       const x = m + i * larg;
       const w = Math.max(larg - (larg > 3 ? 1 : 0.3), 0.6);
       const falha = g.f ? `<rect x="${x.toFixed(1)}" y="${m}" width="${w.toFixed(1)}" height="4" class="bs-falha-barra"/>` : '';
       if (!g.n) return falha;
-      const topo = y(g.soma / g.n);
-      const pior = g.max > g.soma / g.n ? `<line x1="${x.toFixed(1)}" x2="${(x + w).toFixed(1)}" y1="${y(g.max).toFixed(1)}" y2="${y(g.max).toFixed(1)}" class="bs-pior"/>` : '';
+      const med = g.soma / g.n;
+      const topo = Math.min(y(med), A - m - 1);
+      const pior = g.pior !== med ? `<line x1="${x.toFixed(1)}" x2="${(x + w).toFixed(1)}" y1="${y(g.pior).toFixed(1)}" y2="${y(g.pior).toFixed(1)}" class="bs-pior"/>` : '';
       return `<rect x="${x.toFixed(1)}" y="${topo.toFixed(1)}" width="${w.toFixed(1)}" height="${(A - m - topo).toFixed(1)}" class="bs-barra"/>${pior}${falha}`;
     })
     .join('');
   const hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', passo < 60e3 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
-  const pctFalha = total.n + total.f ? Math.round((total.f * 100) / (total.n + total.f)) : 0;
-  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Histórico do ping do servidor ${rotulo}: média ${total.n ? Math.round(total.soma / total.n) : '—'} ms, pior ${total.max} ms, ${pctFalha}% sem resposta">
+  const pctFalha = tot.n + tot.f ? Math.round((tot.f * 100) / (tot.n + tot.f)) : 0;
+  const fmt = (v: number) => (Number.isNaN(v) ? '—' : `${Math.round(v)} ${unidade}`);
+  return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="${METRICAS[metrica].nome} ${rotulo}: média ${fmt(tot.n ? tot.soma / tot.n : NaN)}, pior ${fmt(piorTotal)}, ${pctFalha}% sem resposta">
       <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>${barras}
-      <text x="${L - m}" y="9" class="bs-escala">${Math.round(escala)} ms</text>
+      <text x="${L - m}" y="9" class="bs-escala">${unidade === 'dBm' ? '-30 dBm' : `${Math.round(escala)} ms`}</text>
     </svg>
     <p class="bs-legenda bs-eixo-tempo"><span>${hora(inicio)}</span><span><i class="bs-l-barra"></i>média <i class="bs-l-pior"></i>pior · ${rotulo}</span><span>agora</span></p>
-    <p class="bs-resumo"><span><b>${total.n ? Math.round(total.soma / total.n) : '—'} ms</b> média</span><span><b>${total.max || '—'} ms</b> pior</span><span><b>${pctFalha}%</b> sem resposta</span><span><b>${total.n + total.f}</b> medições</span></p>`;
+    <p class="bs-resumo"><span><b>${fmt(tot.n ? tot.soma / tot.n : NaN)}</b> média</span><span><b>${fmt(piorTotal)}</b> pior</span><span><b>${pctFalha}%</b> ${unidade === 'dBm' ? 'sem sinal' : 'sem resposta'}</span><span><b>${tot.n + tot.f}</b> medições</span></p>`;
 }
 
 async function medirPing() {
@@ -275,7 +323,7 @@ async function medirPing() {
     ping.serie.push(r.ok ? r.ms : null);
     ping.tempos.push(Date.now());
     if (ping.tempos.length > MAX_PING) ping.tempos.shift();
-    registrarHistoricoPing(r.ok ? r.ms : null);
+    registrar('servidor', r.ok ? r.ms : null);
     if (ping.serie.length > MAX_PING) ping.serie.shift();
     if (r.ok) {
       ping.medicoes.push(r.ms);
@@ -313,7 +361,7 @@ function textoPing() {
  * e ping da internet (azul), na mesma escala.
  */
 function graficoConexao() {
-  const L = 300, A = 46, m = 3;
+  const L = 300, A = 38, m = 3;
   const agora = Date.now();
   const janela = Math.max(60, MAX_PING * config.intervaloPingSeg) * 1000;
   const inicio = agora - janela;
@@ -353,64 +401,55 @@ function graficoConexao() {
   <p class="bs-legenda"><i class="bs-l-ping"></i>servidor <i class="bs-l-internet"></i>internet <i class="bs-l-media"></i>média do servidor · ${segundos >= 120 ? `${Math.round(segundos / 60)} min` : `${segundos} s`}</p>`;
 }
 
-const barras = (nivel: number, niveis: number) =>
-  Array.from({ length: Math.max(niveis - 1, 1) }, (_, i) => `<i class="${i < nivel ? 'on' : ''}"></i>`).join('');
-
 /** Conteúdo do balão do sinal: servidor, ping com gráfico, Wi-Fi e internet. */
 function conteudoBalao() {
-  const partes: string[] = [];
-  if (pingAtivo()) {
-    partes.push(`<p><b>Ping do servidor</b> ${esc(textoPing())}</p>`);
-    partes.push(graficoConexao());
-  } else {
-    partes.push(`<p><b>Ping do servidor</b> ${esc(textoPing().replace(/^— \(|\)$/g, ''))}</p>`);
-  }
+  const bloco = (nome: string, valor: string, sub: string, nivel: string, extra = '') =>
+    `<div class="metrica" data-nivel="${nivel}"><span class="metrica-nome">${nome}</span><b class="metrica-valor">${valor}</b><span class="metrica-sub">${sub}</span>${extra}</div>`;
+
+  // Servidor
+  const servidor = !config.servidor
+    ? bloco('Servidor', '—', 'sem servidor', '')
+    : !pingAtivo()
+      ? bloco('Servidor', '—', conexao.online ? 'pausado' : 'sem internet', 'ruim')
+      : ping.falhou
+        ? bloco('Servidor', '—', 'sem resposta', 'ruim')
+        : ping.ms == null
+          ? bloco('Servidor', '…', 'medindo', '')
+          : bloco('Servidor', `${ping.ms}<small>ms</small>`, `média ${ping.media} ms`, nivelPing(ping.ms));
 
   // Wi-Fi
   const w = rede.wifi;
-  if (conexao.tipo === 'wifi' || w?.ssid) {
-    if (w && w.rssi != null && w.rssi > -127) {
-      const nome = w.ssid ? `“${esc(w.ssid)}”` : '<span class="bs-suave">nome oculto</span>';
-      const ghz = w.frequenciaMHz && w.frequenciaMHz > 0 ? ` · ${(w.frequenciaMHz / 1000).toFixed(1).replace('.', ',')} GHz` : '';
-      const vel = w.velocidadeMbps && w.velocidadeMbps > 0 ? ` · ${w.velocidadeMbps} Mbps` : '';
-      partes.push(`<p><b>Wi-Fi</b> ${nome}</p>
-        <p class="bs-sub"><span class="bs-barras">${barras(w.nivel ?? 0, w.niveis ?? 5)}</span> sinal ${w.nivel ?? 0} de ${(w.niveis ?? 5) - 1} (${w.rssi} dBm)${vel}${ghz}</p>`);
-      if (!w.ssid && !w.permissaoLocalizacao) {
-        partes.push(`<button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o nome</button>`);
-      } else if (!w.ssid) {
-        partes.push(`<p class="bs-sub bs-suave">Ligue a localização para ver o nome</p>`);
-      }
-    } else if (w && !w.permissaoLocalizacao) {
-      partes.push(`<p><b>Wi-Fi</b></p><button class="bs-botao" type="button" data-acao="permitir-wifi">Permitir localização para ver o Wi-Fi</button>`);
-    } else if (w && w.ligado === false) {
-      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">desligado</span></p>`);
-    } else if (w) {
-      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">ligue a localização do aparelho</span></p>`);
-    } else {
-      partes.push(`<p><b>Wi-Fi</b> <span class="bs-suave">${esc(rede.wifiIndisponivel || 'lendo…')}</span></p>`);
-    }
+  let wifi: string;
+  if (w && w.rssi != null && w.rssi > -127) {
+    const nivel = w.rssi >= -60 ? 'bom' : w.rssi >= -72 ? 'lento' : 'ruim';
+    const nome = w.ssid ? esc(w.ssid) : w.permissaoLocalizacao ? 'nome oculto' : '';
+    const extra = !w.ssid && !w.permissaoLocalizacao ? '<button class="metrica-acao" type="button" data-acao="permitir-wifi">Ver nome</button>' : '';
+    wifi = bloco('Wi-Fi', `${w.rssi}<small>dBm</small>`, nome || `${w.velocidadeMbps ?? '—'} Mbps`, nivel, extra);
+  } else if (w && !w.permissaoLocalizacao) {
+    wifi = bloco('Wi-Fi', '—', '', '', '<button class="metrica-acao" type="button" data-acao="permitir-wifi">Permitir</button>');
+  } else if (w && w.ligado === false) {
+    wifi = bloco('Wi-Fi', '—', 'desligado', '');
+  } else if (conexao.tipo !== 'wifi' && conexao.online) {
+    wifi = bloco('Rede', conexao.tipo === 'cellular' ? (estimativaConexao()?.tipo ?? 'dados').toUpperCase() : '—', conexao.tipo === 'cellular' ? 'dados móveis' : textoConexao(), '');
   } else {
-    partes.push(`<p><b>Conexão</b> ${esc(textoConexao())}</p>`);
+    wifi = bloco('Wi-Fi', '—', rede.wifiIndisponivel ? 'só no app' : 'lendo', '');
   }
 
   // Internet
-  const est = estimativaConexao();
   const i = rede.internet;
-  const mediaInternet = media(i.medicoes);
-  const latencia = !conexao.online
-    ? 'sem internet'
+  const est = estimativaConexao();
+  const internet = !conexao.online
+    ? bloco('Internet', '—', 'sem internet', 'ruim')
     : i.falhou
-      ? 'sem resposta da internet'
+      ? bloco('Internet', '—', 'sem resposta', 'ruim')
       : i.ms == null
-        ? 'medindo…'
-        : `${i.ms} ms${i.medicoes.length > 1 ? ` · média ${mediaInternet} ms` : ''}`;
-  const qualidade = !conexao.online || i.falhou ? 'ruim' : i.ms == null ? '' : i.ms < 150 ? 'boa' : i.ms < 400 ? 'regular' : 'ruim';
-  const estimativa = est && (est.tipo || est.mbps)
-    ? ` <span class="bs-suave">· ${est.tipo ? esc(est.tipo.toUpperCase()) : ''}${est.mbps ? ` ~${String(est.mbps).replace('.', ',')} Mbps` : ''}</span>`
-    : '';
-  partes.push(`<p><b>Internet</b> ${qualidade ? `<span class="bs-q bs-q-${qualidade}">${qualidade}</span> ` : ''}${esc(latencia)}${estimativa}</p>`);
-  return partes.join('');
+        ? bloco('Internet', '…', 'medindo', '')
+        : bloco('Internet', `${i.ms}<small>ms</small>`, est?.mbps ? `~${String(est.mbps).replace('.', ',')} Mbps` : `média ${media(i.medicoes)} ms`, i.ms < 150 ? 'bom' : i.ms < 400 ? 'lento' : 'ruim');
+
+  return `<div class="metricas">${servidor}${wifi}${internet}</div>${pingAtivo() ? graficoConexao() : ''}`;
 }
+
+const wifiComSinal = () => (rede.wifi && rede.wifi.rssi != null && rede.wifi.rssi > -127 ? rede.wifi : null);
 
 function pintarIndicadores() {
   // Topo: um indicador só. O ícone de sincronização mostra o estado da sincronização e as
@@ -421,9 +460,12 @@ function pintarIndicadores() {
   const est = estimativaConexao();
   const rede = !conexao.online ? '' : conexao.tipo === 'wifi' ? 'wifi' : conexao.tipo === 'cellular' ? (est?.tipo ?? '4g').replace('slow-', '').toUpperCase() : '';
   const icone = $('.ind-conexao .icone-conexao');
-  const chave = `${barras}|${rede}`;
+  // Arcos do Wi-Fi pelo nível do sinal lido pelo plugin (0 a niveis-1 → 0 a 3 arcos)
+  const w = rede === 'wifi' ? wifiComSinal() : null;
+  const arcos = w && w.nivel != null && w.niveis ? Math.round((w.nivel / Math.max(w.niveis - 1, 1)) * 3) : -1;
+  const chave = `${barras}|${rede}|${arcos}`;
   if (icone.dataset.chave !== chave) {
-    icone.innerHTML = iconeConexao(barras, rede);
+    icone.innerHTML = iconeConexao(barras, rede, arcos);
     icone.dataset.chave = chave;
   }
   const ind = $('.ind-conexao');
@@ -443,7 +485,8 @@ function pintarIndicadores() {
   selo.hidden = !qtdPendentes;
   selo.textContent = qtdPendentes > 99 ? '99+' : String(qtdPendentes);
 
-  $<HTMLElement>('.ponto-aviso').hidden = !['disponivel', 'pronta', 'exige_apk', 'apk_pronto'].includes(atualizacao.status);
+  const novidade = ['disponivel', 'pronta', 'exige_apk', 'apk_pronto'].includes(atualizacao.status);
+  document.querySelectorAll<HTMLElement>('.ponto-aviso').forEach((p) => (p.hidden = !novidade));
   document.dispatchEvent(new CustomEvent('indicadores'));
 }
 
@@ -752,8 +795,20 @@ const telaSync: Tela = (signal) => {
           <div class="alternador" role="group" aria-label="Período">
             ${(['1m', '15m', '1h', '24h'] as const).map((p) => `<button type="button" data-janela="${p}" aria-pressed="${p === '1m'}">${p.replace('m', ' min').replace('h', ' h')}</button>`).join('')}
           </div>
-          <button class="mov-excluir" type="button" id="s-limpar-ping" aria-label="Limpar histórico do ping" title="Limpar histórico do ping">${ICONE.lixeira}</button>
+          <button class="mov-excluir botao-config-grafico" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Configurar gráfico" title="Configurar gráfico">${ICONE.config}</button>
+          <div class="menu-grafico" role="group" aria-label="Tipo de gráfico" hidden>
+            <span>Gráfico</span>
+            <div class="alternador">
+              <button type="button" data-tipo-grafico="barras">Barras</button>
+              <button type="button" data-tipo-grafico="linha">Linha</button>
+            </div>
+          </div>
         </div>
+      </div>
+      <div class="alternador alternador-metrica" role="group" aria-label="Métrica">
+        <button type="button" data-metrica="servidor" aria-pressed="true">Servidor</button>
+        <button type="button" data-metrica="internet" aria-pressed="false">Internet</button>
+        <button type="button" data-metrica="wifi" aria-pressed="false">Wi-Fi</button>
       </div>
       <div id="historico-ping"></div>
     </section>
@@ -774,14 +829,6 @@ const telaSync: Tela = (signal) => {
     $('#s-erro', tela).textContent = erro ? erro.message : 'Nenhum';
   });
 
-  // Wi-Fi e internet: medidos a cada 5 s enquanto esta tela está aberta
-  const atualizarRede = async () => {
-    await Promise.all([lerWifi(), conexao.online ? medirInternet() : Promise.resolve()]);
-    if (!signal.aborted) pintarIndicadores();
-  };
-  atualizarRede();
-  const timerRede = setInterval(atualizarRede, INTERVALO_REDE);
-  signal.addEventListener('abort', () => clearInterval(timerRede));
   $('#painel-conexao', tela).addEventListener('click', async (e) => {
     if ((e.target as HTMLElement).closest('[data-acao="permitir-wifi"]')) {
       await permitirLocalizacaoWifi();
@@ -791,7 +838,15 @@ const telaSync: Tela = (signal) => {
 
   // Histórico do ping: 1 h ou 24 h, redesenhado a cada 10 s
   let janela: PeriodoHist = '1m';
-  const pintarHistorico = () => ($('#historico-ping', tela).innerHTML = graficoHistorico(janela));
+  let metrica: Metrica = 'servidor';
+  const pintarHistorico = () => ($('#historico-ping', tela).innerHTML = graficoHistorico(janela, metrica));
+  tela.querySelectorAll<HTMLButtonElement>('[data-metrica]').forEach((b) =>
+    b.addEventListener('click', () => {
+      metrica = b.dataset.metrica as Metrica;
+      tela.querySelectorAll('[data-metrica]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      pintarHistorico();
+    })
+  );
   tela.querySelectorAll<HTMLButtonElement>('[data-janela]').forEach((b) =>
     b.addEventListener('click', () => {
       janela = b.dataset.janela as PeriodoHist;
@@ -802,12 +857,31 @@ const telaSync: Tela = (signal) => {
   pintarHistorico();
   const timerHist = setInterval(pintarHistorico, 2000);
   signal.addEventListener('abort', () => clearInterval(timerHist));
-  $('#s-limpar-ping', tela).addEventListener('click', () => {
-    if (!confirm('Apagar o histórico do ping deste aparelho?')) return;
-    limparHistoricoPing();
-    pintarHistorico();
-    toast('Histórico do ping apagado');
+  // Configuração do gráfico (barras ou linha), guardada no aparelho
+  const botaoCfg = $<HTMLButtonElement>('.botao-config-grafico', tela);
+  const menuCfg = $('.menu-grafico', tela);
+  const pintarCfg = () =>
+    menuCfg.querySelectorAll<HTMLButtonElement>('[data-tipo-grafico]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tipoGrafico === tipoGrafico())));
+  botaoCfg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menuCfg.hidden = !menuCfg.hidden;
+    botaoCfg.setAttribute('aria-expanded', String(!menuCfg.hidden));
+    pintarCfg();
   });
+  menuCfg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tipo-grafico]');
+    if (!b) return;
+    gravarLocal('tipoGrafico', b.dataset.tipoGrafico!);
+    pintarCfg();
+    pintarHistorico();
+  });
+  const fecharCfg = () => {
+    menuCfg.hidden = true;
+    botaoCfg.setAttribute('aria-expanded', 'false');
+  };
+  document.addEventListener('click', fecharCfg);
+  signal.addEventListener('abort', () => document.removeEventListener('click', fecharCfg));
 
   $<HTMLSelectElement>('#s-intervalo-ping', tela).addEventListener('change', (e) => {
     config.intervaloPingSeg = Number((e.target as HTMLSelectElement).value);
@@ -1308,22 +1382,43 @@ export function iniciarUI() {
   );
   aoMudarConexao(reiniciarPing);
 
-  // Alternador de tema: automático → claro → escuro
-  const botaoTema = $<HTMLButtonElement>('.botao-tema');
-  const NOME_TEMA = { auto: 'automático (segue o aparelho)', claro: 'claro', escuro: 'escuro' } as const;
-  const pintarTema = () => {
-    const t = config.tema;
-    botaoTema.innerHTML = t === 'claro' ? ICONE.temaClaro : t === 'escuro' ? ICONE.temaEscuro : ICONE.temaAuto;
-    botaoTema.setAttribute('aria-label', `Tema: ${NOME_TEMA[t]}. Tocar para trocar`);
-    botaoTema.title = `Tema: ${NOME_TEMA[t]}`;
+  // Menu do perfil: versão, Atualizações, Auditoria e tema
+  const botaoPerfil = $<HTMLButtonElement>('.botao-perfil');
+  const menu = $('.menu-perfil');
+  const pintarTema = () =>
+    menu.querySelectorAll<HTMLButtonElement>('[data-tema]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === config.tema)));
+  const abrirMenu = (abrir: boolean) => {
+    menu.hidden = !abrir;
+    botaoPerfil.setAttribute('aria-expanded', String(abrir));
+    if (abrir) pintarTema();
   };
-  botaoTema.addEventListener('click', () => {
-    config.tema = config.tema === 'auto' ? 'claro' : config.tema === 'claro' ? 'escuro' : 'auto';
-    pintarTema();
-    toast(`Tema ${NOME_TEMA[config.tema]}`);
+  botaoPerfil.addEventListener('click', (e) => {
+    e.stopPropagation();
+    abrirMenu(menu.hidden);
   });
-  pintarTema();
+  menu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const alvo = e.target as HTMLElement;
+    const tema = alvo.closest<HTMLButtonElement>('[data-tema]');
+    if (tema) {
+      config.tema = tema.dataset.tema as 'auto' | 'claro' | 'escuro';
+      pintarTema();
+    } else if (alvo.closest('a')) abrirMenu(false);
+  });
+  document.addEventListener('click', () => !menu.hidden && abrirMenu(false));
+  window.addEventListener('hashchange', () => abrirMenu(false));
   document.addEventListener('visibilitychange', () => !document.hidden && medirPing());
+  // Wi-Fi e internet a cada 5 s com o app aberto: ícone do topo, cartão Conexão e histórico
+  const medirRede = async () => {
+    if (document.hidden) return;
+    const comWifi = conexao.tipo === 'wifi';
+    await Promise.all([comWifi ? lerWifi() : Promise.resolve(), conexao.online ? medirInternet() : Promise.resolve()]);
+    if (comWifi && rede.wifi) registrar('wifi', rede.wifi.rssi != null && rede.wifi.rssi > -127 ? rede.wifi.rssi : null);
+    if (conexao.online) registrar('internet', rede.internet.falhou ? null : rede.internet.ms);
+    pintarIndicadores();
+  };
+  medirRede();
+  setInterval(medirRede, INTERVALO_REDE);
   // Simulador: o botão "Ficar offline" de cada aparelho pausa a sincronização dele (só na versão web)
   if (config.simulado) {
     window.addEventListener('message', async (e) => {

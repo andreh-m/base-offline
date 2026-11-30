@@ -94,7 +94,7 @@ button.ind { border: 0; background: transparent; padding: 0; font: inherit; curs
 /* abas */
 .abas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(2, 1fr);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--superficie); border-top: 1px solid var(--linha);
 }
@@ -456,3 +456,47 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* Ícones do topo não encolhem quando falta espaço (o título é que corta) */
 .topo > .ind, .topo > .botao-tema, .topo > .versao-app, .topo > .voltar { flex: none; }
 .icone-conexao { width: 20px; height: 20px; }
+
+/* Perfil: círculo no topo com menu (versão, Atualizações, Auditoria, tema) */
+.botao-perfil { position: relative; flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.botao-perfil svg { width: 22px; height: 22px; }
+.botao-perfil[aria-expanded='true'] { background: var(--fundo); color: var(--tinta); }
+.botao-perfil .ponto-aviso { top: .2rem; left: auto; right: .15rem; }
+.menu-perfil { position: absolute; top: calc(100% - .2rem); right: .6rem; z-index: 30; width: min(16rem, calc(100vw - 1.2rem)); padding: .35rem; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 10px 28px rgb(0 0 0 / .18); }
+.menu-perfil[hidden] { display: none; }
+.mp-cab { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding: .55rem .65rem .6rem; border-bottom: 1px solid var(--linha); }
+.mp-cab span { color: var(--suave); font-size: .82rem; font-weight: 650; }
+.menu-perfil a { position: relative; display: flex; align-items: center; gap: .65rem; min-height: 2.75rem; padding: 0 .65rem; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 550; }
+.menu-perfil a:active { background: var(--fundo); }
+.menu-perfil a svg { width: 20px; height: 20px; color: var(--suave); }
+.menu-perfil a .ponto-aviso { position: static; margin-left: auto; }
+.mp-tema { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .65rem .35rem; border-top: 1px solid var(--linha); margin-top: .2rem; font-weight: 550; }
+.mp-tema .alternador button { min-width: 0; padding: 0 .55rem; min-height: 2.25rem; font-size: .76rem; }
+
+/* Conexão: servidor, Wi-Fi e internet lado a lado */
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .1rem 0 .35rem; }
+.metrica { display: flex; flex-direction: column; min-width: 0; padding: .45rem .5rem; border-radius: 10px; background: var(--fundo); border-top: 3px solid var(--linha); }
+.metrica[data-nivel='bom'] { border-top-color: var(--entrada); }
+.metrica[data-nivel='lento'] { border-top-color: var(--aviso); }
+.metrica[data-nivel='ruim'] { border-top-color: var(--saida); }
+.metrica-nome { color: var(--suave); font-size: .7rem; font-weight: 650; }
+.metrica-valor { font-size: 1.15rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; }
+.metrica-valor small { margin-left: .15rem; font-size: .68rem; font-weight: 600; color: var(--suave); }
+.metrica-sub { color: var(--suave); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metrica-acao { margin-top: .2rem; padding: .15rem 0; border: 0; background: transparent; color: var(--primaria); font: inherit; font-size: .72rem; font-weight: 700; text-align: left; cursor: pointer; min-height: 1.75rem; }
+.alternador-metrica { display: flex; margin: .1rem 0 .3rem; }
+.alternador-metrica button { flex: 1; }
+
+/* Configuração do gráfico do histórico (barras/linha) */
+.cabecalho-acoes { position: relative; }
+.menu-grafico { position: absolute; top: calc(100% + .25rem); right: 0; z-index: 10; display: flex; align-items: center; gap: .5rem; padding: .45rem .55rem; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 8px 20px rgb(0 0 0 / .15); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.menu-grafico[hidden] { display: none; }
+.bs-grafico .bs-linha-media { fill: none; stroke: var(--primaria); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.bs-grafico .bs-linha-pior { fill: none; stroke: var(--saida); stroke-width: 1.2; stroke-linejoin: round; opacity: .8; }
+.bs-grafico .bs-linha-media-ponto { fill: var(--primaria); }
+.bs-grafico .bs-linha-pior-ponto { fill: var(--saida); }
+.sync-compacta .metrica { padding: .3rem .45rem; }
+.sync-compacta .metrica-valor { font-size: 1.05rem; }
+.sync-compacta .alternador-metrica button { min-height: 1.9rem; }
+.sync-compacta .bs-resumo { margin-top: .2rem !important; }
+.sync-compacta .bs-resumo b { font-size: .82rem; }

@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Topo: círculo de perfil com menu (versão, Atualizações, Auditoria e tema); barra de abas só com Estoque e Sincronização.
+- Ícone de conexão: Wi-Fi com arcos pelo nível do sinal e barras de ping mais baixas.
+- Conexão: servidor, Wi-Fi e internet lado a lado, acima do gráfico.
+- Histórico também do sinal do Wi-Fi e do ping da internet (medidos a cada 5 s com o app aberto), com seletor de métrica; botão de configuração para trocar barras/linha; sem o botão de limpar.
+
+## [24] — 30/11/2026
 - Ícone de conexão do mesmo tamanho do ícone de tema, sem ser espremido pelo topo; barras redesenhadas com espaçamento uniforme.
 
 ## [23] — 30/11/2026
