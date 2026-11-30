@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Conexão: sem as colunas de resumo; o gráfico tem três faixas — Ping (servidor e internet juntos), Wi-Fi e Velocidade (download e upload juntos) — com o valor atual de cada série à direita, na cor da qualidade. Barras lado a lado e blocos em duas linhas quando a faixa tem duas séries.
 - Conexão: um gráfico só, com período m/h/d/s/m (minuto, hora, dia, semana, mês); as colunas Servidor, Wi-Fi e Internet escolhem a métrica e mostram os valores coloridos pela qualidade. O cartão Histórico separado saiu.
 - Engrenagem do gráfico: toggle de ícones linha/barras/blocos (heatmap) e intervalo do ping.
 - Resumo por hora guardado por 31 dias, para semana e mês.
