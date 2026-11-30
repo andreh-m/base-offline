@@ -500,3 +500,36 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .sync-compacta .alternador-metrica button { min-height: 1.9rem; }
 .sync-compacta .bs-resumo { margin-top: .2rem !important; }
 .sync-compacta .bs-resumo b { font-size: .82rem; }
+
+/* Conexão: colunas simples, valores coloridos; a coluna escolhida tem um traço embaixo */
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: .15rem 0 .4rem; border-bottom: 1px solid var(--linha); }
+.metrica { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: .3rem .5rem .45rem; border: 0; border-radius: 0; border-top: 0 !important; background: transparent !important; color: inherit; font: inherit; text-align: left; cursor: pointer; border-left: 1px solid var(--linha); box-shadow: inset 0 -2px 0 transparent; -webkit-tap-highlight-color: transparent; }
+.metrica:first-child { border-left: 0; padding-left: 0; }
+.metrica[aria-pressed='true'] { box-shadow: inset 0 -2px 0 var(--primaria); }
+.metrica-valor.nv-bom { color: var(--entrada); }
+.metrica-valor.nv-lento { color: var(--aviso); }
+.metrica-valor.nv-ruim { color: var(--saida); }
+.metrica-valor small { color: inherit; opacity: .7; }
+/* Blocos (heatmap) */
+.bs-bloco.nv-bom { fill: var(--entrada); }
+.bs-bloco.nv-lento { fill: var(--aviso); }
+.bs-bloco.nv-ruim { fill: var(--saida); }
+.bs-bloco-vazio { fill: var(--linha); opacity: .5; }
+/* Cabeçalho do gráfico: período e engrenagem */
+.alternador-periodo button { min-width: 1.9rem; padding: 0 .3rem; min-height: 1.9rem; font-size: .78rem; }
+.botao-icone { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--suave); cursor: pointer; }
+.botao-icone svg { width: 18px; height: 18px; }
+.menu-grafico { flex-direction: column; align-items: stretch; gap: .45rem; }
+.alternador-icones button { display: grid; place-items: center; min-width: 2.5rem; min-height: 2.1rem; padding: 0; }
+.alternador-icones svg { width: 18px; height: 18px; }
+
+/* Menu do perfil compacto: largura do conteúdo, ícone + rótulo em cada linha */
+.menu-perfil { width: max-content; max-width: calc(100vw - 1.2rem); padding: .3rem; }
+.menu-perfil a, .mp-linha { display: flex; align-items: center; gap: .55rem; min-height: 2.6rem; padding: 0 .55rem; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 550; font-size: .92rem; }
+.mp-linha svg, .menu-perfil a svg { width: 19px; height: 19px; color: var(--suave); flex: none; }
+.mp-linha { border-top: 1px solid var(--linha); margin-top: .15rem; padding-top: .15rem; }
+.mp-linha .alternador { margin-left: .6rem; }
+.mp-linha .alternador-icones button { min-width: 2.1rem; min-height: 1.9rem; }
+.mp-linha .alternador-icones button svg { width: 16px; height: 16px; color: inherit; }
+.mp-versao small { margin-left: .9rem; color: var(--suave); font-weight: 650; }
+.mp-versao { border-top: 1px solid var(--linha); border-radius: 0 0 8px 8px; }

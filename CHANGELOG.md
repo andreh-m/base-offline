@@ -5,6 +5,12 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Conexão: um gráfico só, com período m/h/d/s/m (minuto, hora, dia, semana, mês); as colunas Servidor, Wi-Fi e Internet escolhem a métrica e mostram os valores coloridos pela qualidade. O cartão Histórico separado saiu.
+- Engrenagem do gráfico: toggle de ícones linha/barras/blocos (heatmap) e intervalo do ping.
+- Resumo por hora guardado por 31 dias, para semana e mês.
+- Menu do perfil compacto: Atualizações, Auditoria, Tema (toggle só de ícones) e Versão no final, cada um com ícone.
+
+## [25] — 30/11/2026
 - Topo: círculo de perfil com menu (versão, Atualizações, Auditoria e tema); barra de abas só com Estoque e Sincronização.
 - Ícone de conexão: Wi-Fi com arcos pelo nível do sinal e barras de ping mais baixas.
 - Conexão: servidor, Wi-Fi e internet lado a lado, acima do gráfico.
