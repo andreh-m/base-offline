@@ -1660,5 +1660,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46400686709",
     "diff": "https://github.com/andreh-m/base-offline/compare/a08689c3b95e...1cfde33494df"
+  },
+  {
+    "build": 25,
+    "data_utc": "2026-11-30T11:04:17+00:00",
+    "commit": "c66a10b2b96cf38de67ceb0c29d9ac02a900e1c0",
+    "commit_base": "1cfde33494df0f356f61278922842520d597c7a3",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 16,
+    "bundle_bytes": 3140365,
+    "bundle_sha256": "57541ff72aaa117ed3ff5e03b827eb42b4f7b3a2c0748adcf56aca590d8ff543",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 277,
+    "linhas_removidas": 132,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 45,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 226,
+        "linhas_removidas": 131
+      }
+    ],
+    "commits": [
+      {
+        "commit": "c66a10b2b96cf38de67ceb0c29d9ac02a900e1c0",
+        "autor": "andreh-m",
+        "data": "2026-11-30T08:03:45-03:00",
+        "mensagem": "Menu de perfil, duas abas, Conexão em três blocos e histórico de três métricas"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46405772186",
+    "diff": "https://github.com/andreh-m/base-offline/compare/1cfde33494df...c66a10b2b96c"
   }
 ]
