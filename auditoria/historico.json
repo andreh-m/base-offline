@@ -2066,5 +2066,238 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46530138302",
     "diff": "https://github.com/andreh-m/base-offline/compare/85a75cec02bf...3e71207e1ee2"
+  },
+  {
+    "build": 33,
+    "data_utc": "2026-11-30T23:23:21+00:00",
+    "commit": "83f3dd7016fefdd8eea90670fb8443518fc2cfe5",
+    "commit_base": "3e71207e1ee2aa4cd92f7f388c2470da81ff512c",
+    "entrega": "novo_apk",
+    "duracao_segundos": 74,
+    "bundle_bytes": 371380,
+    "bundle_sha256": "6b99a981536e568ad40dd91a1d604eb7a0ab4fac01eb902701ab88e54ab1def8",
+    "apk_bytes": 18076965,
+    "apk_sha256": "d411a0bbd4bf2f6d48dbb23f6955e0e2e89896387da90cfc611f0a3c8333a73a",
+    "linhas_adicionadas": 2739,
+    "linhas_removidas": 1666,
+    "arquivos": [
+      {
+        "arquivo": ".gitattributes",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 9,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".gitignore",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "Caddyfile",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "README.md",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "api/src/migracoes.js",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 69,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/WifiInfoPlugin.java",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/armazem.ts",
+        "linhas_adicionadas": 70,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 38,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/src/db/connector.ts",
+        "linhas_adicionadas": 25,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/db/database.ts",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/descoberta.ts",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/docs/01-visao-geral.md",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/02-funcionalidades.md",
+        "linhas_adicionadas": 35,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/03-codigo.md",
+        "linhas_adicionadas": 66,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-sincronizacao.md",
+        "linhas_adicionadas": 42,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/05-atualizacoes.md",
+        "linhas_adicionadas": 36,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/06-servidor.md",
+        "linhas_adicionadas": 53,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/documentacao.ts",
+        "linhas_adicionadas": 100,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/historicoSync.ts",
+        "linhas_adicionadas": 67,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/rede.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 35,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/trafego.ts",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 59,
+        "linhas_removidas": 1649
+      },
+      {
+        "arquivo": "app/src/ui/atualizacoes.ts",
+        "linhas_adicionadas": 185,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/auditoria.ts",
+        "linhas_adicionadas": 466,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/base.ts",
+        "linhas_adicionadas": 137,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/conexao.ts",
+        "linhas_adicionadas": 590,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/docs.ts",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/estoque.ts",
+        "linhas_adicionadas": 227,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync.ts",
+        "linhas_adicionadas": 229,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "db/backup.sh",
+        "linhas_adicionadas": 18,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 22,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "scripts/assinar-manifesto.mjs",
+        "linhas_adicionadas": 49,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/publicar-local.mjs",
+        "linhas_adicionadas": 7,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "83f3dd7016fefdd8eea90670fb8443518fc2cfe5",
+        "autor": "andreh-m",
+        "data": "2026-11-30T20:16:17-03:00",
+        "mensagem": "Otimizações: manifesto assinado, pacote sem wasm, backup, PowerSync fixo, logs, retenção, IndexedDB, IP na descoberta, documentação interna e ui.ts em módulos"
+      },
+      {
+        "commit": "f1378cca0a124be63d64989e1057d1e9d20de626",
+        "autor": "andreh-m",
+        "data": "2026-11-30T19:58:48-03:00",
+        "mensagem": "Histórico de sincronizações guardado no servidor e aba Auditoria > Sincronizações"
+      },
+      {
+        "commit": "285d5f36522eb3a7abb37844e826d794f78b433a",
+        "autor": "andreh-m",
+        "data": "2026-11-30T19:53:12-03:00",
+        "mensagem": "Bytes modificados na Auditoria e histórico de sincronização com bytes transferidos"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46535942633",
+    "diff": "https://github.com/andreh-m/base-offline/compare/3e71207e1ee2...83f3dd7016fe"
   }
 ]
