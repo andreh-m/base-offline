@@ -1824,5 +1824,72 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46521685734",
     "diff": "https://github.com/andreh-m/base-offline/compare/3e2acae2be9e...34ac2ba60b1b"
+  },
+  {
+    "build": 29,
+    "data_utc": "2026-11-30T22:04:00+00:00",
+    "commit": "38cab4fc0903196deb39f5020b289173bbd249d9",
+    "commit_base": "34ac2ba60b1bd76d455d3145a81324babba1a110",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 18,
+    "bundle_bytes": 3141678,
+    "bundle_sha256": "57be3d452b9093735b6b755713333a442d022c8f571e9634522d9263e0680ab2",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 125,
+    "linhas_removidas": 98,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 13
+      },
+      {
+        "arquivo": "app/src/db/database.ts",
+        "linhas_adicionadas": 0,
+        "linhas_removidas": 26
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/trafego.ts",
+        "linhas_adicionadas": 84,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 35,
+        "linhas_removidas": 58
+      }
+    ],
+    "commits": [
+      {
+        "commit": "38cab4fc0903196deb39f5020b289173bbd249d9",
+        "autor": "andreh-m",
+        "data": "2026-11-30T19:03:27-03:00",
+        "mensagem": "Conexão: download/upload = dados trafegados pelo app"
+      },
+      {
+        "commit": "eb3230c74b29f71dc7e17af49c6861894796bbe9",
+        "autor": "andreh-m",
+        "data": "2026-11-30T18:55:07-03:00",
+        "mensagem": "Changelog: faixas da Conexão"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46523156568",
+    "diff": "https://github.com/andreh-m/base-offline/compare/34ac2ba60b1b...38cab4fc0903"
   }
 ]
