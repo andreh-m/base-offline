@@ -1891,5 +1891,41 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46523156568",
     "diff": "https://github.com/andreh-m/base-offline/compare/34ac2ba60b1b...38cab4fc0903"
+  },
+  {
+    "build": 30,
+    "data_utc": "2026-11-30T22:06:19+00:00",
+    "commit": "ea170c746043b206f8ed9ae4504cf284fd751fe7",
+    "commit_base": "38cab4fc0903196deb39f5020b289173bbd249d9",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 22,
+    "bundle_bytes": 3141608,
+    "bundle_sha256": "26eb03c3f7e6a8269cab02822fa49960a48dc44b5bcde6c1ff100503adc6ee2d",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 5,
+    "linhas_removidas": 8,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 8
+      }
+    ],
+    "commits": [
+      {
+        "commit": "ea170c746043b206f8ed9ae4504cf284fd751fe7",
+        "autor": "andreh-m",
+        "data": "2026-11-30T19:05:40-03:00",
+        "mensagem": "Conexão: sem a faixa do sinal do Wi-Fi"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46523546388",
+    "diff": "https://github.com/andreh-m/base-offline/compare/38cab4fc0903...ea170c746043"
   }
 ]
