@@ -1701,5 +1701,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46405772186",
     "diff": "https://github.com/andreh-m/base-offline/compare/1cfde33494df...c66a10b2b96c"
+  },
+  {
+    "build": 26,
+    "data_utc": "2026-11-30T11:26:53+00:00",
+    "commit": "dca7dd2bac149db0613542f4cd032d48b47f69d6",
+    "commit_base": "c66a10b2b96cf38de67ceb0c29d9ac02a900e1c0",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 17,
+    "bundle_bytes": 3140778,
+    "bundle_sha256": "48b51079c3f7c46c2bea331e687559fcddad2307cc8e429372e814b5a3b40b40",
+    "apk_bytes": 18060581,
+    "apk_sha256": "9c13df917ba3bf75068b88d123d960c3cd5a0f76d0b8667ee8b65b1bb4582584",
+    "linhas_adicionadas": 199,
+    "linhas_removidas": 184,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 33,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 160,
+        "linhas_removidas": 184
+      }
+    ],
+    "commits": [
+      {
+        "commit": "dca7dd2bac149db0613542f4cd032d48b47f69d6",
+        "autor": "andreh-m",
+        "data": "2026-11-30T08:26:18-03:00",
+        "mensagem": "Gráfico único de Conexão com períodos e tipos; menu do perfil compacto"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46409343318",
+    "diff": "https://github.com/andreh-m/base-offline/compare/c66a10b2b96c...dca7dd2bac14"
   }
 ]
