@@ -75,7 +75,7 @@ export const config = {
   },
   /** Baixar atualizações automaticamente só em Wi-Fi (padrão: sim). */
   get atualizarSoWifi() {
-    return ler('atualizarSoWifi') !== '0';
+    return ler('atualizarSoWifi') === '1';
   },
   set atualizarSoWifi(valor: boolean) {
     gravar('atualizarSoWifi', valor ? '1' : '0');
@@ -100,7 +100,7 @@ export const config = {
   /** De quantos em quantos minutos verificar atualizações com o app aberto (0 = só ao abrir e ao voltar). */
   get intervaloAtualizacaoMin() {
     const v = Number(ler('intervaloAtualizacaoMin'));
-    return ler('intervaloAtualizacaoMin') !== '' && Number.isFinite(v) && v >= 0 ? v : 30;
+    return ler('intervaloAtualizacaoMin') !== '' && Number.isFinite(v) && v >= 0 ? v : 5;
   },
   set intervaloAtualizacaoMin(valor: number) {
     gravar('intervaloAtualizacaoMin', String(Math.max(0, Math.round(valor))));

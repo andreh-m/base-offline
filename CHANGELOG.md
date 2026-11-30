@@ -5,6 +5,11 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Atualizações totalmente automáticas: verificação a cada 5 min (padrão), download em qualquer rede (opção "só no Wi-Fi" desligada por padrão) e instalação assim que a pessoa não estiver digitando. Versões com APK abrem a instalação sozinhas (o Android pede a confirmação).
+- Ícone de conexão no tamanho dos demais, com as setas ↑↓ à esquerda das barras.
+- Aba Sincronização compacta: os três cartões cabem numa tela; intervalo do ping no cartão Conexão.
+
+## [19] — 29/11/2026
 - Aba Sincronização: um único cartão com o estado, os detalhes e o servidor (em "Editar servidor"); saíram a lista repetida, "Testar servidor" e "Pausar sincronização".
 - Ícone de conexão como o de dados do celular: barras de sinal pelo ping e setas ↑↓ que acendem ao enviar e receber.
 - Sem o efeito de "esticar" ao rolar até o topo ou o fim, que deformava as barras fixas.

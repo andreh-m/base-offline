@@ -371,7 +371,7 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 
 /* Ícone único de conexão: setas pela sincronização, barras pelo ping */
 .icone-conexao { display: grid; place-items: center; }
-.icone-conexao svg { width: 26px; height: 26px; overflow: visible; }
+.icone-conexao svg { width: 22px; height: 22px; }
 .ind-conexao .barras { color: var(--suave); }
 .ind-conexao[data-nivel='bom'] .barras { color: var(--entrada); }
 .ind-conexao[data-nivel='lento'] .barras { color: var(--aviso); }
@@ -399,3 +399,29 @@ html, body { overscroll-behavior: none; }
 .editar-servidor { margin-top: 1rem; border-top: 1px solid var(--linha); padding-top: .25rem; }
 .editar-servidor summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--primaria); font-weight: 650; cursor: pointer; }
 .editar-servidor .nota, .editar-servidor .formulario { margin-left: 0; margin-right: 0; }
+
+/* Sincronização compacta: os três cartões cabem numa tela de celular */
+.sync-compacta .cartao { margin: .55rem .75rem; padding: .75rem .85rem; }
+.sync-compacta .cartao-titulo { font-size: .95rem; }
+.sync-compacta .cartao-estado .estado-icone { width: 2.25rem; height: 2.25rem; }
+.sync-compacta .estado-titulo { font-size: 1rem; }
+.sync-compacta .estado-sub { font-size: .8rem; }
+.dados-sync { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .9rem; margin-top: .6rem; }
+.dados-sync p { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+.dados-sync span { color: var(--suave); font-size: .72rem; }
+.dados-sync b { font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-compacta .editar-servidor { margin-top: .5rem; padding-top: 0; }
+.sync-compacta .editar-servidor summary { min-height: 2.5rem; font-size: .88rem; }
+.sync-compacta .painel-conexao { font-size: .84rem; }
+.sync-compacta .painel-conexao p { margin: .1rem 0; }
+.sync-compacta .bs-grafico { margin: .2rem 0 0; }
+.sync-compacta .bs-legenda { font-size: .68rem; }
+.sync-compacta .bs-resumo { margin-top: .35rem !important; }
+.sync-compacta .cartao-cabecalho { margin-bottom: .1rem; }
+.cabecalho-acoes { display: flex; align-items: center; gap: .1rem; }
+.ping-intervalo { display: flex; align-items: center; gap: .35rem; color: var(--suave); font-size: .78rem; }
+.ping-intervalo select { min-height: 2.5rem; padding: .25rem .4rem; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: var(--tinta); font: inherit; font-size: .82rem; }
+.sync-compacta .cartao { margin: .45rem .75rem; padding: .65rem .85rem; }
+.sync-compacta .alternador button { min-height: 2rem; }
+.sync-compacta .mov-excluir { width: 2.5rem; height: 2.5rem; }
+.sync-compacta .editar-servidor summary { min-height: 2.25rem; }

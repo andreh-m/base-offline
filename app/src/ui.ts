@@ -84,13 +84,11 @@ const ICONE = {
  * as setas de envio (↑) e recebimento (↓), que acendem quando a sincronização envia ou recebe.
  */
 const iconeConexao = (barrasAcesas: number) =>
-  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <g class="barras" stroke-width="2.6">
-      ${[['M3 21v-3', 1], ['M7.5 21v-7', 2], ['M12 21v-11', 3], ['M16.5 21v-15', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
-    </g>
-    <g stroke-width="1.8">
-      <path class="seta-envio" d="M21 10V3.5M19.2 5.3L21 3.5l1.8 1.8"/>
-      <path class="seta-recebe" d="M21 13.5V20M19.2 18.2L21 20l1.8-1.8"/>
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path class="seta-envio" d="M4.5 10.5V3.5M2.5 5.5l2-2 2 2"/>
+    <path class="seta-recebe" d="M4.5 13.5v7M2.5 18.5l2 2 2-2"/>
+    <g class="barras">
+      ${[['M10 20.5v-3', 1], ['M13.5 20.5v-6.5', 2], ['M17 20.5v-10', 3], ['M20.5 20.5v-14', 4]].map(([d, n]) => `<path d="${d}"${Number(n) > barrasAcesas ? ' opacity=".25"' : ''}/>`).join('')}
     </g>
   </svg>`;
 const barrasConexao = (ms: number) => (ms < 100 ? 4 : ms < 250 ? 3 : ms < 500 ? 2 : 1);
@@ -220,7 +218,7 @@ function graficoHistorico(janelaMin: number) {
   const medias = grupos.map((g) => (g.n ? g.soma / g.n : 0));
   const total = grupos.reduce((a, g) => ({ n: a.n + g.n, f: a.f + g.f, soma: a.soma + g.soma, max: Math.max(a.max, g.max) }), { n: 0, f: 0, soma: 0, max: 0 });
   const max = Math.max(50, ...medias) * 1.15;
-  const L = 300, A = 72, m = 4, larg = (L - 2 * m) / colunas;
+  const L = 300, A = 46, m = 3, larg = (L - 2 * m) / colunas;
   const barras = grupos
     .map((g, i) => {
       const x = (m + i * larg).toFixed(1);
@@ -235,7 +233,7 @@ function graficoHistorico(janelaMin: number) {
   const pctFalha = total.n + total.f ? Math.round((total.f * 100) / (total.n + total.f)) : 0;
   return `<svg class="bs-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Histórico do ping: média ${total.n ? Math.round(total.soma / total.n) : '—'} ms, máximo ${total.max} ms, ${pctFalha}% sem resposta">
       <line x1="${m}" x2="${L - m}" y1="${A - m}" y2="${A - m}" class="bs-eixo"/>${barras}
-      <text x="${L - m}" y="16" class="bs-escala">${Math.round(max)} ms</text>
+      <text x="${L - m}" y="9" class="bs-escala">${Math.round(max)} ms</text>
     </svg>
     <p class="bs-legenda bs-eixo-tempo"><span>${hora(agora - janelaMin + 1)}</span><span>agora</span></p>
     <p class="bs-resumo"><span><b>${total.n ? Math.round(total.soma / total.n) : '—'} ms</b> média</span><span><b>${total.max || '—'} ms</b> pior</span><span><b>${pctFalha}%</b> sem resposta</span><span><b>${total.n + total.f}</b> medições</span></p>`;
@@ -284,7 +282,7 @@ function textoPing() {
 
 /** Gráfico de linha do ping (últimas medições) com a média tracejada; falhas como marcas vermelhas. */
 function graficoPing(serie: (number | null)[], mediaMs: number | null) {
-  const L = 240, A = 64, m = 4;
+  const L = 300, A = 46, m = 3;
   if (serie.length < 2) return `<p class="bs-vazio">Coletando medições…</p>`;
   const valores = serie.filter((v): v is number => v != null);
   const max = Math.max(50, ...valores, mediaMs ?? 0) * 1.15;
@@ -309,9 +307,9 @@ function graficoPing(serie: (number | null)[], mediaMs: number | null) {
     ${linhaMedia}
     ${trechos.map((p) => `<polyline points="${p}" class="bs-linha"/>`).join('')}
     ${falhas}
-    <text x="${L - m}" y="11" class="bs-escala">${Math.round(max)} ms</text>
+    <text x="${L - m}" y="9" class="bs-escala">${Math.round(max)} ms</text>
   </svg>
-  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições (a cada ${config.intervaloPingSeg} s)</p>`;
+  <p class="bs-legenda"><i class="bs-l-ping"></i>ping <i class="bs-l-media"></i>média · últimas ${serie.length} medições</p>`;
 }
 
 const barras = (nivel: number, niveis: number) =>
@@ -360,10 +358,10 @@ function conteudoBalao() {
         ? 'medindo…'
         : `${i.ms} ms${i.medicoes.length > 1 ? ` · média ${mediaInternet} ms` : ''}`;
   const qualidade = !conexao.online || i.falhou ? 'ruim' : i.ms == null ? '' : i.ms < 150 ? 'boa' : i.ms < 400 ? 'regular' : 'ruim';
-  partes.push(`<p><b>Internet</b> ${qualidade ? `<span class="bs-q bs-q-${qualidade}">${qualidade}</span> ` : ''}${esc(latencia)}</p>`);
-  if (est && (est.tipo || est.mbps)) {
-    partes.push(`<p class="bs-sub bs-suave">Estimativa do Android: ${est.tipo ? esc(est.tipo.toUpperCase()) : ''}${est.mbps ? ` · ~${String(est.mbps).replace('.', ',')} Mbps` : ''}${est.rtt ? ` · ${est.rtt} ms` : ''}</p>`);
-  }
+  const estimativa = est && (est.tipo || est.mbps)
+    ? ` <span class="bs-suave">· ${est.tipo ? esc(est.tipo.toUpperCase()) : ''}${est.mbps ? ` ~${String(est.mbps).replace('.', ',')} Mbps` : ''}</span>`
+    : '';
+  partes.push(`<p><b>Internet</b> ${qualidade ? `<span class="bs-q bs-q-${qualidade}">${qualidade}</span> ` : ''}${esc(latencia)}${estimativa}</p>`);
   return partes.join('');
 }
 
@@ -658,17 +656,18 @@ const telaSync: Tela = (signal) => {
   definirTopo('Sincronização', { aba: 'sync' });
   const tela = $('#tela');
   tela.innerHTML = `
+    <div class="sync-compacta">
     <section class="cartao cartao-sync" aria-labelledby="s-titulo">
       <div class="cartao-estado">
         <span class="estado-icone ind-sync">${ICONE.sync}</span>
         <div><p class="estado-titulo" id="s-titulo"></p><p class="estado-sub" id="s-sub"></p></div>
       </div>
-      <dl class="detalhes detalhes-cartao">
-        <dt>Última sincronização</dt><dd id="s-ultima"></dd>
-        <dt>Aguardando envio</dt><dd id="s-pend"></dd>
-        <dt>Erro</dt><dd id="s-erro"></dd>
-        <dt>Este aparelho</dt><dd class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo)}</dd>
-      </dl>
+      <div class="dados-sync">
+        <p><span>Última sincronização</span><b id="s-ultima"></b></p>
+        <p><span>Aguardando envio</span><b id="s-pend"></b></p>
+        <p><span>Erro</span><b id="s-erro"></b></p>
+        <p><span>Este aparelho</span><b class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo.slice(0, 8))}</b></p>
+      </div>
       <details class="editar-servidor" ${config.completa ? '' : 'open'}>
         <summary>${config.completa ? 'Editar servidor' : 'Configurar servidor'}</summary>
         <p class="nota">Os dados ficam salvos neste aparelho e o app funciona sem internet. O servidor serve para trocar dados com outros aparelhos.</p>
@@ -685,28 +684,33 @@ const telaSync: Tela = (signal) => {
     </section>
 
     <section class="cartao painel-conexao" aria-labelledby="t-conexao">
-      <h2 class="cartao-titulo" id="t-conexao">Conexão</h2>
+      <div class="cartao-cabecalho">
+        <h2 class="cartao-titulo" id="t-conexao">Conexão</h2>
+        <label class="ping-intervalo">Ping a cada
+          <select id="s-intervalo-ping">
+            ${OPCOES_PING_SEG.map((s) => `<option value="${s}" ${s === config.intervaloPingSeg ? 'selected' : ''}>${s} s</option>`).join('')}
+          </select>
+        </label>
+      </div>
       <div id="painel-conexao"></div>
     </section>
 
     <section class="cartao painel-conexao" aria-labelledby="t-historico">
       <div class="cartao-cabecalho">
         <h2 class="cartao-titulo" id="t-historico">Histórico do ping</h2>
-        <div class="alternador" role="group" aria-label="Período">
-          <button type="button" data-janela="60" aria-pressed="true">1 h</button>
-          <button type="button" data-janela="1440" aria-pressed="false">24 h</button>
+        <div class="cabecalho-acoes">
+          <div class="alternador" role="group" aria-label="Período">
+            <button type="button" data-janela="60" aria-pressed="true">1 h</button>
+            <button type="button" data-janela="1440" aria-pressed="false">24 h</button>
+          </div>
+          <button class="mov-excluir" type="button" id="s-limpar-ping" aria-label="Limpar histórico do ping" title="Limpar histórico do ping">${ICONE.lixeira}</button>
         </div>
       </div>
       <div id="historico-ping"></div>
-      <button class="botao-texto" type="button" id="s-limpar-ping">Limpar histórico do ping</button>
     </section>
+    </div>
 
-    <label class="opcao opcao-select">
-      <span>Medir o ping do servidor<small>O resultado aparece no indicador do topo e nos gráficos acima.</small></span>
-      <select id="s-intervalo-ping">
-        ${OPCOES_PING_SEG.map((s) => `<option value="${s}" ${s === config.intervaloPingSeg ? 'selected' : ''}>A cada ${s} s</option>`).join('')}
-      </select>
-    </label>
+
 `;
 
   enquantoAberta(signal, aoIndicadores, () => {
@@ -716,7 +720,7 @@ const telaSync: Tela = (signal) => {
     $('#s-titulo', tela).textContent = texto;
     $('#s-sub', tela).textContent = !config.completa ? 'Configure um servidor abaixo para sincronizar.' : config.servidor;
     $('#s-ultima', tela).textContent = s?.lastSyncedAt ? fmtData.format(s.lastSyncedAt) : 'Nunca';
-    $('#s-pend', tela).textContent = qtdPendentes ? `${qtdPendentes} alteração(ões)` : 'Nada';
+    $('#s-pend', tela).textContent = qtdPendentes ? `${qtdPendentes} ${qtdPendentes === 1 ? 'alteração' : 'alterações'}` : 'Nada';
     const erro = s?.dataFlowStatus.downloadError ?? s?.dataFlowStatus.uploadError;
     $('#s-erro', tela).textContent = erro ? erro.message : 'Nenhum';
   });
@@ -760,6 +764,7 @@ const telaSync: Tela = (signal) => {
     config.intervaloPingSeg = Number((e.target as HTMLSelectElement).value);
     reiniciarPing();
     toast(`Ping a cada ${config.intervaloPingSeg} s`);
+    pintarIndicadores();
   });
   $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -813,7 +818,7 @@ const telaAtualizacoes: Tela = (signal) => {
 
     <label class="opcao">
       <input type="checkbox" id="a-wifi" ${config.atualizarSoWifi ? 'checked' : ''} />
-      <span>Baixar atualizações automaticamente só no Wi-Fi<small>Em dados móveis, o app mostra o tamanho e espera você tocar em “Baixar agora”.</small></span>
+      <span>Baixar atualizações só no Wi-Fi<small>Desligado (padrão): o app verifica, baixa e instala sozinho em qualquer rede. Ligado: em dados móveis, espera você tocar em “Baixar agora”.</small></span>
     </label>
 
     <label class="opcao opcao-select">

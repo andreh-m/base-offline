@@ -21,7 +21,7 @@ import { config } from './config';
 const MANIFESTO = 'https://andreh-m.github.io/base-offline/latest.json';
 export const PAGINA_APK = 'https://github.com/andreh-m/base-offline/releases/latest';
 /** Opções do intervalo de verificação, em minutos (0 = só ao abrir e ao voltar para o app). */
-export const OPCOES_INTERVALO_MIN = [5, 15, 30, 60, 0];
+export const OPCOES_INTERVALO_MIN = [1, 5, 15, 30, 60, 0];
 const CHAVE_ESTADO = 'atualizacao.estado';
 const CHAVE_PENDENTE = 'atualizacao.pendente';
 const CHAVE_APLICADAS = 'atualizacao.aplicadas';
@@ -294,6 +294,22 @@ async function baixar() {
     baixadaDe
   } satisfies RegistroAtualizacao);
   atualizar({ status: 'pronta', progresso: null, inicioDownload: null });
+  aplicarQuandoLivre();
+}
+
+/**
+ * Instalação automática: aplica a versão baixada assim que a pessoa não estiver digitando
+ * (o app recarrega na versão nova). Em segundo plano, o próprio plugin aplica ao voltar.
+ */
+function aplicarQuandoLivre() {
+  const tentar = () => {
+    if (estado.status !== 'pronta') return;
+    const ativo = document.activeElement as HTMLElement | null;
+    const digitando = ativo != null && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
+    if (digitando || document.hidden) return void setTimeout(tentar, 5000);
+    aplicarAgora();
+  };
+  setTimeout(tentar, 3000);
 }
 
 // ── APK de versões que exigem instalação ─────────────────────────────────
@@ -325,6 +341,8 @@ async function baixarApk() {
       inicioDownload: null,
       fonteDownload: r.origem === 'cache' ? estado.fonteDownload : local && r.origem === local ? 'local' : 'github'
     });
+    // Abre a instalação sozinha; o Android sempre pede a confirmação final da pessoa
+    if (!document.hidden) instalarApk().catch(() => {});
   } catch (err) {
     atualizar({ status: 'erro', progresso: null, inicioDownload: null, erro: String((err as Error)?.message ?? err) });
   }
