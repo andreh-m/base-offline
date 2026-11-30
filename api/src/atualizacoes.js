@@ -22,7 +22,8 @@ const PASTA = process.env.ATUALIZACOES_PASTA || '/data/atualizacoes';
 // Intervalo entre buscas no GitHub, em minutos (ATUALIZACOES_INTERVALO_MIN no .env; padrão 10, mínimo 1)
 const INTERVALO_MIN = Math.max(1, Number(process.env.ATUALIZACOES_INTERVALO_MIN) || 10);
 const INTERVALO_MS = INTERVALO_MIN * 60 * 1000;
-const ARQUIVO_BUNDLE = /^bundle-\d+\.zip$/;
+// Versões publicadas só no servidor local têm decimal (ex.: bundle-28.1.zip, ver scripts/publicar-local.mjs)
+const ARQUIVO_BUNDLE = /^bundle-\d+(\.\d+)?\.zip$/;
 const ARQUIVO_APK = /^estoque-\d+\.apk$/;
 
 let ultimaTentativa = null;
@@ -78,6 +79,11 @@ export async function espelhar() {
     if (!remoto?.version || !remoto?.url || !remoto?.checksum) throw new Error('Manifesto da origem incompleto');
 
     const atual = await manifestoLocal();
+    // Versão publicada só no servidor local, mais nova que a do GitHub: fica até o GitHub passar dela
+    if (atual?.local && Number(atual.version) > Number(remoto.version)) {
+      ultimoErro = null;
+      return;
+    }
     const arquivo = `bundle-${remoto.version}.zip`;
     const urlPacote = new URL(remoto.url, ORIGEM).href;
     if (!(atual?.checksum === remoto.checksum && (await existe(arquivo)))) {

@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Topo: ícone só com as barras do ping do servidor (sem setas e sem Wi-Fi/4G), na cor da qualidade.
+- Conexão: mini cards com valor atual e média do período (Servidor, Internet, Download, Upload); período num seletor (Minuto/Hora/Dia/Semana/Mês); zoom (pinça, roda do mouse) e deslizar para os lados no gráfico, toque duplo volta; blocos quadrados; intervalo do ping da internet ajustável.
+- Atualizações: o app consulta primeiro o servidor local e só vai ao GitHub se ele não tiver versão mais nova. `scripts/publicar-local.mjs` publica uma versão só no servidor local (29 → 29.1…).
 - Conexão: sem a faixa do sinal do Wi-Fi; o gráfico fica com Ping (servidor e internet) e Dados (download e upload). O sinal continua no ícone do topo.
 - Conexão: a faixa Download/Upload passa a mostrar o volume de dados trafegado pelo app (sincronização, API, pings, atualizações), em B/KB/MB por coluna e total do período à direita. O teste de velocidade com o servidor (`/api/velocidade`) saiu.
 - Conexão: sem as colunas de resumo; o gráfico tem três faixas — Ping (servidor e internet juntos), Wi-Fi e Velocidade (download e upload juntos) — com o valor atual de cada série à direita, na cor da qualidade. Barras lado a lado e blocos em duas linhas quando a faixa tem duas séries.

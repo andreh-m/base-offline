@@ -97,6 +97,14 @@ export const config = {
   set intervaloPingSeg(valor: number) {
     gravar('intervaloPingSeg', String(Math.max(1, Math.round(valor))));
   },
+  /** De quantos em quantos segundos medir o ping da internet (padrão 5). */
+  get intervaloInternetSeg() {
+    const v = Number(ler('intervaloInternetSeg'));
+    return Number.isFinite(v) && v >= 1 ? v : 5;
+  },
+  set intervaloInternetSeg(valor: number) {
+    gravar('intervaloInternetSeg', String(Math.max(1, Math.round(valor))));
+  },
   /** De quantos em quantos minutos verificar atualizações com o app aberto (0 = só ao abrir e ao voltar). */
   get intervaloAtualizacaoMin() {
     const v = Number(ler('intervaloAtualizacaoMin'));

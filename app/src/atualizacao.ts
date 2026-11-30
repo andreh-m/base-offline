@@ -13,8 +13,8 @@ import { config } from './config';
  * ou na próxima abertura. Cada atualização aplicada fica registrada neste aparelho com tamanho
  * e tempo gasto.
  *
- * Qual é a versão mais nova: com internet, decide sempre o GitHub Pages (fonte oficial).
- * Sem internet, vale a versão mais nova do espelho do servidor local (/api/atualizacoes).
+ * Qual é a versão mais nova: primeiro o servidor local (/api/atualizacoes); se ele tiver versão
+ * mais nova que a instalada, atualiza pela rede local. Senão, o GitHub Pages (fonte oficial).
  * O download sai do servidor local quando ele tem a mesma versão e checksum (rede local,
  * sem gastar internet); se falhar, tenta pelo GitHub, e vice-versa (ver api/src/atualizacoes.js).
  */
@@ -227,34 +227,34 @@ async function lerManifesto(endereco: string, fonte: FonteAtualizacao, timeoutMs
   };
 }
 
-/** Consulta o espelho local e o GitHub ao mesmo tempo e fica com a versão maior (no empate, o local). */
 /**
- * Com internet, o GitHub define a versão; sem internet, o espelho local.
- * Prepara também de onde baixar: o servidor local primeiro, se tiver a mesma versão e checksum.
+ * Rede local primeiro: se o servidor local tem versão mais nova que a instalada (espelhada do
+ * GitHub ou publicada só nele, ver scripts/publicar-local.mjs), atualiza por ele, sem consultar
+ * a internet. Só quando o servidor não responde ou não tem nada mais novo, consulta o GitHub.
+ * O download sai do servidor local quando ele tem a mesma versão e checksum; se falhar, do GitHub.
  */
 async function buscarManifesto(): Promise<Manifesto> {
-  const [github, local] = await Promise.allSettled([
-    lerManifesto(MANIFESTO, 'github', 15000),
-    config.servidor
-      ? lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000)
-      : Promise.reject(new Error('Sem servidor local'))
-  ]);
-  const doLocal = local.status === 'fulfilled' ? local.value : null;
+  const doLocal = config.servidor ? await lerManifesto(`${config.servidor}/api/atualizacoes/latest.json`, 'local', 5000).catch(() => null) : null;
   manifestoDoServidor = doLocal;
   // Do espelho, baixa primeiro o pacote local (rede local) e, se falhar, o endereço do GitHub
   const peloLocal = (m: Manifesto): Manifesto[] =>
     m.url_local && m.url_local !== m.url ? [{ ...m, url: m.url_local }, { ...m, fonte: 'github' }] : [m];
-  if (github.status === 'fulfilled') {
-    const m = github.value;
-    const localIgual = doLocal && doLocal.version === m.version && doLocal.checksum === m.checksum;
-    fontesDownload = localIgual ? [...peloLocal(doLocal).slice(0, 1), m] : [m];
-    return m;
-  }
-  if (doLocal) {
+  if (doLocal && maior(doLocal.version, VERSAO)) {
     fontesDownload = peloLocal(doLocal);
     return doLocal;
   }
-  throw github.reason;
+  try {
+    const m = await lerManifesto(MANIFESTO, 'github', 15000);
+    const localIgual = doLocal && doLocal.version === m.version && doLocal.checksum === m.checksum;
+    fontesDownload = localIgual ? [...peloLocal(doLocal).slice(0, 1), m] : [m];
+    return m;
+  } catch (err) {
+    if (doLocal) {
+      fontesDownload = peloLocal(doLocal);
+      return doLocal;
+    }
+    throw err;
+  }
 }
 
 async function baixar() {

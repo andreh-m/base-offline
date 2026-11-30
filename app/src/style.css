@@ -387,10 +387,12 @@ a.versao-app { text-decoration: none; margin-left: .15rem; }
 
 /* Sem o "esticar" do Android ao chegar no topo ou no fim (deformava as barras fixas) */
 
-/* Ícone de conexão: barras pelo ping; setas ↑↓ acendem ao enviar/receber */
+/* Ícone único do topo: só as barras do ping do servidor, na cor da qualidade */
+.ind-conexao { color: var(--suave); }
 .ind-conexao svg { animation: none !important; }
-.ind-conexao .seta-envio, .ind-conexao .seta-recebe { opacity: .3; transition: opacity .2s; }
-.ind-conexao[data-envio='1'] .seta-envio, .ind-conexao[data-recebe='1'] .seta-recebe { opacity: 1; }
+.ind-conexao[data-nivel='bom'] { color: var(--entrada); }
+.ind-conexao[data-nivel='lento'] { color: var(--aviso); }
+.ind-conexao[data-nivel='ruim'] { color: var(--saida); }
 
 /* Cartão único de sincronização (estado + detalhes + servidor) */
 .cartao-sync .cartao-estado { display: flex; align-items: center; gap: .9rem; }
@@ -551,3 +553,27 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .bs-grafico-unico .bs-ponto, .bs-grafico-unico .bs-barra { fill: var(--serie); opacity: .9; }
 .bs-eixo-unico { padding: 0 calc(56 / 300 * 100%) 0 calc(54 / 300 * 100%); }
 .bs-acao { display: block; margin-top: .2rem; }
+
+/* Período do gráfico como seletor; zoom (pinça/roda/arrastar) e aviso de trecho ampliado */
+.seletor-periodo { min-height: 1.9rem; padding: 0 .4rem; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao, transparent); color: inherit; font: inherit; font-size: .8rem; font-weight: 650; }
+.bs-grafico-unico { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.bs-grafico-unico:active { cursor: grabbing; }
+.bs-zoom { display: inline-flex; align-items: center; gap: .35rem; margin-top: .3rem; padding: .15rem .55rem; border: 0; border-radius: 999px; background: var(--fundo); color: var(--primaria); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.bs-zoom b { opacity: .7; }
+
+.ind-conexao[data-nivel=''] { color: var(--suave); }
+
+/* Conexão: mini cards com valor atual e média do período */
+.minicards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; margin: .2rem 0 .1rem; }
+.minicard { display: flex; flex-direction: column; min-width: 0; padding: .35rem .45rem; border-radius: 10px; background: var(--fundo); }
+.minicard-nome { display: flex; align-items: center; gap: .25rem; color: var(--suave); font-size: .66rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.minicard-nome i { flex: none; width: .45rem; height: .45rem; border-radius: 50%; }
+.minicard-nome .bs-cor-1 { background: var(--primaria); }
+.minicard-nome .bs-cor-2 { background: var(--internet); }
+.minicard-atual { font-size: .95rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.minicard-atual.nv-bom { color: var(--entrada); }
+.minicard-atual.nv-lento { color: var(--aviso); }
+.minicard-atual.nv-ruim { color: var(--saida); }
+.minicard-media { color: var(--suave); font-size: .64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.bs-eixo-unico { padding: 0 calc(2 / 300 * 100%) 0 calc(50 / 300 * 100%); }
+@media (max-width: 360px) { .minicards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
