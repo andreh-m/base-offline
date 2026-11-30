@@ -63,8 +63,23 @@ export const config = {
     }
     return id;
   },
+  /** Modo usuário (servidor na nuvem): chave de renovação do login, guardada no lugar da senha. */
+  get renovacao() {
+    return ler('renovacao');
+  },
+  get usuario() {
+    return ler('usuario');
+  },
+  entrou(usuario: string, renovacao: string) {
+    gravar('usuario', usuario);
+    gravar('renovacao', renovacao);
+  },
+  sair() {
+    gravar('usuario', '');
+    gravar('renovacao', '');
+  },
   get completa() {
-    return Boolean(this.servidor && this.appKey);
+    return Boolean(this.servidor && (this.appKey || this.renovacao));
   },
   /** Sincronização pausada manualmente (útil para simular um aparelho sem conexão). */
   get pausada() {

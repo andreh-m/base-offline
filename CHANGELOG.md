@@ -5,6 +5,9 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Servidor na nuvem: `docker-compose.nuvem.yml` + `.env.nuvem.example` (HTTPS automático, Adminer desligado, token de 1 h).
+- Login por usuário (`AUTENTICACAO=usuario`): `POST /api/auth/login`, acesso revogável por aparelho (chave de renovação guardada como hash), limite de 5 tentativas por 15 min, gerência com `node src/usuarios.js`. O app detecta o modo do servidor e mostra usuário/senha no lugar da chave; "Sair deste aparelho". Modo `chave` (rede local) continua o padrão.
+- Documentação: tópico Nuvem; autenticação em Dados e sincronização e Servidor.
 - **Exige APK (v34)**: notificação com barra de progresso do download e da instalação das atualizações (pacote e APK); sem o APK novo, só a mensagem final.
 - Documentação interna técnica e visual: Arquitetura, Estrutura do código, Dados e sincronização, Atualizações, Servidor, Rede e métricas; diagramas de fluxo e de camadas desenhados pelo próprio app.
 - Segurança: manifesto de atualização assinado (ECDSA P-256; pipeline com o segredo `ATUALIZACAO_CHAVE_PRIVADA`, publicação local com `.chaves/`); o app só aceita versão decidida pelo servidor local (http) com assinatura válida.

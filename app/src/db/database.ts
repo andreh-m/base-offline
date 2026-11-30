@@ -32,6 +32,23 @@ export function consultarApi<T>(caminho: string): Promise<T> {
   return connector.consultar<T>(caminho);
 }
 
+/** Login no servidor (modo usuário). */
+export function entrar(usuario: string, senha: string) {
+  return connector.entrar(usuario, senha);
+}
+
+/** Como o servidor autentica: 'chave' (APP_KEY, rede local) ou 'usuario' (login, nuvem). */
+export async function modoAutenticacao(servidor: string): Promise<'chave' | 'usuario' | null> {
+  try {
+    const r = await fetch(`${servidor.replace(/\/+$/, '')}/api/descoberta`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    const j = (await r.json()) as { servico?: string; autenticacao?: string };
+    if (j.servico !== 'base-offline') return null;
+    return j.autenticacao === 'usuario' ? 'usuario' : 'chave';
+  } catch {
+    return null;
+  }
+}
+
 /** POST autenticado na API do servidor (precisa de conexão). */
 export function postarApi<T>(caminho: string, corpo: unknown): Promise<T> {
   return connector.postar<T>(caminho, corpo);

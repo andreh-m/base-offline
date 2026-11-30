@@ -22,7 +22,8 @@ adminer | Administração do banco (:8091, só local)
 |---|---|---|
 | `GET /api/health` | — | Ping |
 | `GET /api/descoberta` | — | Identificação na rede |
-| `POST /api/auth/token` | APP_KEY | Token do aparelho |
+| `POST /api/auth/login` | Usuário e senha | Login do aparelho (modo usuario) |
+| `POST /api/auth/token` | APP_KEY ou renovação | Token do aparelho |
 | `POST /api/upload` | Token | Fila de alterações |
 | `GET /api/auditoria` | Token | Trilha de alterações |
 | `POST/GET /api/sincronizacoes` | Token | Histórico de sincronizações |
@@ -37,6 +38,8 @@ adminer | Administração do banco (:8091, só local)
 | `ATUALIZACOES_INTERVALO_MIN` | 10 | Espelhamento do GitHub |
 | `RETENCAO_SINCRONIZACOES_DIAS` | 180 | Histórico de sincronizações |
 | `BACKUP_DIAS` | 14 | Backups guardados |
+| `AUTENTICACAO` | chave | `chave` (rede local) ou `usuario` (nuvem) |
+| `TOKEN_HORAS` | 12 | Validade do token de sincronização |
 
 ## Operação
 

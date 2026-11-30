@@ -1,4 +1,4 @@
-import { conectar, postarApi } from '../db/database';
+import { conectar, postarApi, entrar, modoAutenticacao } from '../db/database';
 import { fmtBytes } from '../trafego';
 import { historicoSync, aoMudarHistoricoSync, pendentesServidor, marcarNoServidor } from '../historicoSync';
 import { config, gravarLocal } from '../config';
@@ -53,10 +53,19 @@ export const telaSync: Tela = (signal) => {
             <input name="servidor" type="url" inputmode="url" required placeholder="http://192.168.0.10" value="${esc(config.servidor)}" />
           </label>
           <button class="botao" type="button" id="b-procurar-servidor">Procurar servidor na rede</button>
-          <label>Chave do app
-            <input name="appKey" required autocomplete="off" value="${esc(config.appKey)}" />
-          </label>
+          <p class="nota" id="s-modo"></p>
+          <div id="campos-chave">
+            <label>Chave do app
+              <input name="appKey" autocomplete="off" value="${esc(config.appKey)}" />
+            </label>
+          </div>
+          <div id="campos-usuario" hidden>
+            <p class="nota" id="s-conectado"></p>
+            <label>Usuário<input name="usuario" autocomplete="username" autocapitalize="none" value="${esc(config.usuario)}" /></label>
+            <label>Senha<input name="senha" type="password" autocomplete="current-password" /></label>
+          </div>
           <button class="botao botao-primario" type="submit">Salvar e conectar</button>
+          <button class="botao" type="button" id="b-sair" hidden>Sair deste aparelho</button>
         </form>
       </details>
     </section>
@@ -197,11 +206,59 @@ export const telaSync: Tela = (signal) => {
   signal.addEventListener('abort', () => definirAoProgressoDescoberta(() => {}));
   pintarProcurar();
   botaoProcurar.addEventListener('click', () => descobrirServidor(true));
-  $<HTMLFormElement>('#form-config', tela).addEventListener('submit', async (e) => {
+  // Modo do servidor: chave do app (rede local) ou usuário e senha (nuvem). Perguntado ao servidor.
+  const form = $<HTMLFormElement>('#form-config', tela);
+  const campoServidor = form.elements.namedItem('servidor') as HTMLInputElement;
+  let modo: 'chave' | 'usuario' = config.renovacao ? 'usuario' : 'chave';
+  const pintarModo = () => {
+    $('#campos-chave', tela).hidden = modo !== 'chave';
+    $('#campos-usuario', tela).hidden = modo !== 'usuario';
+    $('#s-modo', tela).textContent = modo === 'usuario' ? 'Este servidor pede usuário e senha.' : '';
+    $('#s-conectado', tela).textContent = config.renovacao ? `Conectado como ${config.usuario}. Para trocar, entre com outro usuário.` : '';
+    $<HTMLButtonElement>('#b-sair', tela).hidden = !config.renovacao;
+  };
+  const detectarModo = async () => {
+    const url = campoServidor.value.trim();
+    if (!url) return;
+    const m = await modoAutenticacao(url);
+    if (m && !signal.aborted) {
+      modo = m;
+      pintarModo();
+    }
+  };
+  pintarModo();
+  detectarModo();
+  campoServidor.addEventListener('change', detectarModo);
+  $('#b-sair', tela).addEventListener('click', async () => {
+    config.sair();
+    await conectar();
+    atualizarPendentes();
+    pintarModo();
+    toast('Saiu deste aparelho. Os dados locais continuam aqui.');
+  });
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target as HTMLFormElement);
-    config.salvar(String(f.get('servidor')), String(f.get('appKey')));
+    const f = new FormData(form);
+    const servidor = String(f.get('servidor'));
+    if (modo === 'usuario') {
+      const usuario = String(f.get('usuario') ?? '').trim();
+      const senha = String(f.get('senha') ?? '');
+      if (!usuario || (!senha && !config.renovacao)) return toast('Informe usuário e senha', 'erro');
+      config.definirServidor(servidor);
+      if (senha) {
+        try {
+          await entrar(usuario, senha);
+        } catch (err) {
+          return toast(`Não entrou: ${(err as Error).message}`, 'erro');
+        }
+        (form.elements.namedItem('senha') as HTMLInputElement).value = '';
+      }
+    } else {
+      if (!String(f.get('appKey') ?? '').trim()) return toast('Informe a chave do app', 'erro');
+      config.salvar(servidor, String(f.get('appKey')));
+    }
     config.pausada = false;
+    pintarModo();
     await conectar();
     atualizarPendentes();
     toast('Configuração salva. Conectando…');

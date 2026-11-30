@@ -489,7 +489,7 @@ export async function descobrirServidor(manual = false) {
   }
   config.definirServidor(achado);
   falhasSeguidas = 0;
-  toast(`Servidor encontrado em ${new URL(achado).host}${config.appKey ? '' : '. Falta a chave do app'}`);
+  toast(`Servidor encontrado em ${new URL(achado).host}${config.completa ? '' : '. Falta entrar (chave do app ou usuário)'}`);
   const campo = document.querySelector<HTMLInputElement>('#form-config [name="servidor"]');
   if (campo) campo.value = achado;
   await conectar();

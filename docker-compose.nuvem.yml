@@ -1,0 +1,23 @@
+# Servidor na nuvem (complementa o docker-compose.yml). Use com o .env da nuvem (.env.nuvem.example):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.nuvem.yml up -d --build
+#
+# Diferenças para a rede local:
+# - HTTPS automático pelo Caddy (domínio em SITE_ADDRESS; portas 80 e 443 abertas na VM)
+# - Login por usuário e senha, com acesso revogável por aparelho (AUTENTICACAO=usuario)
+# - Tokens de sincronização curtos (1 h), para a revogação valer rápido
+# - Adminer não sobe (administração do banco só por túnel SSH, se precisar)
+services:
+  caddy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+
+  api:
+    environment:
+      AUTENTICACAO: usuario
+      TOKEN_HORAS: ${TOKEN_HORAS:-1}
+
+  adminer:
+    profiles: ["admin"] # só sobe com --profile admin

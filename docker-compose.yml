@@ -46,6 +46,9 @@ services:
       APP_KEY: ${APP_KEY}
       ATUALIZACOES_INTERVALO_MIN: ${ATUALIZACOES_INTERVALO_MIN:-10}
       RETENCAO_SINCRONIZACOES_DIAS: ${RETENCAO_SINCRONIZACOES_DIAS:-180}
+      # chave (rede local, APP_KEY compartilhada) | usuario (nuvem: login por usuário, acesso revogável)
+      AUTENTICACAO: ${AUTENTICACAO:-chave}
+      TOKEN_HORAS: ${TOKEN_HORAS:-12}
     volumes:
       # Espelho das atualizações do app para os aparelhos da rede local
       - atualizacoes:/data/atualizacoes

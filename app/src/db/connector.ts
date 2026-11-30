@@ -20,16 +20,36 @@ export class Connector implements PowerSyncBackendConnector {
   constructor(private aoRejeitar: (r: Rejeicao[]) => void = () => {}) {}
 
   private async pedirToken(): Promise<string> {
+    // Modo chave: APP_KEY. Modo usuário (nuvem): chave de renovação recebida no login
     const res = await fetch(`${config.servidor}/api/auth/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ app_key: config.appKey, device_id: config.dispositivo })
+      body: JSON.stringify({ app_key: config.appKey || undefined, renovacao: config.renovacao || undefined, device_id: config.dispositivo })
     });
-    if (res.status === 401) throw new Error('Chave do app recusada pelo servidor');
+    if (res.status === 401) {
+      const { erro, login } = (await res.json().catch(() => ({}))) as { erro?: string; login?: boolean };
+      if (login && config.renovacao) config.sair(); // acesso revogado: pede login de novo
+      throw new Error(erro ?? 'Chave do app recusada pelo servidor');
+    }
+    if (res.status === 429) throw new Error('Muitas tentativas; aguarde alguns minutos');
     if (!res.ok) throw new Error(`Servidor respondeu ${res.status} ao pedir token`);
     const { token } = await res.json();
     this.token = token;
     return token;
+  }
+
+  /** Login (modo usuário): guarda a chave de renovação, nunca a senha. */
+  async entrar(usuario: string, senha: string): Promise<void> {
+    const res = await fetch(`${config.servidor}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ usuario, senha, device_id: config.dispositivo }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const j = (await res.json().catch(() => ({}))) as { erro?: string; renovacao?: string; usuario?: string; token?: string };
+    if (!res.ok || !j.renovacao) throw new Error(j.erro ?? `Servidor respondeu ${res.status}`);
+    config.entrou(j.usuario ?? usuario, j.renovacao);
+    this.token = j.token ?? null;
   }
 
   /** GET autenticado na API do servidor (ex.: auditoria). Renova o token se expirou. */
