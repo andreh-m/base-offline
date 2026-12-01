@@ -2,7 +2,7 @@
 #   /api/*        API (tokens e regras de conflito)
 #   /powersync/*  serviço de sincronização
 #   o resto       versão web do app e o simulador de aparelhos (/simulador.html)
-{$SITE_ADDRESS::80} {
+(rotas) {
 	encode gzip
 
 	# Registro de acessos (docker compose logs caddy): quem pediu o quê, para diagnóstico
@@ -27,4 +27,20 @@
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+# Rede local (ou domínio, na nuvem). Apaga os cabeçalhos do túnel para ninguém se passar por ele.
+{$SITE_ADDRESS::80} {
+	request_header -X-Origem
+	request_header -X-Cliente-Ip
+	import rotas
+}
+
+# Entrada do túnel (cloudflared). A porta não é publicada: só a rede interna do Docker chega aqui.
+# Marca o pedido como vindo da internet (a API passa a exigir usuário e senha no modo misto)
+# e repassa o IP real do aparelho, informado pela Cloudflare.
+:8081 {
+	request_header X-Origem tunel
+	request_header X-Cliente-Ip {http.request.header.Cf-Connecting-Ip}
+	import rotas
 }

@@ -465,6 +465,9 @@ export let progressoDescoberta: { feitos: number; total: number } | null = null;
 export async function descobrirServidor(manual = false) {
   if (config.simulado || !conexao.online || progressoDescoberta) return;
   if (!manual && Date.now() - ultimaDescoberta < 2 * 60e3) return;
+  // Servidor na internet (nuvem ou túnel, https): falha de ping é falta de internet, não troca de
+  // rede. Não troca por um servidor local, que pede outra autenticação (chave em vez de login).
+  if (!manual && config.servidor.startsWith('https:')) return;
   ultimaDescoberta = Date.now();
   progressoDescoberta = { feitos: 0, total: 1 };
   aoProgressoDescoberta();

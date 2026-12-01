@@ -12,6 +12,8 @@ Baixe o `estoque.apk` em **[Releases › Latest](https://github.com/andreh-m/bas
 
 Com o Docker Desktop aberto, dê dois cliques em `iniciar-servidor.cmd` (Windows) ou rode `./iniciar-servidor.sh` (macOS/Linux). O script sobe o servidor, mostra o endereço e a chave para o celular e abre o **simulador de vários aparelhos** no navegador. Detalhes em [docs/servidor.md](docs/servidor.md).
 
+Para os aparelhos sincronizarem **fora da rede local**, `node scripts/tunel.mjs` publica esse servidor na internet por um túnel da Cloudflare (HTTPS, grátis, sem abrir portas). Pela internet o app pede usuário e senha. Detalhes no tópico Túnel da documentação interna.
+
 ## Documentação
 
 | Documento | Conteúdo |

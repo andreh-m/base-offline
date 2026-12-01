@@ -5,7 +5,7 @@
 
 ```camadas
 ## Entrada (porta 8090)
-caddy | Roteia, comprime, registra acessos
+caddy | Roteia, comprime, registra acessos (:8081 interno para o túnel)
 = `/api/*` · `/powersync/*` · versão web
 ## Aplicação
 api | Node/Express :6060
@@ -14,6 +14,7 @@ powersync | 1.29.1 (fixo) :8080
 db | PostgreSQL 18, replicação lógica
 backup | pg_dump diário em ./backups (14 dias)
 adminer | Administração do banco (:8091, só local)
+tunel | cloudflared, opcional (perfil `tunel`; ver Túnel)
 ```
 
 ## Rotas da API
@@ -38,8 +39,11 @@ adminer | Administração do banco (:8091, só local)
 | `ATUALIZACOES_INTERVALO_MIN` | 10 | Espelhamento do GitHub |
 | `RETENCAO_SINCRONIZACOES_DIAS` | 180 | Histórico de sincronizações |
 | `BACKUP_DIAS` | 14 | Backups guardados |
-| `AUTENTICACAO` | chave | `chave` (rede local) ou `usuario` (nuvem) |
+| `AUTENTICACAO` | chave | `chave` (rede local), `usuario` (nuvem) ou `misto` (túnel) |
 | `TOKEN_HORAS` | 12 | Validade do token de sincronização |
+| `TOKEN_HORAS_LOGIN` | 1 no misto | Validade do token de quem entrou com usuário |
+| `COMPOSE_PROFILES` | — | `tunel` ou `tunel-fixo` (gravado por `scripts/tunel.mjs`) |
+| `TUNEL_TOKEN` | — | Token do túnel fixo da Cloudflare |
 
 ## Operação
 

@@ -42,12 +42,13 @@ Outros aparelhos | Recebem a mudança no SQLite local
 
 ## Autenticação
 
-Dois modos, escolhidos no servidor (`AUTENTICACAO`); o app descobre qual por `/api/descoberta`.
+Três modos, escolhidos no servidor (`AUTENTICACAO`); o app descobre qual por `/api/descoberta`.
 
 | Modo | Aparelho envia | Uso |
 |---|---|---|
 | `chave` (padrão) | `APP_KEY` + id do aparelho | Rede local |
 | `usuario` | Chave de renovação do login | Nuvem (ver tópico Nuvem) |
+| `misto` | Chave na rede local, login pelo túnel | Túnel do notebook (ver tópico Túnel) |
 
 ```fluxo
 Aparelho | APP_KEY, ou chave de renovação

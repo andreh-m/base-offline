@@ -9,10 +9,14 @@ import { conferirSenha, hashRenovacao, novaRenovacao, bloqueado, registrarFalha,
 
 const { DATABASE_URL, JWT_SECRET, APP_KEY, PORT = '6060' } = process.env;
 // chave (padrão, rede local): APP_KEY compartilhada. usuario (nuvem): login com usuário e senha,
-// acesso revogável por aparelho (ver src/acesso.js e src/usuarios.js).
-const AUTENTICACAO = process.env.AUTENTICACAO === 'usuario' ? 'usuario' : 'chave';
+// acesso revogável por aparelho (ver src/acesso.js e src/usuarios.js). misto (túnel no notebook):
+// chave para quem chega pela rede local, usuário e senha para quem chega pelo túnel da internet.
+const AUTENTICACAO = ['usuario', 'misto'].includes(process.env.AUTENTICACAO) ? process.env.AUTENTICACAO : 'chave';
+const horas = (v, padrao) => Math.min(Math.max(Number(v) || padrao, 0.25), 24);
 // Validade do token de sincronização, em horas (nuvem: curto, para revogação valer logo)
-const TOKEN_HORAS = Math.min(Math.max(Number(process.env.TOKEN_HORAS) || 12, 0.25), 24);
+const TOKEN_HORAS = horas(process.env.TOKEN_HORAS, 12);
+// Tokens obtidos por login (chave de renovação). No modo misto são curtos mesmo com TOKEN_HORAS longo.
+const TOKEN_HORAS_LOGIN = horas(process.env.TOKEN_HORAS_LOGIN, AUTENTICACAO === 'misto' ? 1 : TOKEN_HORAS);
 for (const [nome, valor] of Object.entries({ DATABASE_URL, JWT_SECRET, APP_KEY })) {
   if (!valor) {
     console.error(`Variável de ambiente ${nome} não definida.`);
@@ -39,6 +43,13 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+
+// Pedidos vindos do túnel passam pelo site interno :8081 do Caddy, que marca X-Origem: tunel e
+// repassa o IP real (Cf-Connecting-Ip). O site da rede local apaga esses cabeçalhos.
+const peloTunel = (req) => req.get('x-origem') === 'tunel';
+const ipCliente = (req) => (peloTunel(req) && req.get('x-cliente-ip')) || req.ip;
+/** Modo de autenticação que vale para este pedido. */
+const modoDoPedido = (req) => (AUTENTICACAO === 'misto' ? (peloTunel(req) ? 'usuario' : 'chave') : AUTENTICACAO);
 
 function chaveConfere(recebida) {
   const a = Buffer.from(String(recebida ?? ''));
@@ -70,14 +81,14 @@ app.get('/api/health', async (_req, res) => {
 });
 
 // Identificação para a descoberta automática: o app varre a rede local procurando esta resposta
-app.get('/api/descoberta', (_req, res) => {
+app.get('/api/descoberta', (req, res) => {
   // autenticacao diz ao app se pede a chave do app ou usuário e senha
-  res.set('Cache-Control', 'no-store').json({ servico: 'base-offline', autenticacao: AUTENTICACAO });
+  res.set('Cache-Control', 'no-store').json({ servico: 'base-offline', autenticacao: modoDoPedido(req) });
 });
 
 /** Token curto de sincronização (o PowerSync valida com o mesmo segredo). */
-async function emitirToken(dispositivo, extra = {}) {
-  const expiraEm = Math.floor(Date.now() / 1000 + TOKEN_HORAS * 3600);
+async function emitirToken(dispositivo, extra = {}, validadeHoras = TOKEN_HORAS) {
+  const expiraEm = Math.floor(Date.now() / 1000 + validadeHoras * 3600);
   const token = await new SignJWT(extra)
     .setProtectedHeader({ alg: 'HS256', kid: KID })
     .setSubject(dispositivo)
@@ -93,13 +104,13 @@ const dispositivoValido = (d) => typeof d === 'string' && d.length > 0 && d.leng
 // Login de um aparelho (modo usuario): usuário + senha → chave de renovação (guardada no
 // aparelho no lugar da senha) e o primeiro token. Tentativas limitadas por IP e por usuário.
 app.post('/api/auth/login', async (req, res) => {
-  if (AUTENTICACAO !== 'usuario') return res.status(404).json({ erro: 'Este servidor usa a chave do app' });
+  if (AUTENTICACAO === 'chave') return res.status(404).json({ erro: 'Este servidor usa a chave do app' });
   const { usuario, senha, device_id } = req.body ?? {};
   if (typeof usuario !== 'string' || typeof senha !== 'string' || !dispositivoValido(device_id)) {
     return res.status(400).json({ erro: 'usuario, senha e device_id obrigatórios' });
   }
   const nome = usuario.trim().toLowerCase();
-  const chaves = [`ip:${req.ip}`, `u:${nome}`];
+  const chaves = [`ip:${ipCliente(req)}`, `u:${nome}`];
   if (bloqueado(...chaves)) return res.status(429).json({ erro: 'Muitas tentativas. Tente de novo em 15 minutos' });
   try {
     const { rows } = await pool.query('SELECT id, senha_hash, ativo FROM usuarios WHERE nome = $1', [nome]);
@@ -115,7 +126,7 @@ app.post('/api/auth/login', async (req, res) => {
       [u.id, device_id, hashRenovacao(renovacao)]
     );
     console.log(`[acesso] ${nome} entrou no aparelho ${device_id}`);
-    res.json({ renovacao, usuario: nome, ...(await emitirToken(device_id, { usuario: nome, acesso: acesso.id })) });
+    res.json({ renovacao, usuario: nome, ...(await emitirToken(device_id, { usuario: nome, acesso: acesso.id }, TOKEN_HORAS_LOGIN)) });
   } catch (err) {
     console.error('[login] erro', err);
     res.status(500).json({ erro: 'Falha no login' });
@@ -123,15 +134,17 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Token de sincronização. Modo chave: APP_KEY + aparelho. Modo usuario: chave de renovação do login.
+// Modo misto: a chave do app só vale na rede local; a chave de renovação vale dos dois lados.
 app.post('/api/auth/token', async (req, res) => {
   const { app_key, renovacao, device_id } = req.body ?? {};
   if (!dispositivoValido(device_id)) return res.status(400).json({ erro: 'device_id obrigatório' });
-  if (AUTENTICACAO === 'chave') {
+  const ip = ipCliente(req);
+  if (AUTENTICACAO === 'chave' || (modoDoPedido(req) === 'chave' && app_key !== undefined)) {
     if (!chaveConfere(app_key)) return res.status(401).json({ erro: 'Chave do app incorreta' });
     return res.json(await emitirToken(device_id));
   }
   if (typeof renovacao !== 'string' || !renovacao) return res.status(401).json({ erro: 'Entre com usuário e senha', login: true });
-  if (bloqueado(`ip:${req.ip}`)) return res.status(429).json({ erro: 'Muitas tentativas. Tente de novo em 15 minutos' });
+  if (bloqueado(`ip:${ip}`)) return res.status(429).json({ erro: 'Muitas tentativas. Tente de novo em 15 minutos' });
   try {
     const { rows } = await pool.query(
       `UPDATE acessos a SET ultimo_uso = now()
@@ -142,10 +155,10 @@ app.post('/api/auth/token', async (req, res) => {
       [hashRenovacao(renovacao), device_id]
     );
     if (!rows[0]) {
-      registrarFalha(`ip:${req.ip}`);
+      registrarFalha(`ip:${ip}`);
       return res.status(401).json({ erro: 'Acesso revogado ou inválido. Entre de novo', login: true });
     }
-    res.json(await emitirToken(device_id, { usuario: rows[0].nome, acesso: rows[0].id }));
+    res.json(await emitirToken(device_id, { usuario: rows[0].nome, acesso: rows[0].id }, TOKEN_HORAS_LOGIN));
   } catch (err) {
     console.error('[token] erro', err);
     res.status(500).json({ erro: 'Falha ao emitir token' });

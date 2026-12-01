@@ -15,7 +15,7 @@ base-offline/
 ├─ api/src/              API do servidor
 ├─ powersync/            regras de sincronização
 ├─ db/                   esquema inicial e backup
-├─ scripts/              auditoria, assinatura, publicação local
+├─ scripts/              auditoria, assinatura, publicação local, túnel
 ├─ docker-compose.yml    serviços do servidor
 └─ .github/workflows/    pipeline
 ```

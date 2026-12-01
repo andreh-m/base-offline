@@ -74,4 +74,5 @@ Aparelhos | Endereço https://domínio + usuário e senha
 
 - **Backup fora da VM**: copie `backups/` para um armazenamento de objetos do provedor (por exemplo, com `rclone` num cron da VM).
 - **Atualizações da VM**: ative as atualizações automáticas de segurança do sistema.
+- **Sem VM?** O túnel do notebook (tópico Túnel) dá o mesmo acesso pela internet, com o notebook ligado.
 - **Um servidor por aparelho**: cada aparelho sincroniza com um servidor por vez; servidores locais e a nuvem não se replicam entre si.

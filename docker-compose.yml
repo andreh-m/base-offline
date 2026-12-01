@@ -47,8 +47,10 @@ services:
       ATUALIZACOES_INTERVALO_MIN: ${ATUALIZACOES_INTERVALO_MIN:-10}
       RETENCAO_SINCRONIZACOES_DIAS: ${RETENCAO_SINCRONIZACOES_DIAS:-180}
       # chave (rede local, APP_KEY compartilhada) | usuario (nuvem: login por usuário, acesso revogável)
+      # | misto (túnel: chave na rede local, login para quem vem da internet)
       AUTENTICACAO: ${AUTENTICACAO:-chave}
       TOKEN_HORAS: ${TOKEN_HORAS:-12}
+      TOKEN_HORAS_LOGIN: ${TOKEN_HORAS_LOGIN:-} # tokens de quem entrou com usuário (misto: 1 h)
     volumes:
       # Espelho das atualizações do app para os aparelhos da rede local
       - atualizacoes:/data/atualizacoes
@@ -101,6 +103,27 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+
+  tunel:
+    # Túnel Cloudflare: publica o servidor do notebook na internet com HTTPS, sem abrir portas
+    # no roteador. Endereço aleatório *.trycloudflare.com, que muda quando o túnel reinicia.
+    # Ligue/desligue com:  node scripts/tunel.mjs  |  node scripts/tunel.mjs parar
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSAO:-2025.11.1}
+    profiles: ["tunel"]
+    restart: unless-stopped
+    depends_on: [caddy]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://caddy:8081"]
+
+  tunel-fixo:
+    # Túnel com endereço fixo (conta Cloudflare + domínio): o token vem do painel Zero Trust,
+    # com o "public hostname" apontando para http://caddy:8081. Ver documentação: Túnel.
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSAO:-2025.11.1}
+    profiles: ["tunel-fixo"]
+    restart: unless-stopped
+    depends_on: [caddy]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNEL_TOKEN:-}
 
 volumes:
   pgdata:
