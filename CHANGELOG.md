@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Túnel do notebook para a internet (Cloudflare, sem abrir portas): `node scripts/tunel.mjs` liga e mostra o endereço https, `parar` desliga; endereço fixo com `TUNEL_TOKEN`. Modo de autenticação `misto`: chave do app na rede local, usuário e senha (token de 1 h) pela internet; limite de tentativas pelo IP real. O app não troca um servidor https pelo IP local na descoberta automática. Documentação: tópico Túnel.
 - Servidor na nuvem: `docker-compose.nuvem.yml` + `.env.nuvem.example` (HTTPS automático, Adminer desligado, token de 1 h).
 - Login por usuário (`AUTENTICACAO=usuario`): `POST /api/auth/login`, acesso revogável por aparelho (chave de renovação guardada como hash), limite de 5 tentativas por 15 min, gerência com `node src/usuarios.js`. O app detecta o modo do servidor e mostra usuário/senha no lugar da chave; "Sair deste aparelho". Modo `chave` (rede local) continua o padrão.
 - Documentação: tópico Nuvem; autenticação em Dados e sincronização e Servidor.
