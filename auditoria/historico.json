@@ -2421,5 +2421,272 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46539117660",
     "diff": "https://github.com/andreh-m/base-offline/compare/83f3dd7016fe...20d201bb488b"
+  },
+  {
+    "build": 35,
+    "data_utc": "2026-12-02T02:57:47+00:00",
+    "commit": "f62bc279afe3887a999438f08c0ef9228c18cbbc",
+    "commit_base": "20d201bb488b0f422c2a1eb7bc88e168c9426437",
+    "entrega": "novo_apk",
+    "duracao_segundos": 61,
+    "bundle_bytes": 379994,
+    "bundle_sha256": "4493c393e1cb24f3a3e33dc0a24b1e267f4b472e8e0473f92b9f5b587289524e",
+    "apk_bytes": 18085239,
+    "apk_sha256": "76cfef035b8f0bd56ae739a06d09d8be2ce1a9b823783b6a557d89752d2c89f7",
+    "linhas_adicionadas": 3890,
+    "linhas_removidas": 445,
+    "arquivos": [
+      {
+        "arquivo": ".claude/launch.json",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": ".env.nuvem.example",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "Caddyfile",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "README.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/acesso.js",
+        "linhas_adicionadas": 83,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/migracoes.js",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 96,
+        "linhas_removidas": 14
+      },
+      {
+        "arquivo": "api/src/usuarios.js",
+        "linhas_adicionadas": 96,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/AtualizacaoFundoPlugin.java",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/VerificadorWorker.java",
+        "linhas_adicionadas": 28,
+        "linhas_removidas": 13
+      },
+      {
+        "arquivo": "app/package-lock.json",
+        "linhas_adicionadas": 2167,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/package.json",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 36,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/src/config.ts",
+        "linhas_adicionadas": 20,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/src/db/connector.ts",
+        "linhas_adicionadas": 22,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/db/database.ts",
+        "linhas_adicionadas": 17,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/src/docs/03-dados-e-sincronizacao.md",
+        "linhas_adicionadas": 13,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/src/docs/04-atualizacoes.md",
+        "linhas_adicionadas": 22,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/docs/05-servidor.md",
+        "linhas_adicionadas": 9,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/docs/06-rede-e-metricas.md",
+        "linhas_adicionadas": 48,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/docs/07-nuvem.md",
+        "linhas_adicionadas": 78,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/08-tunel.md",
+        "linhas_adicionadas": 74,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 49,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/trafego.ts",
+        "linhas_adicionadas": 71,
+        "linhas_removidas": 10
+      },
+      {
+        "arquivo": "app/src/trafegoDetalhe.ts",
+        "linhas_adicionadas": 67,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/ui/auditoria.ts",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 120
+      },
+      {
+        "arquivo": "app/src/ui/conexao.ts",
+        "linhas_adicionadas": 27,
+        "linhas_removidas": 29
+      },
+      {
+        "arquivo": "app/src/ui/sync.ts",
+        "linhas_adicionadas": 31,
+        "linhas_removidas": 226
+      },
+      {
+        "arquivo": "app/src/ui/sync/conexao.ts",
+        "linhas_adicionadas": 115,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync/enviarHistorico.ts",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync/historico.ts",
+        "linhas_adicionadas": 104,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync/servidor.ts",
+        "linhas_adicionadas": 136,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync/trafego.ts",
+        "linhas_adicionadas": 146,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/voltar.ts",
+        "linhas_adicionadas": 29,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docker-compose.nuvem.yml",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "docker-compose.yml",
+        "linhas_adicionadas": 26,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "scripts/tunel.mjs",
+        "linhas_adicionadas": 99,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "f62bc279afe3887a999438f08c0ef9228c18cbbc",
+        "autor": "andreh-m",
+        "data": "2026-12-01T23:54:09-03:00",
+        "mensagem": "Atualização em segundo plano, badge e Sincronização em três abas"
+      },
+      {
+        "commit": "951c101f7c16a8ac3cdbdff03e601e5367dddf09",
+        "autor": "andreh-m",
+        "data": "2026-12-01T23:01:13-03:00",
+        "mensagem": "Sincronização em módulos e gráfico de Conexão maior"
+      },
+      {
+        "commit": "505fbf23b2a019a10329da97c72765cf1984d92d",
+        "autor": "andreh-m",
+        "data": "2026-12-01T22:51:18-03:00",
+        "mensagem": "Tela Tráfego por categoria e botão voltar do Android"
+      },
+      {
+        "commit": "c6dba7e2bb7b7ac8aeaec7bfd5daa2117953be8e",
+        "autor": "andreh-m",
+        "data": "2026-12-01T22:24:18-03:00",
+        "mensagem": "Docs: atualizações pelo túnel"
+      },
+      {
+        "commit": "8f7286a44e4298c598c54ff06656c9799862ea82",
+        "autor": "andreh-m",
+        "data": "2026-12-01T20:06:27-03:00",
+        "mensagem": "CHANGELOG: túnel do notebook"
+      },
+      {
+        "commit": "df4af66011d3ad781e9329be4216c910185f12d3",
+        "autor": "andreh-m",
+        "data": "2026-12-01T20:06:17-03:00",
+        "mensagem": "Túnel do notebook (Cloudflare) e autenticação mista"
+      },
+      {
+        "commit": "64f4b7aee734ef87f8a0e070a11a63344954d84f",
+        "autor": "andreh-m",
+        "data": "2026-11-30T20:51:23-03:00",
+        "mensagem": "Preparação para nuvem: login por usuário com acesso revogável, HTTPS e compose da nuvem"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46798849646",
+    "diff": "https://github.com/andreh-m/base-offline/compare/20d201bb488b...f62bc279afe3"
   }
 ]
