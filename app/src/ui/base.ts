@@ -89,9 +89,6 @@ export function montarEstrutura() {
       <a class="ind ind-sync ind-conexao" href="#/sync"><span class="icone-conexao">${iconeBarras(0)}</span><span class="selo" hidden></span></a>
       <button class="botao-perfil" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Perfil e opções">${ICONE.perfil}<i class="ponto-aviso" hidden></i></button>
       <div class="menu-perfil" role="menu" hidden>
-        <a role="menuitem" class="mp-atualizacoes" href="#/atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><small>${esc(ROTULO_VERSAO)}</small><i class="ponto-aviso" hidden></i></a>
-        <a role="menuitem" href="#/auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
-        <a role="menuitem" href="#/docs">${ICONE.livro}<span>Documentação</span></a>
         <div class="mp-linha">${ICONE.temaAuto}<span>Tema</span>
           <div class="alternador alternador-icones" role="group" aria-label="Tema">
             <button type="button" data-tema="auto" aria-label="Automático" title="Automático">${ICONE.temaAuto}</button>
@@ -99,6 +96,9 @@ export function montarEstrutura() {
             <button type="button" data-tema="escuro" aria-label="Escuro" title="Escuro">${ICONE.temaEscuro}</button>
           </div>
         </div>
+        <a role="menuitem" href="#/auditoria">${ICONE.auditoria}<span>Auditoria</span></a>
+        <a role="menuitem" href="#/docs">${ICONE.livro}<span>Documentação</span></a>
+        <a role="menuitem" class="mp-atualizacoes" href="#/atualizacoes">${ICONE.atualizacoes}<span>Atualizações</span><small>${esc(ROTULO_VERSAO)}</small><i class="ponto-aviso" hidden></i></a>
       </div>
     </header>
     <main id="tela"></main>

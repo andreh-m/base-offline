@@ -529,7 +529,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .menu-perfil { width: max-content; max-width: calc(100vw - 1.2rem); padding: .3rem; }
 .menu-perfil a, .mp-linha { display: flex; align-items: center; gap: .55rem; min-height: 2.6rem; padding: 0 .55rem; border-radius: 8px; color: var(--tinta); text-decoration: none; font-weight: 550; font-size: .92rem; }
 .mp-linha svg, .menu-perfil a svg { width: 19px; height: 19px; color: var(--suave); flex: none; }
-.mp-linha { border-top: 1px solid var(--linha); margin-top: .15rem; padding-top: .15rem; }
+.mp-linha { border-bottom: 1px solid var(--linha); margin-bottom: .15rem; padding-bottom: .15rem; border-radius: 0; }
+.mp-atualizacoes { border-top: 1px solid var(--linha); margin-top: .15rem; border-radius: 0 0 8px 8px; }
 .mp-linha .alternador { margin-left: .6rem; }
 .mp-linha .alternador-icones button { min-width: 2.1rem; min-height: 1.9rem; }
 .mp-linha .alternador-icones button svg { width: 16px; height: 16px; color: inherit; }
