@@ -3009,5 +3009,46 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46809085805",
     "diff": "https://github.com/andreh-m/base-offline/compare/38784cf9f74e...301898c2cb87"
+  },
+  {
+    "build": 39,
+    "data_utc": "2026-12-02T05:11:48+00:00",
+    "commit": "51f92397b8a6241ff6b562e70cfc96b4bd849f80",
+    "commit_base": "301898c2cb87afc25cd51febab69414303b256eb",
+    "entrega": "novo_apk",
+    "duracao_segundos": 58,
+    "bundle_bytes": 381982,
+    "bundle_sha256": "0377389528a21f76f9efbbe3dc625c7bda2e95b0943d7c470353376b467db546",
+    "apk_bytes": 18089572,
+    "apk_sha256": "39038107e41175ba1afd1c4a48e4deb6859923dae9a10f0970ddc097ddb1e566",
+    "linhas_adicionadas": 12,
+    "linhas_removidas": 27,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/res/drawable/ic_auto_sync_frente.xml",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 14
+      },
+      {
+        "arquivo": "app/public/icone.svg",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 13
+      }
+    ],
+    "commits": [
+      {
+        "commit": "51f92397b8a6241ff6b562e70cfc96b4bd849f80",
+        "autor": "andreh-m",
+        "data": "2026-12-02T02:10:07-03:00",
+        "mensagem": "Ícone minimalista: setas de sincronização e o ponto do dado local"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46815179337",
+    "diff": "https://github.com/andreh-m/base-offline/compare/301898c2cb87...51f92397b8a6"
   }
 ]
