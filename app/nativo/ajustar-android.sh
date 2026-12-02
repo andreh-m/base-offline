@@ -61,3 +61,9 @@ if ! grep -q '<cache-path' "$CAMINHOS"; then
 fi
 grep -q '<cache-path' "$CAMINHOS"
 echo "FileProvider: pasta de cache liberada para o APK"
+
+# 6. Ícone do app (Auto Sync): ícone adaptativo vetorial, com versão monocromática para os
+#    ícones temáticos do Android 13+. Substitui o ícone padrão do Capacitor (Android 8+).
+cp -r nativo/android/res/. android/app/src/main/res/
+grep -q ic_auto_sync_frente android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+echo "Ícone do app: Auto Sync"

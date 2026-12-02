@@ -67,7 +67,7 @@ Versões com decimal (34.6, só no servidor local) são comparadas por partes ta
 | Baixando | Barra com a porcentagem |
 | Baixada | "Versão vN baixada" |
 | Instalando | Barra contínua, "O app vai reiniciar" |
-| Instalada | "Estoque atualizado · Versão vN instalada" |
+| Instalada | "Auto Sync atualizado · Versão vN instalada" |
 | Falha | Mensagem de erro (pode dispensar) |
 
 A barra exige o APK v34+; antes disso aparece só a mensagem final.

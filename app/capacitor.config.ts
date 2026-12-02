@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'br.com.exemplo.estoque', // troque antes de gerar o primeiro APK
-  appName: 'Estoque',
+  appName: 'Auto Sync',
   webDir: 'dist',
   server: {
     // O app roda em http://localhost para poder falar com um servidor http na rede local.

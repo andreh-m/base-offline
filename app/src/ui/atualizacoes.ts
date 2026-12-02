@@ -22,7 +22,7 @@ export async function instalarComAviso() {
   try {
     const r = await instalarApk();
     if (r === 'permissao') {
-      toast('Permita que o Estoque instale apps e depois toque em Instalar agora de novo');
+      toast('Permita que o Auto Sync instale apps e depois toque em Instalar agora de novo');
     }
   } catch (err) {
     toast(`Não foi possível abrir a instalação: ${(err as Error)?.message ?? err}`, 'erro');

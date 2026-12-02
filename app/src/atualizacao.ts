@@ -314,7 +314,7 @@ async function baixar() {
   if (!m.checksum) throw new Error('Manifesto de atualização sem checksum');
   const inicio = Date.now();
   atualizar({ status: 'baixando', progresso: 0, inicioDownload: inicio });
-  notificarProgresso(`Baixando a versão v${m.version}`, '0% · atualização do Estoque', 0);
+  notificarProgresso(`Baixando a versão v${m.version}`, '0% · atualização do Auto Sync', 0);
   // O plugin exige o SHA-256 do pacote e recusa o download se não bater (integridade).
   // Plano B: se a fonte escolhida falhar (ex.: servidor local reiniciando), tenta a outra fonte
   // com a mesma versão e o mesmo checksum.
@@ -393,7 +393,7 @@ async function baixarApk() {
   const github = m.apk_url ?? `https://github.com/andreh-m/base-offline/releases/download/v${versao}/estoque.apk`;
   const urls = [local, github].filter((u): u is string => Boolean(u));
   atualizar({ status: 'baixando_apk', progresso: 0, inicioDownload: Date.now(), fonteDownload: local ? 'local' : 'github' });
-  notificarProgresso(`Baixando o APK v${versao}`, '0% · instalação do Estoque', 0);
+  notificarProgresso(`Baixando o APK v${versao}`, '0% · instalação do Auto Sync', 0);
   try {
     const r = await InstaladorApk.baixar({ urls, sha256: m.apk_sha256, versao });
     if (r.origem !== 'cache' && m.apk_tamanho) contar('atualizacoes', m.apk_tamanho, 0); // download nativo
@@ -461,7 +461,7 @@ function registrarAplicacao(): boolean {
   gravarJson(CHAVE_APLICADAS, aplicadas);
   gravarJson(CHAVE_PENDENTE, null);
   estado.aplicadas = aplicadas;
-  notificarProgresso('Estoque atualizado', [`Versão v${VERSAO} instalada`, textoNotas(registro.notas)].filter(Boolean).join('\n'), -1, true);
+  notificarProgresso('Auto Sync atualizado', [`Versão v${VERSAO} instalada`, textoNotas(registro.notas)].filter(Boolean).join('\n'), -1, true);
   return true;
 }
 
@@ -555,7 +555,7 @@ export async function iniciarAtualizacoes() {
   // Abriu numa versão nova: pacote web (registrarAplicacao) ou APK instalado por cima
   const registrou = registrarAplicacao();
   const versaoAnterior = localStorage.getItem('atualizacao.versaoAberta');
-  if (!registrou && versaoAnterior && versaoAnterior !== VERSAO) notificarProgresso('Estoque atualizado', `Versão v${VERSAO} instalada`, -1, true);
+  if (!registrou && versaoAnterior && versaoAnterior !== VERSAO) notificarProgresso('Auto Sync atualizado', `Versão v${VERSAO} instalada`, -1, true);
   try {
     localStorage.setItem('atualizacao.versaoAberta', VERSAO);
   } catch {
@@ -564,13 +564,13 @@ export async function iniciarAtualizacoes() {
   CapacitorUpdater.addListener('download', (e) => {
     if (estado.status !== 'baixando') return;
     atualizar({ progresso: e.percent });
-    notificarProgresso(`Baixando a versão v${estado.disponivel?.version ?? ''}`, `${e.percent}% · atualização do Estoque`, e.percent);
+    notificarProgresso(`Baixando a versão v${estado.disponivel?.version ?? ''}`, `${e.percent}% · atualização do Auto Sync`, e.percent);
   });
   if (instaladorDisponivel()) {
     InstaladorApk.addListener('progresso', (e) => {
       if (estado.status !== 'baixando_apk') return;
       atualizar({ progresso: e.percent });
-      notificarProgresso(`Baixando o APK v${estado.disponivel?.version ?? ''}`, `${e.percent}% · instalação do Estoque`, e.percent);
+      notificarProgresso(`Baixando o APK v${estado.disponivel?.version ?? ''}`, `${e.percent}% · instalação do Auto Sync`, e.percent);
     });
   }
   // Ao voltar e ao sair do app: ao sair, a versão nova baixa e se aplica em segundo plano

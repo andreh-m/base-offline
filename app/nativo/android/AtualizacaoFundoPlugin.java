@@ -81,7 +81,7 @@ public class AtualizacaoFundoPlugin extends Plugin {
 
     @PluginMethod
     public void notificar(PluginCall call) {
-        mostrar(getContext(), call.getString("titulo", "Estoque"), call.getString("texto", ""), 2);
+        mostrar(getContext(), call.getString("titulo", "Auto Sync"), call.getString("texto", ""), 2);
         call.resolve();
     }
 
@@ -104,7 +104,7 @@ public class AtualizacaoFundoPlugin extends Plugin {
 
     /** notas: o que mudou, uma por linha ("• ..."); aparece ao expandir a notificação. */
     static void avisarDisponivel(Context ctx, String versao, String notas) {
-        String texto = "Versão v" + versao + " do Estoque. Atualiza sozinha ao abrir.";
+        String texto = "Versão v" + versao + " do Auto Sync. Atualiza sozinha ao abrir.";
         mostrar(ctx, "Atualização disponível", notas == null || notas.isEmpty() ? texto : texto + "\n" + notas, ID_DISPONIVEL);
     }
 

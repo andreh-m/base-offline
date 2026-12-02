@@ -1,4 +1,4 @@
-# Estoque — app offline-first com atualização automática
+# Auto Sync — app offline-first com atualização automática
 
 Aplicativo Android de controle de estoque que funciona sem internet, guarda os dados no próprio aparelho e recebe novas funcionalidades automaticamente, sem reinstalar. Opcionalmente, sincroniza dados entre vários aparelhos por meio de um servidor.
 

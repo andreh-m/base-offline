@@ -85,7 +85,7 @@ export function montarEstrutura() {
   $('#app').innerHTML = `
     <header class="topo">
       <a class="voltar" href="#/" aria-label="Voltar" hidden>${ICONE.voltar}</a>
-      <h1 class="titulo">Estoque</h1>
+      <h1 class="titulo">Auto Sync</h1>
       <a class="ind ind-sync ind-conexao" href="#/sync"><span class="icone-conexao">${iconeBarras(0)}</span><span class="selo" hidden></span></a>
       <button class="botao-perfil" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Perfil e opções">${ICONE.perfil}<i class="ponto-aviso" hidden></i></button>
       <div class="menu-perfil" role="menu" hidden>
