@@ -49,6 +49,7 @@ descoberta.ts | Procurar o servidor na rede
 trafego.ts | Conta bytes de todo fetch/WebSocket, por categoria
 trafegoDetalhe.ts | Tráfego por categoria e hora (31 dias)
 voltar.ts | Botão voltar do Android
+nativo/android InstalacaoApk | Instala APK pelo PackageInstaller (silencioso quando o Android permite)
 nativo/android/res | Ícone do app (vetor adaptativo), copiado pelo ajustar-android.sh
 historicoSync.ts | Log de envios e recebimentos
 armazem.ts | Históricos no IndexedDB

@@ -45,9 +45,31 @@ Com o app aberto, a versão nova chega pelo canal de sincronização, sem espera
 |---|---|
 | Na tela | Verifica, baixa e aplica quando ninguém está digitando (recarrega) |
 | Indo para segundo plano | Verifica de novo; versão pronta é aplicada na hora, sem aparecer |
-| Fechado | `VerificadorWorker` (a cada 15 min) avisa e acende o badge; ao abrir, instala sozinho |
+| Fechado | `VerificadorWorker` (a cada 15 min): versão que exige APK é baixada e instalada sozinha, quando o Android permite; senão, avisa e acende o badge. Versão web: instala ao abrir |
 
 O Android não deixa o pacote web ser trocado com o app fechado: o WebView precisa estar aberto para baixar e aplicar.
+
+## Instalação silenciosa do APK
+
+```fluxo
+APK baixado | Pelo app (aberto ou em segundo plano) ou pelo worker (fechado, só Wi-Fi)
+> SHA-256 confere
+InstalacaoApk (PackageInstaller) | Sessão com USER_ACTION_NOT_REQUIRED
+> Android 12+ e o próprio app instalou a versão atual?
+Sim: instala sem confirmação | O Android fecha o app e troca o APK
+> senão
+Pede confirmação | Na tela: abre a do Android · Em segundo plano: notificação "Toque para confirmar"
+ResultadoInstalacaoReceiver | MY_PACKAGE_REPLACED: "Auto Sync atualizado" com o que mudou
+```
+
+| Condição | Por quê |
+|---|---|
+| APK v38 ou mais novo | Antes, a instalação era pela tela padrão do Android, que sempre pede confirmação |
+| Primeira instalação pelo PackageInstaller confirmada | O Android só dispensa a confirmação para o "instalador" do app |
+| Android 12+ | Antes disso não existe atualização sem confirmação |
+| Permissão "instalar apps" e `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | Dadas uma vez; a segunda é automática |
+
+A segurança vem da assinatura do APK: o Android só aceita um APK assinado com a mesma chave do app instalado e nunca uma versão mais antiga. O worker tenta até 3 vezes por versão.
 
 ## Badge no ícone
 
@@ -67,7 +89,7 @@ Versões com decimal (34.6, só no servidor local) são comparadas por partes ta
 | Baixando | Barra com a porcentagem |
 | Baixada | "Versão vN baixada" |
 | Instalando | Barra contínua, "O app vai reiniciar" |
-| Instalada | "Auto Sync atualizado · Versão vN instalada" |
+| Instalada | "Auto Sync atualizado · Versão vN instalada" + o que mudou (também quando foi um APK) |
 | Falha | Mensagem de erro (pode dispensar) |
 
 A barra exige o APK v34+; antes disso aparece só a mensagem final.

@@ -27,8 +27,8 @@ import java.security.MessageDigest;
 
 /**
  * Baixa o APK de uma versão nova (servidor local primeiro, GitHub como plano B), confere o
- * SHA-256 e abre a tela de instalação do Android. Usado quando a versão exige APK novo
- * (src/atualizacao.ts). O Android sempre pede a confirmação da pessoa para instalar.
+ * SHA-256 e instala pelo PackageInstaller (InstalacaoApk): sem confirmação quando o Android
+ * permite, senão com a confirmação da pessoa. Usado quando a versão exige APK novo (src/atualizacao.ts).
  * Copiado para o projeto Android pelo pipeline (app/nativo/ajustar-android.sh).
  */
 @CapacitorPlugin(name = "InstaladorApk")
@@ -163,21 +163,41 @@ public class InstaladorApkPlugin extends Plugin {
             return;
         }
         JSObject r = new JSObject();
+        boolean primeiroPlano = Boolean.TRUE.equals(call.getBoolean("primeiroPlano", true));
         // Android 8+: a pessoa precisa permitir que este app instale apps (uma vez)
         if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            r.put("status", "permissao");
+            if (!primeiroPlano) {
+                call.resolve(r);
+                return;
+            }
             Intent permissao = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
             permissao.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(permissao);
-            r.put("status", "permissao");
             call.resolve(r);
             return;
+        }
+        // Notas da versão para a notificação "Auto Sync atualizado" (ResultadoInstalacaoReceiver)
+        getContext().getSharedPreferences(AtualizacaoFundoPlugin.PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putString("notasInstalando", call.getString("notas", "")).apply();
+        r.put("status", "instalador");
+        // PackageInstaller: sem confirmação quando o Android permite (Android 12+, app é o instalador)
+        try {
+            InstalacaoApk.instalar(getContext(), f, call.getString("versao", ""), primeiroPlano);
+            call.resolve(r);
+            return;
+        } catch (Exception e) {
+            if (!primeiroPlano) {
+                call.reject("Falha ao instalar: " + e.getMessage());
+                return;
+            }
+            // cai na tela de instalação padrão
         }
         Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
         Intent instalar = new Intent(Intent.ACTION_VIEW);
         instalar.setDataAndType(uri, "application/vnd.android.package-archive");
         instalar.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivity(instalar);
-        r.put("status", "instalador");
         call.resolve(r);
     }
 }

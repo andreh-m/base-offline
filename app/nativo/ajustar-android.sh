@@ -20,7 +20,7 @@ echo "AndroidManifest: usesCleartextTraffic=true"
 # 2. Permissões para o nome do Wi-Fi e o sinal (plugin WifiInfo; o nome da rede só é revelado
 #    com a permissão de localização, pedida pelo app quando a pessoa toca no balão) e para
 #    instalar o APK de versões novas pelo próprio app (plugin InstaladorApk).
-for p in ACCESS_WIFI_STATE ACCESS_NETWORK_STATE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION REQUEST_INSTALL_PACKAGES POST_NOTIFICATIONS; do
+for p in ACCESS_WIFI_STATE ACCESS_NETWORK_STATE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION POST_NOTIFICATIONS; do
   if ! grep -q "android.permission.$p\"" "$MANIFESTO"; then
     sed -i -E "0,/<application/s//<uses-permission android:name=\"android.permission.$p\" \/>\n    <application/" "$MANIFESTO"
   fi
@@ -32,10 +32,18 @@ ATIVIDADE=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
 [ -n "$ATIVIDADE" ] || { echo "MainActivity.java não encontrada"; exit 1; }
 PASTA=$(dirname "$ATIVIDADE")
 PACOTE=$(sed -n -E 's/^package ([a-zA-Z0-9_.]+);.*/\1/p' "$ATIVIDADE" | head -n 1)
-for f in WifiInfoPlugin InstaladorApkPlugin AtualizacaoFundoPlugin VerificadorWorker MainActivity; do
+for f in WifiInfoPlugin InstaladorApkPlugin InstalacaoApk ResultadoInstalacaoReceiver AtualizacaoFundoPlugin VerificadorWorker MainActivity; do
   sed "s/__PACOTE__/$PACOTE/" "nativo/android/$f.java" > "$PASTA/$f.java"
 done
 echo "Plugins WifiInfo, InstaladorApk e AtualizacaoFundo registrados em $PACOTE"
+
+# 3b. Resultado das instalações pelo PackageInstaller e aviso depois que o APK substitui o app
+#     (instalação silenciosa: UPDATE_PACKAGES_WITHOUT_USER_ACTION, Android 12+)
+if ! grep -q 'ResultadoInstalacaoReceiver' "$MANIFESTO"; then
+  sed -i "s#</application>#    <receiver android:name=\"$PACOTE.ResultadoInstalacaoReceiver\" android:exported=\"false\">\n            <intent-filter><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" /></intent-filter>\n        </receiver>\n    </application>#" "$MANIFESTO"
+fi
+grep -q 'ResultadoInstalacaoReceiver' "$MANIFESTO"
+echo "AndroidManifest: receptor da instalação de APK"
 
 # 5. WorkManager para verificar atualizações com o app em segundo plano (AtualizacaoFundo)
 GRADLE=android/app/build.gradle

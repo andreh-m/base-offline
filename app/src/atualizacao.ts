@@ -376,13 +376,16 @@ function aplicarQuandoLivre() {
 interface InstaladorApkPlugin {
   baixar(opcoes: { urls: string[]; sha256?: string; versao: string }): Promise<{ origem: string; bytes: number }>;
   baixado(opcoes: { versao: string }): Promise<{ baixado: boolean }>;
-  instalar(opcoes: { versao: string }): Promise<{ status: 'instalador' | 'permissao' }>;
+  /** APK v38+: instala pelo PackageInstaller (sem confirmação quando o Android permite); notas vão para o "atualizado". */
+  instalar(opcoes: { versao: string; notas?: string; primeiroPlano?: boolean }): Promise<{ status: 'instalador' | 'permissao' }>;
   addListener(evento: 'progresso', fn: (e: { percent: number }) => void): Promise<{ remove: () => void }>;
 }
 const InstaladorApk = registerPlugin<InstaladorApkPlugin>('InstaladorApk');
 
 /** O APK instalado tem o instalador próprio (plugin nativo, a partir do APK da v10)? */
 export const instaladorDisponivel = () => nativo && Capacitor.isPluginAvailable('InstaladorApk');
+
+const CHAVE_NOTAS_APK = 'atualizacao.notasApk';
 
 /** Baixa o APK da versão nova: servidor local primeiro, GitHub como plano B, conferindo o SHA-256. */
 async function baixarApk() {
@@ -403,9 +406,16 @@ async function baixarApk() {
       inicioDownload: null,
       fonteDownload: r.origem === 'cache' ? estado.fonteDownload : local && r.origem === local ? 'local' : 'github'
     });
-    notificarProgresso(`APK v${versao} baixado`, ['Confirme a instalação na tela do Android', textoNotas(m.notas)].filter(Boolean).join('\n'), -1, true);
-    // Abre a instalação sozinha; o Android sempre pede a confirmação final da pessoa
-    if (!document.hidden) instalarApk().catch(() => {});
+    notificarProgresso(`APK v${versao} baixado`, ['Instalando: o app reinicia sozinho', textoNotas(m.notas)].filter(Boolean).join('\n'), -1, true);
+    // Guarda o que mudou para a notificação de "atualizado" depois que o APK substituir o app
+    try {
+      localStorage.setItem(CHAVE_NOTAS_APK, JSON.stringify({ versao, notas: m.notas ?? [] }));
+    } catch {
+      /* sem armazenamento */
+    }
+    // Instala sozinho: APK v38+ sem confirmação quando o Android permite (ver docs › Atualizações);
+    // senão, pede a confirmação na tela ou, com o app em segundo plano, por notificação
+    instalarApk().catch(() => {});
   } catch (err) {
     notificarProgresso('Falha ao baixar o APK', `Versão v${versao}: tenta de novo mais tarde`, -1, true);
     atualizar({ status: 'erro', progresso: null, inicioDownload: null, erro: String((err as Error)?.message ?? err) });
@@ -426,7 +436,7 @@ export function baixarApkAgora() {
 export async function instalarApk(): Promise<'instalador' | 'permissao' | null> {
   const versao = estado.disponivel?.version;
   if (!versao || !instaladorDisponivel()) return null;
-  const r = await InstaladorApk.instalar({ versao: String(versao) });
+  const r = await InstaladorApk.instalar({ versao: String(versao), notas: textoNotas(estado.disponivel?.notas), primeiroPlano: !document.hidden });
   return r.status;
 }
 
@@ -555,7 +565,12 @@ export async function iniciarAtualizacoes() {
   // Abriu numa versão nova: pacote web (registrarAplicacao) ou APK instalado por cima
   const registrou = registrarAplicacao();
   const versaoAnterior = localStorage.getItem('atualizacao.versaoAberta');
-  if (!registrou && versaoAnterior && versaoAnterior !== VERSAO) notificarProgresso('Auto Sync atualizado', `Versão v${VERSAO} instalada`, -1, true);
+  if (!registrou && versaoAnterior && versaoAnterior !== VERSAO) {
+    // APK instalado por cima: as notas foram guardadas ao baixar o APK
+    const apk = lerJson<{ versao: string; notas: string[] } | null>(CHAVE_NOTAS_APK, null);
+    const notas = apk && apk.versao === VERSAO ? textoNotas(apk.notas) : '';
+    notificarProgresso('Auto Sync atualizado', [`Versão v${VERSAO} instalada`, notas].filter(Boolean).join('\n'), -1, true);
+  }
   try {
     localStorage.setItem('atualizacao.versaoAberta', VERSAO);
   } catch {
