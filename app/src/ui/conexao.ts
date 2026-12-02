@@ -120,7 +120,7 @@ export const PERIODOS = {
   h: { rotulo: 'h', nome: 'última hora', janela: 3600e3, passo: 60e3, fonte: 'min' },
   d: { rotulo: 'd', nome: 'últimas 24 h', janela: 86400e3, passo: 15 * 60e3, fonte: 'min' },
   s: { rotulo: 's', nome: 'últimos 7 dias', janela: 7 * 86400e3, passo: 2 * 3600e3, fonte: 'hora' },
-  me: { rotulo: 'm', nome: 'últimos 30 dias', janela: 30 * 86400e3, passo: 12 * 3600e3, fonte: 'hora' }
+  me: { rotulo: 'M', nome: 'últimos 30 dias', janela: 30 * 86400e3, passo: 12 * 3600e3, fonte: 'hora' }
 } as const;
 export type Periodo = keyof typeof PERIODOS;
 export type TipoGrafico = 'linha' | 'barras' | 'blocos';
@@ -203,7 +203,8 @@ export const definirZoomGrafico = (z: { inicio: number; fim: number } | null) =>
 /** Última janela desenhada (para converter a posição do dedo em horário). */
 let janelaDesenhada = { inicio: 0, fim: 1 };
 export const ZOOM_MIN = 10e3, ZOOM_MAX = 31 * 86400e3;
-export const GX0 = 50, GX1 = 298, GL = 300;
+// Sem rótulos à esquerda (os mini cards ficam ao lado): o gráfico ocupa toda a largura
+export const GX0 = 0, GX1 = 300, GL = 300;
 
 /** Bytes por segundo nos últimos 5 s (valor "atual" de download/upload). */
 export function taxaRecente(m: Metrica) {
@@ -242,12 +243,12 @@ export function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
   const w = Math.max(larg - (larg > 3 ? 1 : 0.3), 0.6);
   // Blocos: lado do quadrado = largura da coluna; linhas a no mínimo 10 de distância (cabe o rótulo)
   const passoLinha = Math.max(w + 1, 10);
-  const hFaixa = tipo === 'blocos' ? 2 * passoLinha - (passoLinha - w) : 32, gap = 9;
+  const hFaixa = tipo === 'blocos' ? 2 * passoLinha - (passoLinha - w) : 170;
   const x = (i: number) => xi + i * larg;
-  const resumos: string[] = [];
-  const cartoes: { m: Metrica; cor: number; atual: { texto: string; nivel: string }; media: string; total: string }[] = [];
-  const faixas = FAIXAS.map((series, k) => {
-    const topo = 2 + k * (hFaixa + gap);
+  const faixas = FAIXAS.map((series) => {
+    const resumos: string[] = [];
+    const cartoes: { m: Metrica; cor: number; atual: { texto: string; nivel: string }; media: string; total: string }[] = [];
+    const topo = 2;
     const base = topo + hFaixa;
     const dados = series.map((m) => ({ m, ...agruparMetrica(m, inicio, fim, passo, fonte) }));
     const unidade = METRICAS[series[0]].unidade;
@@ -307,39 +308,33 @@ export function graficoConexao(periodo: Periodo, tipo: TipoGrafico) {
           .join('');
       }
     });
-    // Rótulo (na cor da série) à esquerda; valores atual e médio vão para os mini cards
-    const linhas =
-      tipo === 'blocos'
-        ? series.map((_, s) => topo + s * passoLinha + w / 2 + 3)
-        : series.length === 1 ? [topo + hFaixa / 2 + 3] : series.map((_, s) => topo + hFaixa / 2 - 2 + s * 10);
-    const rotulos = series
-      .map((m, s) => {
+    // Valores atual e médio de cada série vão para os mini cards ao lado
+    series.forEach((m, s) => {
         const atual = vol ? { texto: `${fmtBytes(taxaRecente(m))}/s`, nivel: '' } : valorAtual(m);
         const tot = dados[s].tot;
         const media = vol
           ? `${fmtBytes((totais[m] ?? 0) / Math.max((Math.min(fim, Date.now()) - inicio) / 1000, 1))}/s`
           : tot.n ? `${fmtNum(tot.soma / tot.n, unidade)} ${unidade}` : '—';
         cartoes.push({ m, cor: series.length > 1 ? s + 1 : 1, atual, media, total: vol ? fmtBytes(totais[m] ?? 0) : '' });
-        return `<text x="0" y="${linhas[s]}" class="bs-rotulo${series.length > 1 ? ` bs-s-${s + 1}` : ''}">${METRICAS[m].nome}</text>`;
-      })
+    });
+    const A = topo + hFaixa + 2;
+    const grafico = `<svg class="bs-grafico bs-grafico-unico" viewBox="0 0 ${L} ${A}" role="img" aria-label="${series.map((m) => METRICAS[m].nome).join(' e ')}, ${nome}. ${resumos.join('. ')}. Pinça ou roda do mouse para ampliar, arraste para mover, toque duplo para voltar.">${tipo === 'blocos' ? '' : `<line x1="${xi}" x2="${xf}" y1="${base}" y2="${base}" class="bs-eixo"/>`}${corpo}</svg>`;
+    // Mini cards: valor atual (na cor da qualidade) e média do período de cada série
+    const cards = cartoes
+      .map(
+        (c) => `<div class="minicard"><span class="minicard-nome"><i class="bs-cor-${c.cor}"></i>${METRICAS[c.m].nome}</span>
+          <b class="minicard-atual${c.atual.nivel ? ` nv-${c.atual.nivel}` : ''}">${c.atual.texto}</b>
+          <span class="minicard-media">média ${c.media}${c.total ? ` · ${c.total}` : ''}</span></div>`
+      )
       .join('');
-    return `${tipo === 'blocos' ? '' : `<line x1="${xi}" x2="${xf}" y1="${base}" y2="${base}" class="bs-eixo"/>`}${corpo}${rotulos}`;
+    return `<div class="cx-faixa">${grafico}<div class="cx-cards">${cards}</div></div>`;
   }).join('');
-  const A = 2 + FAIXAS.length * (hFaixa + gap) - gap + 2;
   const hora = (t: number) =>
     new Date(t).toLocaleString('pt-BR', passo < 60e3 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : passo < 3600e3 ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' });
   const fimTxt = !zoom || fim >= Date.now() ? 'agora' : hora(fim);
   const avisoZoom = zoom ? `<button type="button" class="bs-zoom" data-acao="zoom-reset" title="Voltar ao período inteiro">Ampliado · ${hora(inicio)}–${fimTxt} <b aria-hidden="true">✕</b></button>` : '';
-  // Mini cards: valor atual (na cor da qualidade) e média do período de cada série
-  const minicards = `<div class="minicards">${cartoes
-    .map(
-      (c) => `<div class="minicard"><span class="minicard-nome"><i class="bs-cor-${c.cor}"></i>${METRICAS[c.m].nome}</span>
-        <b class="minicard-atual${c.atual.nivel ? ` nv-${c.atual.nivel}` : ''}">${c.atual.texto}</b>
-        <span class="minicard-media">média ${c.media}${c.total ? ` · ${c.total}` : ''}</span></div>`
-    )
-    .join('')}</div>`;
-  return `${minicards}${avisoZoom}<svg class="bs-grafico bs-grafico-unico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Conexão, ${nome}. ${resumos.join('. ')}. Pinça ou roda do mouse para ampliar, arraste para mover, toque duplo para voltar.">${faixas}</svg>
-    <p class="bs-legenda bs-eixo-tempo bs-eixo-unico"><span>${hora(inicio)}</span><span>${fimTxt}</span></p>`;
+  return `${avisoZoom}<div class="cx-faixas">${faixas}
+    <p class="bs-legenda bs-eixo-tempo bs-eixo-unico"><span>${hora(inicio)}</span><span>${fimTxt}</span></p></div>`;
 }
 
 export const NOME_PERIODO: Record<Periodo, string> = { m: 'Minuto', h: 'Hora', d: 'Dia', s: 'Semana', me: 'Mês' };

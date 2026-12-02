@@ -104,18 +104,18 @@ export const config = {
     gravar('tema', valor === 'auto' ? '' : valor);
     aplicarTema();
   },
-  /** De quantos em quantos segundos medir o ping do servidor (padrão 5: economiza bateria). */
+  /** De quantos em quantos segundos medir o ping do servidor (padrão 1; ajustável no gráfico). */
   get intervaloPingSeg() {
     const v = Number(ler('intervaloPingSeg'));
-    return Number.isFinite(v) && v >= 1 ? v : 5;
+    return Number.isFinite(v) && v >= 1 ? v : 1;
   },
   set intervaloPingSeg(valor: number) {
     gravar('intervaloPingSeg', String(Math.max(1, Math.round(valor))));
   },
-  /** De quantos em quantos segundos medir o ping da internet (padrão 15). */
+  /** De quantos em quantos segundos medir o ping da internet (padrão 1). */
   get intervaloInternetSeg() {
     const v = Number(ler('intervaloInternetSeg'));
-    return Number.isFinite(v) && v >= 1 ? v : 15;
+    return Number.isFinite(v) && v >= 1 ? v : 1;
   },
   set intervaloInternetSeg(valor: number) {
     gravar('intervaloInternetSeg', String(Math.max(1, Math.round(valor))));

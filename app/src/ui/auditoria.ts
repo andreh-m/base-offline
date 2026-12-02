@@ -1,10 +1,8 @@
 import { db, consultarApi } from '../db/database';
-import { fmtBytes, trafegoTotal } from '../trafego';
+import { fmtBytes } from '../trafego';
 import { config } from '../config';
 import * as repo from '../repo';
 import { esc, fmtQtd, fmtData, data, $, toast, ICONE, definirTopo, type Tela } from './base';
-import { historicosHora } from './conexao';
-import { enviarHistoricoSync } from './sync';
 
 // ── auditoria e lixeira ────────────────────────────────────────────────
 export interface RegistroAuditoria {
@@ -62,82 +60,18 @@ export function bytesAlterados(r: RegistroAuditoria): number {
   return tam(r.acao === 'apagou' ? r.antes : (r.depois ?? r.antes));
 }
 
-export function abasAuditoria(ativa: 'alteracoes' | 'sincronizacoes' | 'lixeira' | 'tabelas' | 'dados') {
+export function abasAuditoria(ativa: 'alteracoes' | 'lixeira' | 'tabelas' | 'dados') {
   return `<nav class="segmentos" aria-label="Auditoria">
     <a href="#/auditoria" ${ativa === 'alteracoes' ? 'aria-current="page"' : ''}>Alterações</a>
-    <a href="#/sincronizacoes" ${ativa === 'sincronizacoes' ? 'aria-current="page"' : ''}>Sincronizações</a>
     <a href="#/lixeira" ${ativa === 'lixeira' ? 'aria-current="page"' : ''}>Lixeira</a>
     <a href="#/tabelas" ${ativa === 'tabelas' ? 'aria-current="page"' : ''}>Tabelas</a>
     <a href="#/dados" ${ativa === 'dados' ? 'aria-current="page"' : ''}>Dados</a>
   </nav>`;
 }
 
-export interface RegistroSincronizacao {
-  id: string;
-  dispositivo: string;
-  tipo: 'enviado' | 'recebido';
-  bytes: number;
-  ops: number | null;
-  recusadas: number | null;
-  ocorrido_em: string;
-}
-
-/** Histórico de sincronizações de todos os aparelhos, guardado no servidor. */
-export const telaSincronizacoes: Tela = (signal) => {
-  definirTopo('Auditoria', { aba: 'auditoria' });
-  const tela = $('#tela');
-  tela.innerHTML = `
-    ${abasAuditoria('sincronizacoes')}
-    <div class="filtros"><label>Aparelho<select id="f-aparelho-sync"><option value="">Todos</option></select></label></div>
-    <div class="minicards" id="sinc-totais"></div>
-    <p class="nota" id="sinc-estado"></p>
-    <ul class="log-sync-lista log-sync-auditoria" id="sinc-lista"></ul>`;
-  const sel = $<HTMLSelectElement>('#f-aparelho-sync', tela);
-  const aparelhos = new Set<string>([config.dispositivo]);
-  const carregar = async () => {
-    const estado = $('#sinc-estado', tela);
-    if (!config.completa) {
-      estado.textContent = 'Sem servidor configurado';
-      return;
-    }
-    estado.textContent = 'Carregando…';
-    await enviarHistoricoSync(); // o que este aparelho ainda não mandou entra na lista
-    const q = new URLSearchParams({ limite: '300' });
-    if (sel.value) q.set('dispositivo', sel.value);
-    try {
-      const { registros, totais } = await consultarApi<{ registros: RegistroSincronizacao[]; totais: { tipo: string; n: number; bytes: number }[] }>(`/api/sincronizacoes?${q}`);
-      if (signal.aborted) return;
-      registros.forEach((r) => aparelhos.add(r.dispositivo));
-      const atual = sel.value;
-      sel.innerHTML = `<option value="">Todos</option>` + [...aparelhos].map((d) => `<option value="${esc(d)}">${esc(config.nomeAparelho(d))}</option>`).join('');
-      sel.value = atual;
-      const tot = (tipo: string) => totais.find((t) => t.tipo === tipo) ?? { n: 0, bytes: 0 };
-      const rec = tot('recebido'), env = tot('enviado');
-      $('#sinc-totais', tela).innerHTML = `
-        <div class="minicard"><span class="minicard-nome">Recebido</span><b class="minicard-atual">${fmtBytes(rec.bytes)}</b><span class="minicard-media">${rec.n} recebimentos</span></div>
-        <div class="minicard"><span class="minicard-nome">Enviado</span><b class="minicard-atual">${fmtBytes(env.bytes)}</b><span class="minicard-media">${env.n} envios</span></div>`;
-      estado.textContent = registros.length ? `${registros.length} mais recentes` : 'Nenhuma sincronização registrada';
-      $('#sinc-lista', tela).innerHTML = registros
-        .map(
-          (r) => `<li class="log-${r.tipo}"><span class="log-seta" aria-hidden="true">${r.tipo === 'enviado' ? '↑' : '↓'}</span>
-            <span class="log-txt">${
-              r.tipo === 'enviado'
-                ? `Enviou ${r.ops ?? 0} ${r.ops === 1 ? 'alteração' : 'alterações'}${r.recusadas ? ` (${r.recusadas} recusada${r.recusadas > 1 ? 's' : ''})` : ''}`
-                : 'Recebeu dados do servidor'
-            }<small>${esc(config.nomeAparelho(r.dispositivo))} · ${esc(fmtData.format(new Date(r.ocorrido_em)))}</small></span><b>${fmtBytes(r.bytes)}</b></li>`
-        )
-        .join('');
-    } catch {
-      if (!signal.aborted) estado.textContent = 'Sem conexão com o servidor';
-    }
-  };
-  sel.addEventListener('change', carregar);
-  carregar();
-};
-
 /**
- * Volume de dados deste aparelho: registrados (banco local e fila de envio) e trafegados
- * (download/upload do app por dia, 7 e 30 dias e desde que a contagem começou).
+ * Volume de dados registrados neste aparelho (banco local e fila de envio). O tráfego de rede
+ * fica na tela Tráfego (Sincronização).
  */
 export const telaDados: Tela = async (signal) => {
   definirTopo('Auditoria', { aba: 'auditoria' });
@@ -145,48 +79,8 @@ export const telaDados: Tela = async (signal) => {
   tela.innerHTML = `
     ${abasAuditoria('dados')}
     <section class="cartao"><h2 class="cartao-titulo">Registrados neste aparelho</h2><div id="d-registrados"><p class="nota">Calculando…</p></div></section>
-    <section class="cartao"><h2 class="cartao-titulo">Trafegados pelo app</h2><div id="d-trafegados"></div></section>`;
+    <p class="nota">Tráfego de rede, envios e recebimentos: aba Sincronização.</p>`;
 
-  // Trafegados: resumos por hora (31 dias) e total acumulado
-  const pintarTrafego = () => {
-    const porDia = new Map<string, { down: number; up: number }>();
-    const somarHist = (m: 'download' | 'upload') => {
-      for (const r of historicosHora[m]) {
-        const dia = new Date(r.t * 3600e3).toLocaleDateString('sv-SE'); // AAAA-MM-DD local
-        const d = porDia.get(dia) ?? { down: 0, up: 0 };
-        if (m === 'download') d.down += r.soma;
-        else d.up += r.soma;
-        porDia.set(dia, d);
-      }
-    };
-    somarHist('download');
-    somarHist('upload');
-    const hoje = new Date();
-    const chaveDia = (diasAtras: number) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasAtras).toLocaleDateString('sv-SE');
-    const somaDias = (n: number) => {
-      const t = { down: 0, up: 0 };
-      for (let i = 0; i < n; i++) {
-        const d = porDia.get(chaveDia(i));
-        if (d) {
-          t.down += d.down;
-          t.up += d.up;
-        }
-      }
-      return t;
-    };
-    const cartao = (nome: string, t: { down: number; up: number }) =>
-      `<div class="minicard"><span class="minicard-nome">${nome}</span><b class="minicard-atual">${fmtBytes(t.down + t.up)}</b><span class="minicard-media">↓ ${fmtBytes(t.down)} · ↑ ${fmtBytes(t.up)}</span></div>`;
-    $('#d-trafegados', tela).innerHTML = `
-      <div class="minicards">
-        ${cartao('Hoje', somaDias(1))}${cartao('7 dias', somaDias(7))}${cartao('30 dias', somaDias(30))}
-        ${cartao(`Desde ${new Date(trafegoTotal.desde).toLocaleDateString('pt-BR')}`, { down: trafegoTotal.recebidos, up: trafegoTotal.enviados })}
-      </div>
-      <a class="link-trafego" href="#/trafego">Detalhar por categoria e por dia<span aria-hidden="true">›</span></a>
-      <p class="nota">Sincronização, API, pings e atualizações; aproximado (conteúdo e cabeçalhos, sem o que a rede acrescenta). </p>`;
-  };
-  pintarTrafego();
-  const timer = setInterval(pintarTrafego, 5000);
-  signal.addEventListener('abort', () => clearInterval(timer));
 
   // Registrados: linhas e tamanho de cada tabela do banco local e da fila de envio
   const tam = (linhas: unknown[]) => new TextEncoder().encode(JSON.stringify(linhas)).byteLength;

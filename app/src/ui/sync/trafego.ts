@@ -1,12 +1,12 @@
 /**
- * Tela Tráfego (#/trafego): todo o volume de dados do app, separado por categoria, com o
- * histórico de sincronização dentro da categoria Sincronização e o total por dia.
+ * Módulo Tráfego (Sincronização): todo o volume de dados do app, separado por categoria, o total
+ * por dia e o que fica fora da contagem. Os envios e recebimentos ficam no módulo Histórico.
  */
-import { fmtBytes, trafegoTotal, CATEGORIAS, ORDEM_CATEGORIAS, type Categoria } from '../trafego';
-import { detalheDesde, horasTrafego } from '../trafegoDetalhe';
-import { historicoSync, aoMudarHistoricoSync } from '../historicoSync';
-import { historicosHora } from './conexao';
-import { esc, fmtData, $, definirTopo, type Tela } from './base';
+import { fmtBytes, trafegoTotal, CATEGORIAS, ORDEM_CATEGORIAS, type Categoria } from '../../trafego';
+import { detalheDesde, horasTrafego } from '../../trafegoDetalhe';
+import { historicoSync, aoMudarHistoricoSync } from '../../historicoSync';
+import { historicosHora } from '../conexao';
+import { esc, $ } from '../base';
 
 type Periodo = 'hoje' | '7d' | '30d' | 'tudo';
 const NOMES: Record<Periodo, string> = { hoje: 'Hoje', '7d': '7 dias', '30d': '30 dias', tudo: 'Desde o início' };
@@ -35,17 +35,8 @@ function somaDoPeriodo(p: Periodo): Soma {
   return r;
 }
 
-const linhaSync = (e: (typeof historicoSync)[number]) => `<li class="log-${e.tipo}"><span class="log-seta" aria-hidden="true">${e.tipo === 'enviado' ? '↑' : '↓'}</span>
-  <span class="log-txt">${
-    e.tipo === 'enviado'
-      ? `Enviou ${e.ops ?? 0} ${e.ops === 1 ? 'alteração' : 'alterações'}${e.recusadas ? ` (${e.recusadas} recusada${e.recusadas > 1 ? 's' : ''})` : ''}`
-      : 'Recebeu dados do servidor'
-  }<small>${esc(fmtData.format(new Date(e.t)))}</small></span><b>${fmtBytes(e.bytes)}</b></li>`;
-
-export const telaTrafego: Tela = (signal) => {
-  definirTopo('Tráfego', { voltar: true });
-  const tela = $('#tela');
-  tela.innerHTML = `
+export function moduloTrafego(tela: HTMLElement, signal: AbortSignal) {
+  tela.insertAdjacentHTML('beforeend', `
     <section class="cartao">
       <div class="cartao-cabecalho">
         <h2 class="cartao-titulo">Tráfego do app</h2>
@@ -58,17 +49,15 @@ export const telaTrafego: Tela = (signal) => {
     </section>
     <section class="cartao"><h2 class="cartao-titulo">Por dia</h2><div id="t-dias"></div></section>
     <section class="cartao">
-      <h2 class="cartao-titulo">Fora da contagem</h2>
+      <details><summary class="cartao-titulo">Fora da contagem</summary>
       <ul class="trafego-fora">
         <li><b>Rede e criptografia</b> TCP, IP e TLS (HTTPS): de 5% a 15% a mais, conforme o tamanho das mensagens.</li>
         <li><b>Cabeçalhos do sistema</b> Os que o Android/WebView acrescenta sozinho (user-agent, idioma…); os do app entram.</li>
         <li><b>Resposta do ping da internet</b> Opaca para o app: entra só o pedido.</li>
         <li><b>Verificação em segundo plano</b> Feita pelo Android com o app fechado (manifesto, poucos KB).</li>
         <li><b>Versão web no navegador</b> A sincronização roda num worker e não é contada (no app instalado é).</li>
-      </ul>
-    </section>`;
-  // Seção Sincronização aberta ou fechada entre repinturas
-  let syncAberta = false;
+      </ul></details>
+    </section>`);
 
   const pintar = () => {
     const soma = somaDoPeriodo(periodo);
@@ -97,15 +86,10 @@ export const telaTrafego: Tela = (signal) => {
         <span class="trafego-valor"><b>${fmtBytes(d + u)}</b><small>↓ ${fmtBytes(d)} · ↑ ${fmtBytes(u)}</small></span>
         <span class="trafego-barra" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span>`;
       if (k !== 'sync') return `<li class="trafego-item">${corpo}</li>`;
-      return `<li class="trafego-item trafego-sync"><details id="t-sync"${syncAberta ? ' open' : ''}>
-        <summary>${corpo}</summary>
-        <p class="nota">Histórico: ${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'} · ↓ ${fmtBytes(somaLog('recebido'))} · ↑ ${fmtBytes(somaLog('enviado'))}.
-          O histórico conta só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta com o servidor.</p>
-        <ul class="log-sync-lista">${eventos.length ? eventos.map(linhaSync).join('') : '<li class="log-vazio">Nenhuma sincronização no período.</li>'}</ul>
-      </details></li>`;
+      return `<li class="trafego-item trafego-sync">${corpo}
+        <a class="trafego-atalho" href="#/sync/historico">${eventos.length} ${eventos.length === 1 ? 'envio ou recebimento' : 'envios e recebimentos'} · ↓ ${fmtBytes(somaLog('recebido'))} · ↑ ${fmtBytes(somaLog('enviado'))} <span aria-hidden="true">›</span></a></li>`;
     };
     $('#t-categorias', tela).innerHTML = ordenadas.map(linha).join('');
-    $('#t-sync', tela)?.addEventListener('toggle', (e) => (syncAberta = (e.target as HTMLDetailsElement).open));
 
     // Por dia: total (resumos por hora do Conexão, 31 dias) e a parte da sincronização
     const porDia = new Map<string, { down: number; up: number; sync: number | null }>();
@@ -152,4 +136,4 @@ export const telaTrafego: Tela = (signal) => {
     clearInterval(timer);
     pararLog();
   });
-};
+}

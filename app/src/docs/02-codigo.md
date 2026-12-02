@@ -29,10 +29,14 @@ main.ts | Ordem de abertura: tráfego → banco → armazém → telas → sincr
 ui.ts | Roteador (#/rota) e inicialização
 base.ts | Utilitários, ícones, topo, abas
 estoque.ts | Produtos e movimentos
-sync.ts | Sincronização, servidor, histórico
-conexao.ts | Ping, métricas, gráfico, zoom
-trafego.ts | Tráfego por categoria e histórico de sincronização
-auditoria.ts | Alterações, sincronizações, lixeira, tabelas, dados
+sync.ts | Abas da Sincronização; monta os módulos de ui/sync/
+sync/resumo.ts | Status: mini cards de ping, tráfego, envios e recebimentos
+sync/servidor.ts | Status: estado, configuração e busca do servidor
+sync/conexao.ts | Aba Conexão: gráfico, período, intervalos
+sync/trafego.ts | Aba Tráfego: categorias e por dia
+sync/historico.ts | Aba Histórico: envios e recebimentos (aparelho ou servidor)
+conexao.ts | Ping, métricas, desenho do gráfico, zoom
+auditoria.ts | Alterações, lixeira, tabelas, dados registrados
 atualizacoes.ts | Versões e APK
 docs.ts | Documentação
 ## Serviços

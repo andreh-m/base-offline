@@ -26,9 +26,8 @@ import {
 import { telaEstoque, telaNovo, telaProduto } from './ui/estoque';
 import { telaSync, enviarHistoricoSync } from './ui/sync';
 import { telaAtualizacoes } from './ui/atualizacoes';
-import { telaSincronizacoes, telaDados, telaAuditoria, telaLixeira, telaRestaurar, telaTabelas } from './ui/auditoria';
+import { telaDados, telaAuditoria, telaLixeira, telaRestaurar, telaTabelas } from './ui/auditoria';
 import { telaDocs } from './ui/docs';
-import { telaTrafego } from './ui/trafego';
 import { iniciarVoltar } from './voltar';
 
 export { chavesHistorico } from './ui/conexao';
@@ -46,12 +45,14 @@ function rotear() {
   document.getElementById('tela')?.scrollTo(0, 0);
   if (rota === 'produto' && param) telaProduto(abortAtual.signal, param);
   else if (rota === 'novo') telaNovo(abortAtual.signal);
-  else if (rota === 'sync' || rota === 'config') telaSync(abortAtual.signal);
+  else if (rota === 'sync') telaSync(abortAtual.signal, param ?? '');
+  // Endereços antigos: Tráfego e Sincronizações agora são abas da Sincronização
+  else if (rota === 'config') location.replace('#/sync');
+  else if (rota === 'trafego') location.replace('#/sync/trafego');
+  else if (rota === 'sincronizacoes') location.replace('#/sync/historico');
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'dados') telaDados(abortAtual.signal);
-  else if (rota === 'sincronizacoes') telaSincronizacoes(abortAtual.signal);
-  else if (rota === 'trafego') telaTrafego(abortAtual.signal);
   else if (rota === 'docs') telaDocs(abortAtual.signal, param ?? '');
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
   else if (rota === 'tabelas') telaTabelas(abortAtual.signal, param ?? '');

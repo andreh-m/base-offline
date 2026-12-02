@@ -62,5 +62,5 @@ API e PowerSync | Validam o mesmo segredo (JWT_SECRET); a API também recusa ace
 connector / statusChanged | Cada envio e recebimento, com bytes
 historicoSync.ts | Guarda 200 no aparelho, com id único
 POST /api/sincronizacoes | A cada evento (3 s) e a cada minuto
-Auditoria › Sincronizações | Todos os aparelhos, com totais
+Sincronização › Histórico | Este aparelho (offline) ou todos (servidor), com totais
 ```

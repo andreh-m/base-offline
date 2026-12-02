@@ -5,8 +5,8 @@
 
 | Métrica | Como | Intervalo padrão |
 |---|---|---|
-| Ping do servidor | `GET /api/health` | 5 s |
-| Ping da internet | `HEAD` no manifesto do GitHub Pages | 15 s |
+| Ping do servidor | `GET /api/health` | 1 s |
+| Ping da internet | `HEAD` no manifesto do GitHub Pages | 1 s |
 | Download / upload | `trafego.ts` soma os bytes de todo fetch e WebSocket | contínuo |
 | Sinal do Wi-Fi | Plugin `WifiInfo` | com o ping da internet |
 
@@ -18,12 +18,22 @@ Por segundo | Memória, últimos 15 min
 Por minuto | IndexedDB, 24 h
 Por hora | IndexedDB, 31 dias
 > período e zoom escolhem a fonte mais fina que cobre a janela
-Gráfico de Conexão | Faixas Ping e Dados + mini cards (atual e média)
+Gráfico de Conexão | Faixas Ping e Dados, cada uma com os mini cards (atual e média) ao lado; período em botões m h d s M
 ```
 
 ## Tráfego por categoria
 
-Tela **Tráfego** (`#/trafego`): Sincronização › Detalhar tráfego, ou Auditoria › Dados.
+Aba **Sincronização › Tráfego** (`#/sync/trafego`).
+
+```camadas
+## Sincronização (ui/sync.ts monta um módulo por aba)
+Status #/sync | resumo.ts (ping, tráfego, envios, recebimentos) + servidor.ts
+Conexão #/sync/conexao | conexao.ts: gráfico de ping e de dados
+Tráfego #/sync/trafego | trafego.ts: por categoria e por dia
+Histórico #/sync/historico | historico.ts: envios e recebimentos, este aparelho ou servidor
+## Auditoria
+Alterações · Lixeira · Tabelas · Dados | Registros dos dados (não de rede)
+```
 
 ```fluxo
 fetch / WebSocket | trafego.ts envolve antes de qualquer requisição
@@ -45,7 +55,7 @@ trafegoTotal | Total por categoria desde o início (localStorage)
 | Auditoria e históricos | `/api/auditoria`, `/api/sincronizacoes` |
 | Outros | O resto |
 
-O histórico de sincronização (`historicoSync.ts`) fica dentro da categoria Sincronização. Ele mede só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta, por isso é maior.
+A categoria Sincronização leva à aba Histórico. O histórico (`historicoSync.ts`) mede só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta, por isso é maior.
 
 | Fora da contagem | Por quê |
 |---|---|
