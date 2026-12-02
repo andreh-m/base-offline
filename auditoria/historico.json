@@ -3050,5 +3050,101 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46815179337",
     "diff": "https://github.com/andreh-m/base-offline/compare/301898c2cb87...51f92397b8a6"
+  },
+  {
+    "build": 40,
+    "data_utc": "2026-12-02T14:25:18+00:00",
+    "commit": "43af039be74991b9909506de6b1ce5d70c075cfd",
+    "commit_base": "51f92397b8a6241ff6b562e70cfc96b4bd849f80",
+    "entrega": "atualizacao_automatica",
+    "duracao_segundos": 10,
+    "bundle_bytes": 383050,
+    "bundle_sha256": "f36b67926aeb0339e3594c74fcf735482c8d44f4583297908d7efcedf23199a1",
+    "apk_bytes": 18089572,
+    "apk_sha256": "39038107e41175ba1afd1c4a48e4deb6859923dae9a10f0970ddc097ddb1e566",
+    "linhas_adicionadas": 244,
+    "linhas_removidas": 98,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/src/docs/06-rede-e-metricas.md",
+        "linhas_adicionadas": 25,
+        "linhas_removidas": 7
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/trafegoDetalhe.ts",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui.ts",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/ui/base.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/conexao.ts",
+        "linhas_adicionadas": 16,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync.ts",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 14
+      },
+      {
+        "arquivo": "app/src/ui/sync/conexao.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 19
+      },
+      {
+        "arquivo": "app/src/ui/sync/historico.ts",
+        "linhas_adicionadas": 20,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/src/ui/sync/monitor.ts",
+        "linhas_adicionadas": 97,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/ui/sync/trafego.ts",
+        "linhas_adicionadas": 26,
+        "linhas_removidas": 44
+      }
+    ],
+    "commits": [
+      {
+        "commit": "43af039be74991b9909506de6b1ce5d70c075cfd",
+        "autor": "andreh-m",
+        "data": "2026-12-02T11:01:08-03:00",
+        "mensagem": "Sincronização: Monitor numa tela só com período único (botões, datas, zoom)"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46902310075",
+    "diff": "https://github.com/andreh-m/base-offline/compare/51f92397b8a6...43af039be749"
   }
 ]
