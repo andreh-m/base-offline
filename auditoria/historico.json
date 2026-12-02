@@ -2806,5 +2806,121 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46806239537",
     "diff": "https://github.com/andreh-m/base-offline/compare/f62bc279afe3...934e82531701"
+  },
+  {
+    "build": 37,
+    "data_utc": "2026-12-02T04:07:57+00:00",
+    "commit": "38784cf9f74e5bead0fc5284ae0ea624dbba478d",
+    "commit_base": "934e82531701e38d74427cc22eae2b056e7c01a5",
+    "entrega": "novo_apk",
+    "duracao_segundos": 58,
+    "bundle_bytes": 381386,
+    "bundle_sha256": "b0fdb9560b9613a496152c30853ec8b04c5c3f4bf8da65375ae0725663633300",
+    "apk_bytes": 18089572,
+    "apk_sha256": "f38efec4e42b86003b9930af1e9010457956c96367ae8ea922df4b0ec801a80b",
+    "linhas_adicionadas": 74,
+    "linhas_removidas": 16,
+    "arquivos": [
+      {
+        "arquivo": ".github/workflows/build.yml",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "README.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/capacitor.config.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/index.html",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/nativo/ajustar-android.sh",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/AtualizacaoFundoPlugin.java",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/nativo/android/res/drawable/ic_auto_sync_frente.xml",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/res/drawable/ic_auto_sync_fundo.xml",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/res/mipmap-anydpi-v26/ic_launcher.xml",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/public/icone.svg",
+        "linhas_adicionadas": 13,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/public/simulador.html",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 6,
+        "linhas_removidas": 6
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-atualizacoes.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui/atualizacoes.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/ui/base.ts",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 1
+      }
+    ],
+    "commits": [
+      {
+        "commit": "38784cf9f74e5bead0fc5284ae0ea624dbba478d",
+        "autor": "andreh-m",
+        "data": "2026-12-02T01:05:42-03:00",
+        "mensagem": "App renomeado para Auto Sync e ícone novo"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46807484416",
+    "diff": "https://github.com/andreh-m/base-offline/compare/934e82531701...38784cf9f74e"
   }
 ]
