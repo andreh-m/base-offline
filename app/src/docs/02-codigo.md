@@ -43,6 +43,7 @@ repo.ts | Produtos e movimentos no SQLite
 db/database.ts | Banco local, conectar, chamadas à API
 db/connector.ts | Token e envio da fila
 atualizacao.ts | Verificar, conferir assinatura, baixar, aplicar
+avisoVersao.ts | Versão nova avisada pelo servidor (sincronização)
 descoberta.ts | Procurar o servidor na rede
 ## Infraestrutura
 trafego.ts | Conta bytes de todo fetch/WebSocket, por categoria

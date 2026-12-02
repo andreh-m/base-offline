@@ -90,7 +90,7 @@ public class AtualizacaoFundoPlugin extends Plugin {
     /** Avisa versão nova (id 1): a notificação fica até atualizar e acende o badge do ícone. */
     @PluginMethod
     public void avisarDisponivel(PluginCall call) {
-        avisarDisponivel(getContext(), call.getString("versao", ""));
+        avisarDisponivel(getContext(), call.getString("versao", ""), call.getString("notas", ""));
         call.resolve();
     }
 
@@ -102,8 +102,10 @@ public class AtualizacaoFundoPlugin extends Plugin {
         call.resolve();
     }
 
-    static void avisarDisponivel(Context ctx, String versao) {
-        mostrar(ctx, "Atualização disponível", "Versão v" + versao + " do Estoque. Atualiza sozinha ao abrir.", ID_DISPONIVEL);
+    /** notas: o que mudou, uma por linha ("• ..."); aparece ao expandir a notificação. */
+    static void avisarDisponivel(Context ctx, String versao, String notas) {
+        String texto = "Versão v" + versao + " do Estoque. Atualiza sozinha ao abrir.";
+        mostrar(ctx, "Atualização disponível", notas == null || notas.isEmpty() ? texto : texto + "\n" + notas, ID_DISPONIVEL);
     }
 
     static final String CANAL_PROGRESSO = "atualizacoes_progresso";
@@ -136,7 +138,8 @@ public class AtualizacaoFundoPlugin extends Plugin {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL_PROGRESSO)
             .setSmallIcon(fim ? ctx.getApplicationInfo().icon : android.R.drawable.stat_sys_download)
             .setContentTitle(call.getString("titulo", "Atualização"))
-            .setContentText(call.getString("texto", ""))
+            .setContentText(primeiraLinha(call.getString("texto", "")))
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(call.getString("texto", "")))
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setOngoing(!fim)
@@ -162,6 +165,12 @@ public class AtualizacaoFundoPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Linha da notificação recolhida; o resto (o que mudou) aparece ao expandir. */
+    static String primeiraLinha(String texto) {
+        int i = texto == null ? -1 : texto.indexOf('\n');
+        return i < 0 ? texto : texto.substring(0, i);
+    }
+
     /** Mostra uma notificação que abre o app ao tocar. */
     static void mostrar(Context ctx, String titulo, String texto, int id) {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -176,7 +185,8 @@ public class AtualizacaoFundoPlugin extends Plugin {
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL)
             .setSmallIcon(ctx.getApplicationInfo().icon)
             .setContentTitle(titulo)
-            .setContentText(texto)
+            .setContentText(primeiraLinha(texto))
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto)) // texto completo ao expandir
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
         // Badge no ícone do app (ponto ou número, conforme o launcher) enquanto houver versão nova

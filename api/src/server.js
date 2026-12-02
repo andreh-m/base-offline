@@ -3,7 +3,7 @@ import pg from 'pg';
 import { timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify, base64url } from 'jose';
 import { aplicarLote } from './upload.js';
-import { rotasAtualizacoes } from './atualizacoes.js';
+import { rotasAtualizacoes, vigiarVersao } from './atualizacoes.js';
 import { migrar } from './migracoes.js';
 import { conferirSenha, hashRenovacao, novaRenovacao, bloqueado, registrarFalha, limparFalhas, acessoAtivo } from './acesso.js';
 
@@ -274,6 +274,9 @@ app.use((err, _req, res, _next) => {
 
 // Migrações idempotentes (bancos novos e existentes), ver src/migracoes.js
 await migrar(pool);
+
+// Versão nova no espelho → tabela versoes → aparelhos avisados pela sincronização
+vigiarVersao(pool);
 
 // Retenção do histórico de sincronizações (RETENCAO_SINCRONIZACOES_DIAS, padrão 180; 0 = guarda tudo).
 // A trilha de auditoria não é apagada: é o registro de quem alterou o quê.

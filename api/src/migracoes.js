@@ -93,7 +93,18 @@ export const MIGRACOES = [
      ultimo_uso      timestamptz,
      revogado_em     timestamptz
    )`,
-  `CREATE INDEX IF NOT EXISTS acessos_usuario_idx ON acessos (usuario_id)`
+  `CREATE INDEX IF NOT EXISTS acessos_usuario_idx ON acessos (usuario_id)`,
+
+  // ── Versão mais nova publicada (aviso imediato aos aparelhos pela sincronização) ──
+  // Uma linha só (id 'atual'), gravada pela API quando o latest.json do espelho muda
+  // (publicar-local ou espelho do GitHub). Ver src/atualizacoes.js › vigiarVersao.
+  `CREATE TABLE IF NOT EXISTS versoes (
+     id            text PRIMARY KEY,
+     versao        text NOT NULL,
+     exige_apk     boolean NOT NULL DEFAULT false,
+     notas         text,
+     publicada_em  timestamptz NOT NULL DEFAULT now()
+   )`
 ];
 
 export async function migrar(pool) {

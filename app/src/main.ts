@@ -5,6 +5,7 @@ import { iniciarUI, chavesHistorico } from './ui';
 import { carregarArmazem } from './armazem';
 import { CHAVE_DETALHE } from './trafegoDetalhe';
 import { iniciarAtualizacoes } from './atualizacao';
+import { vigiarVersaoNova } from './avisoVersao';
 import { iniciarConexao } from './conexao';
 import { aplicarTema, config } from './config';
 
@@ -18,6 +19,7 @@ async function main() {
   iniciarUI();
   conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline
   iniciarAtualizacoes(); // verifica e baixa funcionalidades novas em segundo plano
+  vigiarVersaoNova(); // o servidor avisa versão nova pela sincronização (tabela versoes)
 }
 
 main().catch((err) => {

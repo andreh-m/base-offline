@@ -9,3 +9,8 @@ streams:
     queries:
       - SELECT * FROM produtos
       - SELECT * FROM movimentacoes
+  # Versão mais nova publicada (uma linha): o app atualiza na hora em vez de esperar a verificação
+  versoes:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM versoes

@@ -32,7 +32,15 @@ const movimentacoes = new Table(
   { indexes: { produto: ['produto_id'] } }
 );
 
-export const AppSchema = new Schema({ produtos, movimentacoes });
+/** Versão mais nova publicada no servidor (uma linha, id 'atual'): aviso imediato de atualização. */
+const versoes = new Table({
+  versao: column.text,
+  exige_apk: column.integer,
+  notas: column.text,
+  publicada_em: column.text
+});
+
+export const AppSchema = new Schema({ produtos, movimentacoes, versoes });
 
 export type Database = (typeof AppSchema)['types'];
 export type Produto = Database['produtos'];

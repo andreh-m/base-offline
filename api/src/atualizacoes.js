@@ -38,6 +38,36 @@ async function manifestoLocal() {
 }
 
 /**
+ * Avisa os aparelhos de versão nova: a cada 3 s confere o latest.json do espelho (que muda pelo
+ * publicar-local ou pelo espelho do GitHub) e grava a versão na tabela versoes. O PowerSync
+ * entrega a mudança aos aparelhos conectados em segundos (ver app/src/avisoVersao.ts).
+ */
+export function vigiarVersao(pool) {
+  let ultima = null;
+  const conferir = async () => {
+    const m = await manifestoLocal();
+    if (!m?.version) return;
+    const chave = `${m.version}|${m.checksum ?? ''}`;
+    if (chave === ultima) return;
+    try {
+      await pool.query(
+        `INSERT INTO versoes (id, versao, exige_apk, notas, publicada_em) VALUES ('atual', $1, $2, $3, now())
+         ON CONFLICT (id) DO UPDATE SET versao = EXCLUDED.versao, exige_apk = EXCLUDED.exige_apk,
+           notas = EXCLUDED.notas, publicada_em = now()
+         WHERE versoes.versao IS DISTINCT FROM EXCLUDED.versao OR versoes.notas IS DISTINCT FROM EXCLUDED.notas`,
+        [String(m.version), Boolean(m.exige_apk), (m.notas ?? []).join('\n')]
+      );
+      if (ultima !== null) console.log(`[atualizações] aparelhos avisados da v${m.version}`);
+      ultima = chave;
+    } catch (err) {
+      console.warn(`[atualizações] aviso de versão: ${err?.message ?? err}`);
+    }
+  };
+  conferir();
+  setInterval(conferir, 3000);
+}
+
+/**
  * Baixa um arquivo em fluxo (sem carregar tudo na memória), calculando o SHA-256 durante o
  * download, e só o põe no espelho se bater. Assim a API segue respondendo (ping, sincronização)
  * enquanto baixa o APK, que tem dezenas de MB.

@@ -27,6 +27,18 @@ Aplica sozinha | Em segundo plano: na hora · Na tela: quando ninguém está dig
 Confirma a abertura (notifyAppReady) | Sem isso, o Capgo volta à versão anterior
 ```
 
+## Aviso pelo servidor
+
+```fluxo
+Versão publicada | publicar-local ou espelho do GitHub grava o latest.json
+vigiarVersao (API) | Confere o latest.json a cada 3 s
+Tabela versoes | Uma linha (id 'atual'): versão, exige_apk, notas
+PowerSync | Entrega a linha aos aparelhos conectados em segundos
+avisoVersao.ts | Versão maior que a instalada → verificarAtualizacao()
+```
+
+Com o app aberto, a versão nova chega pelo canal de sincronização, sem esperar a próxima verificação. Com o app fechado continua valendo o worker (15 min). Só web: funciona no APK atual.
+
 ## Quando instala
 
 | Situação do app | O que acontece |
@@ -59,6 +71,15 @@ Versões com decimal (34.6, só no servidor local) são comparadas por partes ta
 | Falha | Mensagem de erro (pode dispensar) |
 
 A barra exige o APK v34+; antes disso aparece só a mensagem final.
+
+## O que mudou na notificação
+
+| Notificação | Recolhida | Expandida |
+|---|---|---|
+| Atualização disponível (badge) | Versão e "atualiza sozinha" | + notas da versão, uma por linha (• …) |
+| Baixada / APK baixado / Instalada | Mensagem da etapa | + notas da versão |
+
+As notas vêm do manifesto (`notas`); o worker também as lê com o app fechado. Texto completo ao expandir (BigTextStyle): exige APK novo; no APK atual aparece só a primeira linha.
 
 ## Segurança
 

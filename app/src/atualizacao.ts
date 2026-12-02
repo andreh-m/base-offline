@@ -66,6 +66,8 @@ export interface RegistroAtualizacao {
   duracaoAplicacaoMs: number | null;
   /** De onde o pacote foi baixado (registros antigos não têm). */
   baixadaDe?: FonteAtualizacao | null;
+  /** O que mudou (para a notificação de instalada). */
+  notas?: string[];
 }
 
 export type StatusAtualizacao =
@@ -156,7 +158,20 @@ function atualizar(mudancas: Partial<EstadoAtualizacao>) {
   ouvintes.forEach((fn) => fn());
 }
 
-const maior = (a: string | null | undefined, b: string) => Number(a) > Number(b);
+/** a é mais nova que b? Compara por partes: 34.10 > 34.9 > 34 (versões locais têm decimal). */
+export function maior(a: string | number | null | undefined, b: string | number) {
+  const pa = String(a ?? '').split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  if (!String(a ?? '') || pa.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? 0, y = pb[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+/** O que mudou, para o texto das notificações (uma nota por linha). */
+const textoNotas = (notas?: string[] | null) => (notas?.length ? notas.map((n) => `• ${n}`).join('\n') : '');
 const podeBaixarAgora = () => !config.atualizarSoWifi || conexao.tipo !== 'cellular';
 let emAndamento: Promise<void> | null = null;
 
@@ -333,10 +348,11 @@ async function baixar() {
     duracaoDownloadMs: Date.now() - inicio,
     aplicadaEm: null,
     duracaoAplicacaoMs: null,
-    baixadaDe
+    baixadaDe,
+    notas: m.notas ?? []
   } satisfies RegistroAtualizacao);
   atualizar({ status: 'pronta', progresso: null, inicioDownload: null });
-  notificarProgresso(`Versão v${m.version} baixada`, 'Instala sozinha quando você não estiver digitando', -1);
+  notificarProgresso(`Versão v${m.version} baixada`, ['Instala sozinha quando você não estiver digitando', textoNotas(m.notas)].filter(Boolean).join('\n'), -1);
   aplicarQuandoLivre();
 }
 
@@ -387,7 +403,7 @@ async function baixarApk() {
       inicioDownload: null,
       fonteDownload: r.origem === 'cache' ? estado.fonteDownload : local && r.origem === local ? 'local' : 'github'
     });
-    notificarProgresso(`APK v${versao} baixado`, 'Confirme a instalação na tela do Android', -1, true);
+    notificarProgresso(`APK v${versao} baixado`, ['Confirme a instalação na tela do Android', textoNotas(m.notas)].filter(Boolean).join('\n'), -1, true);
     // Abre a instalação sozinha; o Android sempre pede a confirmação final da pessoa
     if (!document.hidden) instalarApk().catch(() => {});
   } catch (err) {
@@ -445,7 +461,7 @@ function registrarAplicacao(): boolean {
   gravarJson(CHAVE_APLICADAS, aplicadas);
   gravarJson(CHAVE_PENDENTE, null);
   estado.aplicadas = aplicadas;
-  notificarProgresso('Estoque atualizado', `Versão v${VERSAO} instalada`, -1, true);
+  notificarProgresso('Estoque atualizado', [`Versão v${VERSAO} instalada`, textoNotas(registro.notas)].filter(Boolean).join('\n'), -1, true);
   return true;
 }
 
@@ -468,7 +484,7 @@ interface AtualizacaoFundoPlugin {
   progresso(o: { titulo: string; texto: string; percent?: number; fim?: boolean }): Promise<void>;
   limparProgresso(): Promise<void>;
   /** APK com badge: aviso de versão nova que fica até atualizar (acende o badge do ícone). */
-  avisarDisponivel(o: { versao: string }): Promise<void>;
+  avisarDisponivel(o: { versao: string; notas?: string }): Promise<void>;
   limparAviso(): Promise<void>;
 }
 const AtualizacaoFundo = registerPlugin<AtualizacaoFundoPlugin>('AtualizacaoFundo');
@@ -502,7 +518,7 @@ function atualizarBadge() {
     (estado.status === 'disponivel' && !podeBaixarAgora()) || // esperando o Wi-Fi
     (estado.status === 'pronta' && document.hidden);
   if (estado.status === 'atualizado') AtualizacaoFundo.limparAviso().catch(() => {});
-  else if (pendente && v) AtualizacaoFundo.avisarDisponivel({ versao: String(v) }).catch(() => {});
+  else if (pendente && v) AtualizacaoFundo.avisarDisponivel({ versao: String(v), notas: textoNotas(estado.disponivel?.notas) }).catch(() => {});
 }
 
 function notificar(titulo: string, texto: string) {

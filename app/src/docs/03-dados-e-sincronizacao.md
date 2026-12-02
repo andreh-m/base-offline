@@ -9,6 +9,7 @@
 | `movimentacoes` | Aparelho + servidor | Só inserção; exclusão lógica; saldo = soma |
 | `auditoria` | Servidor | Gravada por gatilhos do banco; nunca apagada |
 | `sincronizacoes` | Servidor | Envios/recebimentos dos aparelhos (180 dias) |
+| `versoes` | Servidor → aparelho | Versão mais nova publicada (linha 'atual'); avisa os aparelhos na hora |
 | `sync_rejeicoes` | Servidor | Alterações recusadas e o motivo |
 | `usuarios`, `acessos` | Servidor | Login por usuário e acessos por aparelho (modo nuvem) |
 
