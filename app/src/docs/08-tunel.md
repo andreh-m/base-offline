@@ -71,4 +71,4 @@ Descoberta automática | Desligada para endereços https (não troca pelo IP loc
 - O notebook precisa ficar **ligado e com internet**; desligado, os aparelhos seguem offline e enviam depois.
 - Um aparelho usa um endereço por vez. Configurado com o túnel, ele passa pela internet mesmo dentro da rede local.
 - Túnel rápido: sem garantia de disponibilidade e com endereço novo a cada reinício (os aparelhos precisam do endereço novo).
-- Atualizações: aparelhos fora da rede local buscam versões no GitHub (o espelho local só vale na rede local).
+- Atualizações: o espelho do notebook também atende pelo túnel; versões publicadas só no servidor local (`publicar-local`) chegam aos aparelhos de fora.
