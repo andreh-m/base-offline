@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/network": "^8.0.1",
     "@capgo/capacitor-updater": "^8.54.2",

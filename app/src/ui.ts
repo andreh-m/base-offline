@@ -1,5 +1,6 @@
 import { db, conectar, aoRejeitar } from './db/database';
 import { lerTrafego, recebidosSync } from './trafego';
+import { somarDetalhe } from './trafegoDetalhe';
 import { registrarSync, aoMudarHistoricoSync } from './historicoSync';
 import { config } from './config';
 import { conexao, aoMudarConexao } from './conexao';
@@ -27,6 +28,8 @@ import { telaSync, enviarHistoricoSync } from './ui/sync';
 import { telaAtualizacoes } from './ui/atualizacoes';
 import { telaSincronizacoes, telaDados, telaAuditoria, telaLixeira, telaRestaurar, telaTabelas } from './ui/auditoria';
 import { telaDocs } from './ui/docs';
+import { telaTrafego } from './ui/trafego';
+import { iniciarVoltar } from './voltar';
 
 export { chavesHistorico } from './ui/conexao';
 
@@ -48,6 +51,7 @@ function rotear() {
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'dados') telaDados(abortAtual.signal);
   else if (rota === 'sincronizacoes') telaSincronizacoes(abortAtual.signal);
+  else if (rota === 'trafego') telaTrafego(abortAtual.signal);
   else if (rota === 'docs') telaDocs(abortAtual.signal, param ?? '');
   else if (rota === 'lixeira') telaLixeira(abortAtual.signal);
   else if (rota === 'tabelas') telaTabelas(abortAtual.signal, param ?? '');
@@ -139,6 +143,7 @@ export function iniciarUI() {
     const t = lerTrafego();
     registrar('download', t.recebidos);
     registrar('upload', t.enviados);
+    somarDetalhe(t.categorias);
   }, 1000);
   // Simulador: o botão "Ficar offline" de cada aparelho pausa a sincronização dele (só na versão web)
   if (config.simulado) {
@@ -153,6 +158,7 @@ export function iniciarUI() {
   aoMudarAtualizacao(pintarIndicadores);
   setInterval(atualizarPendentes, 3000);
   window.addEventListener('hashchange', rotear);
+  iniciarVoltar(); // botão voltar do Android: tela anterior; na inicial, pergunta antes de sair
   rotear();
   atualizarPendentes();
   medirPing();

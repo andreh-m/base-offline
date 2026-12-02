@@ -42,10 +42,7 @@ export const telaSync: Tela = (signal) => {
         <p><span>Erro</span><b id="s-erro"></b></p>
         <p><span>Este aparelho</span><b class="id">${esc(config.simulado ? `${config.simulado} (simulado)` : config.dispositivo.slice(0, 8))}</b></p>
       </div>
-      <details class="log-sync">
-        <summary>Histórico de sincronização <small id="s-log-resumo"></small></summary>
-        <ul class="log-sync-lista" id="s-log"></ul>
-      </details>
+      <a class="link-trafego" href="#/trafego">Histórico de sincronização <small id="s-log-resumo"></small><span aria-hidden="true">›</span></a>
       <details class="editar-servidor" ${config.completa ? '' : 'open'}>
         <summary>${config.completa ? 'Editar servidor' : 'Configurar servidor'}</summary>
         <form class="formulario" id="form-config">
@@ -98,30 +95,19 @@ export const telaSync: Tela = (signal) => {
         </div>
       </div>
       <div id="painel-conexao"></div>
+      <a class="link-trafego" href="#/trafego">Detalhar tráfego por categoria<span aria-hidden="true">›</span></a>
     </section>
     </div>
 
 
 `;
 
-  // Log de sincronização: envios e recebimentos com os bytes transferidos
+  // Resumo do dia do histórico de sincronização (a lista fica na tela Tráfego)
   const pintarLog = () => {
     const hoje = new Date().toDateString();
     const deHoje = historicoSync.filter((e) => new Date(e.t).toDateString() === hoje);
     const soma = (tipo: string) => deHoje.filter((e) => e.tipo === tipo).reduce((a, e) => a + e.bytes, 0);
     $('#s-log-resumo', tela).textContent = deHoje.length ? `hoje ↓ ${fmtBytes(soma('recebido'))} · ↑ ${fmtBytes(soma('enviado'))}` : '';
-    $('#s-log', tela).innerHTML = historicoSync.length
-      ? historicoSync
-          .map(
-            (e) => `<li class="log-${e.tipo}"><span class="log-seta" aria-hidden="true">${e.tipo === 'enviado' ? '↑' : '↓'}</span>
-              <span class="log-txt">${
-                e.tipo === 'enviado'
-                  ? `Enviou ${e.ops ?? 0} ${e.ops === 1 ? 'alteração' : 'alterações'}${e.recusadas ? ` (${e.recusadas} recusada${e.recusadas > 1 ? 's' : ''})` : ''}`
-                  : 'Recebeu dados do servidor'
-              }<small>${esc(fmtData.format(new Date(e.t)))}</small></span><b>${fmtBytes(e.bytes)}</b></li>`
-          )
-          .join('')
-      : '<li class="log-vazio">Nenhuma sincronização registrada ainda.</li>';
   };
   pintarLog();
   const pararLog = aoMudarHistoricoSync(pintarLog);

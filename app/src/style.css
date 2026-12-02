@@ -654,3 +654,27 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .dg-cor-2 .dg-bloco-titulo { color: var(--entrada); }
 .dg-ligacao { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .25rem 0; color: var(--suave); font-weight: 800; }
 .doc pre { font-size: .78rem; line-height: 1.45; }
+
+/* Tela Tráfego (#/trafego) e links para ela */
+.link-trafego { display: flex; align-items: center; gap: .4rem; margin-top: .6rem; padding: .45rem 0 0; border-top: 1px solid var(--linha); color: inherit; font-size: .85rem; font-weight: 650; text-decoration: none; }
+.link-trafego small { color: var(--suave); font-weight: 500; }
+.link-trafego span { margin-left: auto; color: var(--suave); font-size: 1.1rem; }
+.minicards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .5rem; }
+.trafego-lista { list-style: none; margin: 0; padding: 0; }
+.trafego-item { border-top: 1px solid var(--linha); }
+.trafego-item, .trafego-item summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .15rem .6rem; padding: .45rem 0; }
+.trafego-sync { display: block; padding: 0; }
+.trafego-item summary { cursor: pointer; list-style: none; }
+.trafego-item summary::-webkit-details-marker { display: none; }
+.trafego-sync summary .trafego-nome::after { content: ' ▾'; color: var(--suave); font-size: .75rem; }
+.trafego-sync details[open] summary .trafego-nome::after { content: ' ▴'; }
+.trafego-nome { display: flex; flex-direction: column; min-width: 0; font-size: .85rem; font-weight: 650; }
+.trafego-nome small, .trafego-valor small { color: var(--suave); font-size: .68rem; font-weight: 500; }
+.trafego-valor { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; font-size: .85rem; white-space: nowrap; }
+.trafego-barra { grid-column: 1 / -1; height: .3rem; border-radius: 99px; background: var(--fundo); overflow: hidden; }
+.trafego-barra i { display: block; height: 100%; border-radius: inherit; background: var(--primaria); }
+.trafego-sync .trafego-barra i { background: var(--internet); }
+.trafego-sync .nota { margin: .2rem 0 .3rem; font-size: .75rem; }
+.trafego-fora { margin: 0; padding-left: 1rem; font-size: .8rem; color: var(--suave); }
+.trafego-fora li { margin: .3rem 0; }
+.trafego-fora b { display: block; color: var(--texto, inherit); font-weight: 650; }

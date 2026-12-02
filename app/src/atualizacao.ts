@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { contar } from './trafego';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { conexao, aoMudarConexao } from './conexao';
 import { config } from './config';
@@ -310,6 +311,8 @@ async function baixar() {
       atualizar({ fonteDownload: fonte.fonte ?? null, progresso: 0 });
       bundle = await CapacitorUpdater.download({ url: fonte.url, version: String(m.version), checksum: m.checksum });
       baixadaDe = fonte.fonte ?? null;
+      // O plugin baixa por fora do fetch: conta o pacote pelo tamanho do manifesto
+      if (m.tamanho) contar('atualizacoes', m.tamanho, 0);
       break;
     } catch (err) {
       console.warn(`[atualização] download pela fonte ${fonte.fonte} falhou`, err);
@@ -376,6 +379,7 @@ async function baixarApk() {
   notificarProgresso(`Baixando o APK v${versao}`, '0% · instalação do Estoque', 0);
   try {
     const r = await InstaladorApk.baixar({ urls, sha256: m.apk_sha256, versao });
+    if (r.origem !== 'cache' && m.apk_tamanho) contar('atualizacoes', m.apk_tamanho, 0); // download nativo
     atualizar({
       status: 'apk_pronto',
       progresso: null,

@@ -3,6 +3,7 @@ import './style.css';
 import { db, conectar } from './db/database';
 import { iniciarUI, chavesHistorico } from './ui';
 import { carregarArmazem } from './armazem';
+import { CHAVE_DETALHE } from './trafegoDetalhe';
 import { iniciarAtualizacoes } from './atualizacao';
 import { iniciarConexao } from './conexao';
 import { aplicarTema, config } from './config';
@@ -13,7 +14,7 @@ async function main() {
   await iniciarConexao(); // indicador de internet
   await db.init(); // abre o SQLite local; a partir daqui o app funciona offline
   config.pausada = false; // a pausa manual saiu da interface; nada fica preso pausado
-  await carregarArmazem(chavesHistorico()); // históricos do cartão Conexão (IndexedDB)
+  await carregarArmazem([...chavesHistorico(), CHAVE_DETALHE]); // históricos de Conexão e Tráfego (IndexedDB)
   iniciarUI();
   conectar(); // tenta sincronizar em segundo plano; sem servidor, segue offline
   iniciarAtualizacoes(); // verifica e baixa funcionalidades novas em segundo plano

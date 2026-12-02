@@ -31,6 +31,7 @@ base.ts | Utilitários, ícones, topo, abas
 estoque.ts | Produtos e movimentos
 sync.ts | Sincronização, servidor, histórico
 conexao.ts | Ping, métricas, gráfico, zoom
+trafego.ts | Tráfego por categoria e histórico de sincronização
 auditoria.ts | Alterações, sincronizações, lixeira, tabelas, dados
 atualizacoes.ts | Versões e APK
 docs.ts | Documentação
@@ -41,7 +42,9 @@ db/connector.ts | Token e envio da fila
 atualizacao.ts | Verificar, conferir assinatura, baixar, aplicar
 descoberta.ts | Procurar o servidor na rede
 ## Infraestrutura
-trafego.ts | Conta bytes de todo fetch/WebSocket
+trafego.ts | Conta bytes de todo fetch/WebSocket, por categoria
+trafegoDetalhe.ts | Tráfego por categoria e hora (31 dias)
+voltar.ts | Botão voltar do Android
 historicoSync.ts | Log de envios e recebimentos
 armazem.ts | Históricos no IndexedDB
 config.ts | Preferências do aparelho (localStorage)
@@ -67,4 +70,5 @@ iniciarAtualizacoes() | Confirma a versão e procura versões novas
 | `WifiInfo` | SSID, sinal, velocidade e IP do Wi-Fi |
 | `InstaladorApk` | Baixa, confere (SHA-256) e abre a instalação do APK |
 | `AtualizacaoFundo` | Verificação em segundo plano e notificações (com barra de progresso) |
+| App (`@capacitor/app`) | Botão voltar: tela anterior; na inicial, confirma antes de sair |
 | Capgo (`@capgo/capacitor-updater`) | Troca o pacote web com rollback se a versão não abrir |

@@ -21,6 +21,40 @@ Por hora | IndexedDB, 31 dias
 Gráfico de Conexão | Faixas Ping e Dados + mini cards (atual e média)
 ```
 
+## Tráfego por categoria
+
+Tela **Tráfego** (`#/trafego`): Sincronização › Detalhar tráfego, ou Auditoria › Dados.
+
+```fluxo
+fetch / WebSocket | trafego.ts envolve antes de qualquer requisição
+categoria(url) | Classifica pelo endereço
+contar(cat, ↓, ↑) | Soma no total (gráfico) e na categoria
+> a cada 1 s (ui.ts)
+trafegoDetalhe.ts | Uma linha por hora, 31 dias, IndexedDB
+trafegoTotal | Total por categoria desde o início (localStorage)
+```
+
+| Categoria | Endereços |
+|---|---|
+| Sincronização | `/powersync/*`, `/api/upload` |
+| Autenticação | `/api/auth/*` |
+| Ping do servidor | `/api/health` |
+| Ping da internet | Pedido `no-cors` (resposta opaca) |
+| Descoberta | `/api/descoberta` |
+| Atualizações | Manifestos, `/api/atualizacoes`, GitHub; pacote e APK pelo tamanho do manifesto (download nativo) |
+| Auditoria e históricos | `/api/auditoria`, `/api/sincronizacoes` |
+| Outros | O resto |
+
+O histórico de sincronização (`historicoSync.ts`) fica dentro da categoria Sincronização. Ele mede só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta, por isso é maior.
+
+| Fora da contagem | Por quê |
+|---|---|
+| TCP, IP, TLS | Abaixo da camada web (≈ 5–15% a mais) |
+| Cabeçalhos do WebView | Acrescentados pelo sistema, invisíveis ao app |
+| Resposta do ping da internet | Opaca (`no-cors`) |
+| Verificação em segundo plano | Nativa (Java), com o app fechado |
+| Sincronização na versão web | Roda num worker |
+
 ## Descoberta do servidor
 
 ```fluxo

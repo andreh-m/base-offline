@@ -5,6 +5,8 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Tela Tráfego (`#/trafego`, por Sincronização › Detalhar tráfego ou Auditoria › Dados): todo o tráfego do app por categoria (sincronização, autenticação, pings, descoberta, atualizações, auditoria, outros) em Hoje / 7 dias / 30 dias / desde o início, com o histórico de sincronização dentro da categoria Sincronização, total por dia e a lista do que fica fora da contagem. Downloads nativos de pacote e APK passam a contar.
+- **Exige APK**: botão voltar do Android volta para a tela anterior e, na tela inicial, pede confirmação antes de sair (antes fechava o app em qualquer tela). Plugin `@capacitor/app`.
 - Túnel do notebook para a internet (Cloudflare, sem abrir portas): `node scripts/tunel.mjs` liga e mostra o endereço https, `parar` desliga; endereço fixo com `TUNEL_TOKEN`. Modo de autenticação `misto`: chave do app na rede local, usuário e senha (token de 1 h) pela internet; limite de tentativas pelo IP real. O app não troca um servidor https pelo IP local na descoberta automática. Documentação: tópico Túnel.
 - Servidor na nuvem: `docker-compose.nuvem.yml` + `.env.nuvem.example` (HTTPS automático, Adminer desligado, token de 1 h).
 - Login por usuário (`AUTENTICACAO=usuario`): `POST /api/auth/login`, acesso revogável por aparelho (chave de renovação guardada como hash), limite de 5 tentativas por 15 min, gerência com `node src/usuarios.js`. O app detecta o modo do servidor e mostra usuário/senha no lugar da chave; "Sair deste aparelho". Modo `chave` (rede local) continua o padrão.

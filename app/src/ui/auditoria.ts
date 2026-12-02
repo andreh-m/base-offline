@@ -176,22 +176,13 @@ export const telaDados: Tela = async (signal) => {
     };
     const cartao = (nome: string, t: { down: number; up: number }) =>
       `<div class="minicard"><span class="minicard-nome">${nome}</span><b class="minicard-atual">${fmtBytes(t.down + t.up)}</b><span class="minicard-media">↓ ${fmtBytes(t.down)} · ↑ ${fmtBytes(t.up)}</span></div>`;
-    const dias = [...porDia.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-    const fmtDia = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
     $('#d-trafegados', tela).innerHTML = `
       <div class="minicards">
         ${cartao('Hoje', somaDias(1))}${cartao('7 dias', somaDias(7))}${cartao('30 dias', somaDias(30))}
         ${cartao(`Desde ${new Date(trafegoTotal.desde).toLocaleDateString('pt-BR')}`, { down: trafegoTotal.recebidos, up: trafegoTotal.enviados })}
       </div>
-      <div class="tabela-rolagem"><table class="tabela-dados tabela-volume">
-        <thead><tr><th>Dia</th><th>Download</th><th>Upload</th><th>Total</th></tr></thead>
-        <tbody>${
-          dias.length
-            ? dias.map(([k, d]) => `<tr><td>${esc(fmtDia(k))}</td><td>${fmtBytes(d.down)}</td><td>${fmtBytes(d.up)}</td><td><b>${fmtBytes(d.down + d.up)}</b></td></tr>`).join('')
-            : '<tr><td colspan="4">Sem tráfego registrado ainda.</td></tr>'
-        }</tbody>
-      </table></div>
-      <p class="nota">Sincronização, API, pings e atualizações; aproximado (conteúdo e cabeçalhos, sem o que a rede acrescenta). Por dia: últimos 31 dias.</p>`;
+      <a class="link-trafego" href="#/trafego">Detalhar por categoria e por dia<span aria-hidden="true">›</span></a>
+      <p class="nota">Sincronização, API, pings e atualizações; aproximado (conteúdo e cabeçalhos, sem o que a rede acrescenta). </p>`;
   };
   pintarTrafego();
   const timer = setInterval(pintarTrafego, 5000);
