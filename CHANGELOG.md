@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Menu do perfil: a versão instalada aparece no item Atualizações (o item Versão separado, que abria a mesma tela, saiu).
 - Atualização em segundo plano: ao sair do app ele verifica de novo e a versão baixada é aplicada na hora, sem aparecer; na tela, continua aplicando quando ninguém está digitando.
 - **Exige APK**: badge no ícone do app enquanto houver versão nova que não se instala sozinha (APK a confirmar, Wi-Fi exigido, ou detectada com o app fechado); some quando o app está na mais nova. A verificação com o app fechado passa a entender versões com decimal (34.6), antes ignoradas.
 - Conexão: período em botões (m, h, d, s, M), gráficos maiores, mini cards ao lado de cada faixa e sem os rótulos à esquerda; pings do servidor e da internet a cada 1 s por padrão.

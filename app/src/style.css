@@ -533,8 +533,9 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .mp-linha .alternador { margin-left: .6rem; }
 .mp-linha .alternador-icones button { min-width: 2.1rem; min-height: 1.9rem; }
 .mp-linha .alternador-icones button svg { width: 16px; height: 16px; color: inherit; }
-.mp-versao small { margin-left: .9rem; color: var(--suave); font-weight: 650; }
-.mp-versao { border-top: 1px solid var(--linha); border-radius: 0 0 8px 8px; }
+/* Atualizações: a versão instalada fica no próprio item (antes havia um item Versão separado) */
+.mp-atualizacoes small { margin-left: auto; color: var(--suave); font-weight: 650; }
+.mp-atualizacoes .ponto-aviso { margin-left: .4rem !important; }
 
 /* Conexão: gráfico único (faixas Ping, Wi-Fi e Dados) com o valor atual de cada série */
 .bs-grafico-unico { margin-top: .4rem; overflow: visible; }
