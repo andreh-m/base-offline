@@ -18,20 +18,38 @@ Por segundo | Memória, últimos 15 min
 Por minuto | IndexedDB, 24 h
 Por hora | IndexedDB, 31 dias
 > período e zoom escolhem a fonte mais fina que cobre a janela
-Gráfico de Conexão | Faixas Ping e Dados, cada uma com os mini cards (atual e média) ao lado; período em botões m h d s M
+Gráfico de Conexão | Faixas Ping e Dados, cada uma com os mini cards (atual e média) ao lado; período na barra do Monitor
 ```
+
+## Período único
+
+```fluxo
+Botão, datas ou pinça | Muda o zoom do gráfico (conexao.ts)
+janelaSelecionada() | Início, fim e nome da janela
+Evento periodo-monitor | Tráfego e histórico repintam (histórico espera 400 ms)
+GET /api/sincronizacoes?desde&ate | Envios e recebimentos de todos os aparelhos no período
+```
+
+| Dado | Resolução no período |
+|---|---|
+| Gráfico | Segundo (15 min), minuto (24 h), hora (31 dias) |
+| Tráfego por categoria | Hora cheia (aviso quando o período tem menos de 2 h) |
+| Envios e recebimentos | Exato (cada evento) |
+| Por dia | Dias que tocam o período |
 
 ## Tráfego por categoria
 
-Aba **Sincronização › Tráfego** (`#/sync/trafego`).
+Aba **Sincronização › Monitor** (`#/sync`): uma tela só, tudo no mesmo período.
 
 ```camadas
-## Sincronização (ui/sync.ts monta um módulo por aba)
-Servidor #/sync | servidor.ts: estado e configuração
-Conexão #/sync/conexao | conexao.ts: pings e tráfego em tempo real
-Tráfego #/sync/trafego | trafego.ts: volume por categoria e por dia
+## Sincronização (ui/sync.ts: duas abas)
+Monitor #/sync | monitor.ts: barra de período + os módulos abaixo
+Período | Botões m h d s M, datas de/até (31 dias) ou pinça no gráfico
+Conexão | conexao.ts: pings e tráfego (gráfico)
+Tráfego | trafego.ts: total, por categoria (horas cheias) e por dia
 = categoria Sincronização abre o detalhamento
-Envios e recebimentos | historico.ts: este aparelho (offline) ou servidor
+Envios e recebimentos | historico.ts: este aparelho (offline) ou servidor (desde/ate)
+Servidor #/sync/servidor | servidor.ts: estado e configuração
 ## Auditoria
 Alterações · Lixeira · Tabelas · Dados | Registros dos dados (não de rede)
 ```

@@ -9,6 +9,7 @@ import { historicoSync, aoMudarHistoricoSync, type EventoSync } from '../../hist
 import { config } from '../../config';
 import { esc, fmtData, $ } from '../base';
 import { enviarHistoricoSync } from './enviarHistorico';
+import { janelaSelecionada, EVENTO_PERIODO } from '../conexao';
 
 interface RegistroSincronizacao {
   id: string;
@@ -66,9 +67,11 @@ export function moduloHistorico(tela: HTMLElement, signal: AbortSignal, embutido
   };
 
   const carregar = async () => {
+    // Mesmo período do topo do Monitor (botões, datas ou zoom do gráfico)
+    const j = janelaSelecionada();
     if (sel.value === ESTE) {
-      const linhas = historicoSync.map(doLog);
-      pintar(linhas, { env: somar(linhas, 'enviado'), rec: somar(linhas, 'recebido') }, false, `Últimos ${linhas.length} neste aparelho (funciona offline).`);
+      const linhas = historicoSync.filter((e) => e.t >= j.inicio && e.t <= j.fim).map(doLog);
+      pintar(linhas, { env: somar(linhas, 'enviado'), rec: somar(linhas, 'recebido') }, false, `${linhas.length} neste aparelho em ${j.nome} (funciona offline).`);
       return;
     }
     if (!config.completa) return pintar([], { env: [0, 0], rec: [0, 0] }, true, 'Sem servidor configurado.');
@@ -76,6 +79,8 @@ export function moduloHistorico(tela: HTMLElement, signal: AbortSignal, embutido
     await enviarHistoricoSync(); // o que este aparelho ainda não mandou entra na lista
     const q = new URLSearchParams({ limite: '300' });
     if (sel.value) q.set('dispositivo', sel.value);
+    q.set('desde', new Date(j.inicio).toISOString());
+    q.set('ate', new Date(j.fim).toISOString());
     try {
       const { registros, totais } = await consultarApi<{ registros: RegistroSincronizacao[]; totais: { tipo: string; n: number; bytes: number }[] }>(`/api/sincronizacoes?${q}`);
       if (signal.aborted) return;
@@ -90,7 +95,7 @@ export function moduloHistorico(tela: HTMLElement, signal: AbortSignal, embutido
         return [t?.n ?? 0, t?.bytes ?? 0];
       };
       const linhas = registros.map((r) => ({ ...r, t: new Date(r.ocorrido_em).getTime() }));
-      pintar(linhas, { env: tot('enviado'), rec: tot('recebido') }, !sel.value, registros.length ? `${registros.length} mais recentes (servidor).` : 'Nenhuma sincronização registrada no servidor.');
+      pintar(linhas, { env: tot('enviado'), rec: tot('recebido') }, !sel.value, registros.length ? `${registros.length} mais recentes em ${j.nome} (servidor).` : 'Nenhuma sincronização no período (servidor).');
     } catch {
       if (!signal.aborted) $('#h-estado', tela).textContent = 'Sem conexão com o servidor.';
     }
@@ -100,5 +105,16 @@ export function moduloHistorico(tela: HTMLElement, signal: AbortSignal, embutido
   const parar = aoMudarHistoricoSync(() => {
     if (sel.value === ESTE) carregar();
   });
-  signal.addEventListener('abort', () => parar());
+  // Mudou o período: recarrega (espera o zoom parar, para não consultar o servidor a cada passo)
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  const mudouPeriodo = () => {
+    clearTimeout(espera);
+    espera = setTimeout(carregar, 400);
+  };
+  document.addEventListener(EVENTO_PERIODO, mudouPeriodo);
+  signal.addEventListener('abort', () => {
+    parar();
+    clearTimeout(espera);
+    document.removeEventListener(EVENTO_PERIODO, mudouPeriodo);
+  });
 }

@@ -31,8 +31,9 @@ base.ts | Utilitários, ícones, topo, abas
 estoque.ts | Produtos e movimentos
 sync.ts | Abas da Sincronização; monta os módulos de ui/sync/
 sync/servidor.ts | Aba Servidor: estado, configuração e busca do servidor
-sync/conexao.ts | Aba Conexão: pings e tráfego em tempo real
-sync/trafego.ts | Aba Tráfego: volume por categoria e por dia
+sync/monitor.ts | Aba Monitor: barra de período e os módulos abaixo
+sync/conexao.ts | Monitor: pings e tráfego em tempo real (gráfico)
+sync/trafego.ts | Monitor: volume por categoria e por dia no período
 sync/historico.ts | Dentro do Tráfego: envios e recebimentos (aparelho ou servidor)
 conexao.ts | Ping, métricas, desenho do gráfico, zoom
 auditoria.ts | Alterações, lixeira, tabelas, dados registrados

@@ -63,5 +63,21 @@ export function detalheDesde(desdeMs: number) {
   return r;
 }
 
+/** Soma por categoria das horas que tocam a janela [inicioMs, fimMs] (resolução de 1 h). */
+export function detalheEntre(inicioMs: number, fimMs: number) {
+  const de = Math.floor(inicioMs / 3600e3);
+  const ate = Math.floor((fimMs - 1) / 3600e3); // fim em hora cheia não inclui a hora seguinte
+  const r: Partial<Record<Categoria, [number, number]>> = {};
+  for (const l of historico()) {
+    if (l.h < de || l.h > ate) continue;
+    for (const [k, [d, u]] of Object.entries(l.c) as [Categoria, [number, number]][]) {
+      const t = (r[k] ??= [0, 0]);
+      t[0] += d;
+      t[1] += u;
+    }
+  }
+  return r;
+}
+
 /** Linhas por hora (mais antigas primeiro), para o detalhamento por dia. */
 export const horasTrafego = () => historico();

@@ -1,6 +1,6 @@
 /**
  * Módulo Conexão (Sincronização): gráfico de ping (servidor e internet) e de dados trafegados,
- * com período em botões, zoom, tipo de gráfico e intervalos dos pings.
+ * com zoom, tipo de gráfico e intervalos dos pings. O período vem da barra do Monitor (monitor.ts).
  */
 import { config, gravarLocal } from '../../config';
 import { permitirLocalizacaoWifi } from '../../rede';
@@ -8,12 +8,8 @@ import { $, toast, ICONE } from '../base';
 import {
   OPCOES_PING_SEG,
   reagendarRede,
-  PERIODOS,
-  type Periodo,
-  periodoGrafico,
   tipoGrafico,
   definirZoomGrafico,
-  NOME_PERIODO,
   ativarZoomGrafico,
   reiniciarPing,
   pintarIndicadores
@@ -25,11 +21,6 @@ export function moduloConexao(tela: HTMLElement, signal: AbortSignal) {
     <div class="cartao-cabecalho">
       <h2 class="cartao-titulo" id="t-conexao">Conexão</h2>
       <div class="cabecalho-acoes">
-        <div class="alternador alternador-periodo" id="s-periodo" role="group" aria-label="Período do gráfico">
-          ${(Object.keys(PERIODOS) as Periodo[])
-            .map((p) => `<button type="button" data-periodo="${p}" aria-pressed="${p === periodoGrafico()}" aria-label="${NOME_PERIODO[p]}" title="${NOME_PERIODO[p]}">${PERIODOS[p].rotulo}</button>`)
-            .join('')}
-        </div>
         <button class="botao-icone botao-config-grafico" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Configurar gráfico" title="Configurar gráfico">${ICONE.config}</button>
         <div class="menu-grafico" hidden>
           <div class="alternador alternador-icones" role="group" aria-label="Tipo de gráfico">
@@ -65,15 +56,6 @@ export function moduloConexao(tela: HTMLElement, signal: AbortSignal) {
     }
   });
   ativarZoomGrafico(painelCx, signal);
-  const seletorPeriodo = $('#s-periodo', tela);
-  seletorPeriodo.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-periodo]');
-    if (!b) return;
-    gravarLocal('periodoGrafico', b.dataset.periodo!);
-    seletorPeriodo.querySelectorAll<HTMLButtonElement>('[data-periodo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    definirZoomGrafico(null);
-    pintarIndicadores();
-  });
   // Engrenagem: tipo de gráfico (linha, barras, blocos) e intervalo do ping
   const botaoCfg = $<HTMLButtonElement>('.botao-config-grafico', tela);
   const menuCfg = $('.menu-grafico', tela);

@@ -199,7 +199,22 @@ export const BLOCOS_POR_PERIODO: Record<Periodo, number> = { m: 20, h: 20, d: 24
 let zoomGrafico: { inicio: number; fim: number } | null = null;
 export const definirZoomGrafico = (z: { inicio: number; fim: number } | null) => {
   zoomGrafico = z;
+  avisarPeriodo();
 };
+/**
+ * O período do gráfico (botões, datas ou zoom) é o período da tela Monitor inteira: tráfego e
+ * histórico escutam este evento para acompanhar (ui/sync/monitor.ts).
+ */
+export const EVENTO_PERIODO = 'periodo-monitor';
+const avisarPeriodo = () => document.dispatchEvent(new CustomEvent(EVENTO_PERIODO));
+/** Janela selecionada agora: início, fim e um nome para mostrar ("última hora", "02/12 10:00–12:00"). */
+export function janelaSelecionada() {
+  const j = janelaGrafico(periodoGrafico(), tipoGrafico());
+  const p = periodoGrafico();
+  const ate = Math.min(j.fim, Date.now());
+  const fmt = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return { inicio: j.inicio, fim: ate, zoom: j.zoom, nome: j.zoom ? `${fmt(j.inicio)} – ${ate >= Date.now() - 2000 ? 'agora' : fmt(ate)}` : PERIODOS[p].nome };
+}
 /** Última janela desenhada (para converter a posição do dedo em horário). */
 let janelaDesenhada = { inicio: 0, fim: 1 };
 export const ZOOM_MIN = 10e3, ZOOM_MAX = 31 * 86400e3;
@@ -369,6 +384,7 @@ export function ativarZoomGrafico(painel: HTMLElement, signal: AbortSignal) {
     // Afastou até o período inteiro, encostado no agora: volta a acompanhar o período
     zoomGrafico = dur >= PERIODOS[periodoGrafico()].janela && fim >= agora - 1000 ? null : { inicio, fim };
     repintar();
+    avisarPeriodo();
   };
   const ampliar = (f: number, fator: number, base = janelaDesenhada) => {
     const dur = base.fim - base.inicio;

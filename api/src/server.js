@@ -239,21 +239,28 @@ app.post('/api/sincronizacoes', autenticar, async (req, res) => {
 app.get('/api/sincronizacoes', autenticar, async (req, res) => {
   const dispositivo = typeof req.query.dispositivo === 'string' && req.query.dispositivo ? req.query.dispositivo : null;
   const limite = Math.min(Math.max(Number(req.query.limite) || 200, 1), 1000);
+  // Período opcional (tela Monitor): desde/ate em ISO; inválido = sem limite
+  const data = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  const desde = data(req.query.desde);
+  const ate = data(req.query.ate);
+  const filtro = `($1::text IS NULL OR dispositivo = $1::text)
+          AND ($2::timestamptz IS NULL OR ocorrido_em >= $2::timestamptz)
+          AND ($3::timestamptz IS NULL OR ocorrido_em <= $3::timestamptz)`;
   try {
     const { rows } = await pool.query(
       `SELECT id, dispositivo, tipo, bytes::float8 AS bytes, ops, recusadas, ocorrido_em
          FROM sincronizacoes
-        WHERE ($1::text IS NULL OR dispositivo = $1::text)
+        WHERE ${filtro}
         ORDER BY ocorrido_em DESC
-        LIMIT $2`,
-      [dispositivo, limite]
+        LIMIT $4`,
+      [dispositivo, desde, ate, limite]
     );
     const { rows: totais } = await pool.query(
       `SELECT tipo, COUNT(*)::int AS n, COALESCE(SUM(bytes), 0)::float8 AS bytes
          FROM sincronizacoes
-        WHERE ($1::text IS NULL OR dispositivo = $1::text)
+        WHERE ${filtro}
         GROUP BY tipo`,
-      [dispositivo]
+      [dispositivo, desde, ate]
     );
     res.json({ registros: rows, totais });
   } catch (err) {

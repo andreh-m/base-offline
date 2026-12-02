@@ -5,6 +5,7 @@ Mudanças relevantes por versão. Cada versão tem também um registro automáti
 A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrutura (24 versões, removidas).
 
 ## [Próxima versão]
+- Sincronização em duas abas: **Monitor** (uma tela só com o gráfico de pings e tráfego, o tráfego por categoria, os envios e recebimentos e o total por dia) e **Servidor**. Um período no topo vale para tudo: botões m h d s M, datas de/até (até 31 dias) ou pinça no gráfico. A barra de período fica fixa ao rolar. `GET /api/sincronizacoes` aceita `desde` e `ate`. Endereços antigos (Conexão, Tráfego, Histórico) abrem o Monitor.
 - **Exige APK**: ícone minimalista: duas setas de sincronização em volta de um ponto (o dado guardado no aparelho).
 - **Exige APK**: instalação silenciosa do APK (Android 12+) pelo PackageInstaller: com o app aberto ou fechado (worker, só no Wi-Fi), a versão que exige APK é baixada e instalada sem confirmação. A primeira instalação pelo jeito novo ainda pede uma confirmação; depois, nenhuma. Sem a dispensa, a confirmação aparece na tela ou numa notificação.
 - A notificação "Auto Sync atualizado" depois de instalar um APK passa a mostrar o que mudou.

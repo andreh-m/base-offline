@@ -47,9 +47,9 @@ function rotear() {
   else if (rota === 'novo') telaNovo(abortAtual.signal);
   else if (rota === 'sync') telaSync(abortAtual.signal, param ?? '');
   // Endereços antigos: Tráfego e Sincronizações agora são abas da Sincronização
-  else if (rota === 'config') location.replace('#/sync');
-  else if (rota === 'trafego') location.replace('#/sync/trafego');
-  else if (rota === 'sincronizacoes') location.replace('#/sync/trafego');
+  else if (rota === 'config') location.replace('#/sync/servidor');
+  else if (rota === 'trafego') location.replace('#/sync');
+  else if (rota === 'sincronizacoes') location.replace('#/sync');
   else if (rota === 'atualizacoes') telaAtualizacoes(abortAtual.signal);
   else if (rota === 'auditoria') telaAuditoria(abortAtual.signal, param ?? '');
   else if (rota === 'dados') telaDados(abortAtual.signal);
