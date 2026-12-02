@@ -30,11 +30,10 @@ ui.ts | Roteador (#/rota) e inicialização
 base.ts | Utilitários, ícones, topo, abas
 estoque.ts | Produtos e movimentos
 sync.ts | Abas da Sincronização; monta os módulos de ui/sync/
-sync/resumo.ts | Status: mini cards de ping, tráfego, envios e recebimentos
-sync/servidor.ts | Status: estado, configuração e busca do servidor
-sync/conexao.ts | Aba Conexão: gráfico, período, intervalos
-sync/trafego.ts | Aba Tráfego: categorias e por dia
-sync/historico.ts | Aba Histórico: envios e recebimentos (aparelho ou servidor)
+sync/servidor.ts | Aba Servidor: estado, configuração e busca do servidor
+sync/conexao.ts | Aba Conexão: pings e tráfego em tempo real
+sync/trafego.ts | Aba Tráfego: volume por categoria e por dia
+sync/historico.ts | Dentro do Tráfego: envios e recebimentos (aparelho ou servidor)
 conexao.ts | Ping, métricas, desenho do gráfico, zoom
 auditoria.ts | Alterações, lixeira, tabelas, dados registrados
 atualizacoes.ts | Versões e APK

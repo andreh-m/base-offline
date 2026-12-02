@@ -341,18 +341,19 @@ async function baixar() {
 }
 
 /**
- * Instalação automática: aplica a versão baixada assim que a pessoa não estiver digitando
- * (o app recarrega na versão nova). Em segundo plano, o próprio plugin aplica ao voltar.
+ * Instalação automática: em segundo plano aplica na hora (o recarregamento não aparece); com o
+ * app na tela, aplica assim que a pessoa não estiver digitando (o app recarrega na versão nova).
  */
 function aplicarQuandoLivre() {
   const tentar = () => {
     if (estado.status !== 'pronta') return;
+    if (document.hidden) return void aplicarAgora();
     const ativo = document.activeElement as HTMLElement | null;
     const digitando = ativo != null && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
-    if (digitando || document.hidden) return void setTimeout(tentar, 5000);
+    if (digitando) return void setTimeout(tentar, 5000);
     aplicarAgora();
   };
-  setTimeout(tentar, 3000);
+  setTimeout(tentar, document.hidden ? 0 : 3000);
 }
 
 // ── APK de versões que exigem instalação ─────────────────────────────────
@@ -466,6 +467,9 @@ interface AtualizacaoFundoPlugin {
   /** APK v34+: notificação de progresso (barra), atualizada no lugar. */
   progresso(o: { titulo: string; texto: string; percent?: number; fim?: boolean }): Promise<void>;
   limparProgresso(): Promise<void>;
+  /** APK com badge: aviso de versão nova que fica até atualizar (acende o badge do ícone). */
+  avisarDisponivel(o: { versao: string }): Promise<void>;
+  limparAviso(): Promise<void>;
 }
 const AtualizacaoFundo = registerPlugin<AtualizacaoFundoPlugin>('AtualizacaoFundo');
 const fundoDisponivel = () => nativo && Capacitor.isPluginAvailable('AtualizacaoFundo');
@@ -484,6 +488,21 @@ export async function configurarSegundoPlano() {
   } catch (err) {
     console.warn('[atualização] segundo plano', err);
   }
+}
+
+/**
+ * Badge no ícone do app: aceso enquanto houver versão nova que não se instala sozinha agora
+ * (APK a confirmar, ou download esperando o Wi-Fi). Apagado quando o app está na mais nova.
+ */
+function atualizarBadge() {
+  if (!fundoDisponivel()) return;
+  const v = estado.disponivel?.version;
+  const pendente =
+    ['exige_apk', 'apk_pronto', 'baixando_apk'].includes(estado.status) ||
+    (estado.status === 'disponivel' && !podeBaixarAgora()) || // esperando o Wi-Fi
+    (estado.status === 'pronta' && document.hidden);
+  if (estado.status === 'atualizado') AtualizacaoFundo.limparAviso().catch(() => {});
+  else if (pendente && v) AtualizacaoFundo.avisarDisponivel({ versao: String(v) }).catch(() => {});
 }
 
 function notificar(titulo: string, texto: string) {
@@ -538,8 +557,16 @@ export async function iniciarAtualizacoes() {
       notificarProgresso(`Baixando o APK v${estado.disponivel?.version ?? ''}`, `${e.percent}% · instalação do Estoque`, e.percent);
     });
   }
+  // Ao voltar e ao sair do app: ao sair, a versão nova baixa e se aplica em segundo plano
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') verificarAtualizacao();
+    if (document.visibilityState === 'visible' || estado.status !== 'pronta') verificarAtualizacao();
+    else aplicarQuandoLivre();
+  });
+  let ultimoStatus = '';
+  aoMudarAtualizacao(() => {
+    if (estado.status === ultimoStatus) return;
+    ultimoStatus = estado.status;
+    atualizarBadge();
   });
   aoMudarConexao(() => {
     if (conexao.online && ['offline', 'erro', 'disponivel'].includes(estado.status)) verificarAtualizacao();

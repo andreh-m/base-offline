@@ -27,10 +27,11 @@ Aba **Sincronização › Tráfego** (`#/sync/trafego`).
 
 ```camadas
 ## Sincronização (ui/sync.ts monta um módulo por aba)
-Status #/sync | resumo.ts (ping, tráfego, envios, recebimentos) + servidor.ts
-Conexão #/sync/conexao | conexao.ts: gráfico de ping e de dados
-Tráfego #/sync/trafego | trafego.ts: por categoria e por dia
-Histórico #/sync/historico | historico.ts: envios e recebimentos, este aparelho ou servidor
+Servidor #/sync | servidor.ts: estado e configuração
+Conexão #/sync/conexao | conexao.ts: pings e tráfego em tempo real
+Tráfego #/sync/trafego | trafego.ts: volume por categoria e por dia
+= categoria Sincronização abre o detalhamento
+Envios e recebimentos | historico.ts: este aparelho (offline) ou servidor
 ## Auditoria
 Alterações · Lixeira · Tabelas · Dados | Registros dos dados (não de rede)
 ```
@@ -55,7 +56,7 @@ trafegoTotal | Total por categoria desde o início (localStorage)
 | Auditoria e históricos | `/api/auditoria`, `/api/sincronizacoes` |
 | Outros | O resto |
 
-A categoria Sincronização leva à aba Histórico. O histórico (`historicoSync.ts`) mede só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta, por isso é maior.
+A categoria Sincronização abre os envios e recebimentos: eles são parte do que foi trafegado. O histórico (`historicoSync.ts`) mede só o conteúdo de cada envio e recebimento; a categoria soma também cabeçalhos, tokens de controle e a conexão aberta, por isso é maior.
 
 | Fora da contagem | Por quê |
 |---|---|

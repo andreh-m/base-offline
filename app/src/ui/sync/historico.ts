@@ -1,6 +1,7 @@
 /**
- * Módulo Histórico (Sincronização): envios e recebimentos de dados. "Este aparelho" lê o log local
- * (funciona offline); "Todos" e cada aparelho leem o histórico guardado no servidor.
+ * Detalhamento da categoria Sincronização (aba Tráfego): envios e recebimentos de dados.
+ * "Este aparelho" lê o log local (funciona offline); "Todos" e cada aparelho leem o histórico
+ * guardado no servidor.
  */
 import { consultarApi } from '../../db/database';
 import { fmtBytes } from '../../trafego';
@@ -32,10 +33,10 @@ const linhaHtml = (r: Linha, comAparelho: boolean) => `<li class="log-${r.tipo}"
 
 const doLog = (e: EventoSync): Linha => ({ tipo: e.tipo, bytes: e.bytes, ops: e.ops ?? null, recusadas: e.recusadas ?? null, t: e.t, dispositivo: config.dispositivo });
 
-export function moduloHistorico(tela: HTMLElement, signal: AbortSignal) {
+export function moduloHistorico(tela: HTMLElement, signal: AbortSignal, embutido = false) {
   tela.insertAdjacentHTML(
     'beforeend',
-    `<section class="cartao">
+    `<section class="${embutido ? 'historico-embutido' : 'cartao'}">
       <div class="cartao-cabecalho">
         <h2 class="cartao-titulo">Envios e recebimentos</h2>
         <select class="seletor-periodo" id="h-aparelho" aria-label="Aparelho">

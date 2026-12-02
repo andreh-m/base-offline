@@ -85,6 +85,27 @@ public class AtualizacaoFundoPlugin extends Plugin {
         call.resolve();
     }
 
+    static final int ID_DISPONIVEL = 1;
+
+    /** Avisa versão nova (id 1): a notificação fica até atualizar e acende o badge do ícone. */
+    @PluginMethod
+    public void avisarDisponivel(PluginCall call) {
+        avisarDisponivel(getContext(), call.getString("versao", ""));
+        call.resolve();
+    }
+
+    /** Tira o aviso (e o badge): chamado quando o app já está na versão mais nova. */
+    @PluginMethod
+    public void limparAviso(PluginCall call) {
+        NotificationManagerCompat.from(getContext()).cancel(ID_DISPONIVEL);
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("avisadaVersao").apply();
+        call.resolve();
+    }
+
+    static void avisarDisponivel(Context ctx, String versao) {
+        mostrar(ctx, "Atualização disponível", "Versão v" + versao + " do Estoque. Atualiza sozinha ao abrir.", ID_DISPONIVEL);
+    }
+
     static final String CANAL_PROGRESSO = "atualizacoes_progresso";
     static final int ID_PROGRESSO = 3;
 
@@ -158,6 +179,8 @@ public class AtualizacaoFundoPlugin extends Plugin {
             .setContentText(texto)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+        // Badge no ícone do app (ponto ou número, conforme o launcher) enquanto houver versão nova
+        if (id == ID_DISPONIVEL) b.setNumber(1).setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL).setOnlyAlertOnce(true);
         if (pi != null) b.setContentIntent(pi);
         try {
             NotificationManagerCompat.from(ctx).notify(id, b.build());

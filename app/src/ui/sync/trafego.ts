@@ -1,12 +1,14 @@
 /**
  * Módulo Tráfego (Sincronização): todo o volume de dados do app, separado por categoria, o total
- * por dia e o que fica fora da contagem. Os envios e recebimentos ficam no módulo Histórico.
+ * por dia e o que fica fora da contagem. A categoria Sincronização abre o detalhamento: os envios
+ * e recebimentos (módulo historico.ts), que são parte do que foi trafegado.
  */
 import { fmtBytes, trafegoTotal, CATEGORIAS, ORDEM_CATEGORIAS, type Categoria } from '../../trafego';
 import { detalheDesde, horasTrafego } from '../../trafegoDetalhe';
 import { historicoSync, aoMudarHistoricoSync } from '../../historicoSync';
 import { historicosHora } from '../conexao';
 import { esc, $ } from '../base';
+import { moduloHistorico } from './historico';
 
 type Periodo = 'hoje' | '7d' | '30d' | 'tudo';
 const NOMES: Record<Periodo, string> = { hoje: 'Hoje', '7d': '7 dias', '30d': '30 dias', tudo: 'Desde o início' };
@@ -45,6 +47,12 @@ export function moduloTrafego(tela: HTMLElement, signal: AbortSignal) {
         </select>
       </div>
       <div id="t-resumo"></div>
+      <ul class="trafego-lista">
+        <li class="trafego-item trafego-sync"><details id="t-sync">
+          <summary id="t-sync-resumo"></summary>
+          <div id="t-historico"></div>
+        </details></li>
+      </ul>
       <ul class="trafego-lista" id="t-categorias"></ul>
     </section>
     <section class="cartao"><h2 class="cartao-titulo">Por dia</h2><div id="t-dias"></div></section>
@@ -73,11 +81,8 @@ export function moduloTrafego(tela: HTMLElement, signal: AbortSignal) {
 
     const eventos = historicoSync.filter((e) => e.t >= desdeMs(periodo));
     const somaLog = (tipo: string) => eventos.filter((e) => e.tipo === tipo).reduce((a, e) => a + e.bytes, 0);
-    const ordenadas = chaves.filter((k) => k === 'sync' || soma[k]).sort((a, b) => {
-      if (a === 'sync') return -1; // Sincronização sempre primeiro (tem o histórico)
-      if (b === 'sync') return 1;
-      return (soma[b]![0] + soma[b]![1]) - (soma[a]![0] + soma[a]![1]);
-    });
+    // Sincronização fica fixa no topo (abre o detalhamento); as outras por volume
+    const ordenadas = chaves.filter((k) => k !== 'sync' && soma[k]).sort((a, b) => soma[b]![0] + soma[b]![1] - (soma[a]![0] + soma[a]![1]));
     const linha = (k: Categoria | 'antes') => {
       const [d, u] = soma[k] ?? [0, 0];
       const pct = total ? ((d + u) / total) * 100 : 0;
@@ -86,9 +91,9 @@ export function moduloTrafego(tela: HTMLElement, signal: AbortSignal) {
         <span class="trafego-valor"><b>${fmtBytes(d + u)}</b><small>↓ ${fmtBytes(d)} · ↑ ${fmtBytes(u)}</small></span>
         <span class="trafego-barra" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span>`;
       if (k !== 'sync') return `<li class="trafego-item">${corpo}</li>`;
-      return `<li class="trafego-item trafego-sync">${corpo}
-        <a class="trafego-atalho" href="#/sync/historico">${eventos.length} ${eventos.length === 1 ? 'envio ou recebimento' : 'envios e recebimentos'} · ↓ ${fmtBytes(somaLog('recebido'))} · ↑ ${fmtBytes(somaLog('enviado'))} <span aria-hidden="true">›</span></a></li>`;
+      return `${corpo}<span class="trafego-atalho">${eventos.length} ${eventos.length === 1 ? 'envio ou recebimento' : 'envios e recebimentos'} · ↓ ${fmtBytes(somaLog('recebido'))} · ↑ ${fmtBytes(somaLog('enviado'))}</span>`;
     };
+    $('#t-sync-resumo', tela).innerHTML = linha('sync');
     $('#t-categorias', tela).innerHTML = ordenadas.map(linha).join('');
 
     // Por dia: total (resumos por hora do Conexão, 31 dias) e a parte da sincronização
@@ -130,6 +135,8 @@ export function moduloTrafego(tela: HTMLElement, signal: AbortSignal) {
     pintar();
   });
   pintar();
+  // Detalhamento da Sincronização: montado uma vez (não é redesenhado a cada 5 s)
+  moduloHistorico($('#t-historico', tela), signal, true);
   const timer = setInterval(pintar, 5000);
   const pararLog = aoMudarHistoricoSync(pintar);
   signal.addEventListener('abort', () => {

@@ -23,9 +23,30 @@ Sim: baixa pela rede local | Sem internet
 > senão
 Lê o manifesto do GitHub (https) | Se o local tiver a mesma versão e checksum, baixa pelo local
 Confere o SHA-256 | O Capgo recusa pacote diferente
-Aplica quando ninguém está digitando | O app recarrega na versão nova
+Aplica sozinha | Em segundo plano: na hora · Na tela: quando ninguém está digitando
 Confirma a abertura (notifyAppReady) | Sem isso, o Capgo volta à versão anterior
 ```
+
+## Quando instala
+
+| Situação do app | O que acontece |
+|---|---|
+| Na tela | Verifica, baixa e aplica quando ninguém está digitando (recarrega) |
+| Indo para segundo plano | Verifica de novo; versão pronta é aplicada na hora, sem aparecer |
+| Fechado | `VerificadorWorker` (a cada 15 min) avisa e acende o badge; ao abrir, instala sozinho |
+
+O Android não deixa o pacote web ser trocado com o app fechado: o WebView precisa estar aberto para baixar e aplicar.
+
+## Badge no ícone
+
+```fluxo
+Versão nova que não instala sozinha agora | APK a confirmar, Wi-Fi exigido, ou detectada com o app fechado
+avisarDisponivel | Notificação id 1, setNumber(1): ponto ou número no ícone, conforme o launcher
+> app na versão mais nova
+limparAviso | Tira a notificação e o badge
+```
+
+Versões com decimal (34.6, só no servidor local) são comparadas por partes também no worker. Exige APK com o plugin atualizado.
 
 ## Notificação de progresso
 
