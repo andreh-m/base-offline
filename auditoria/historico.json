@@ -2688,5 +2688,123 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46798849646",
     "diff": "https://github.com/andreh-m/base-offline/compare/20d201bb488b...f62bc279afe3"
+  },
+  {
+    "build": 36,
+    "data_utc": "2026-12-02T03:57:36+00:00",
+    "commit": "934e82531701e38d74427cc22eae2b056e7c01a5",
+    "commit_base": "f62bc279afe3887a999438f08c0ef9228c18cbbc",
+    "entrega": "novo_apk",
+    "duracao_segundos": 55,
+    "bundle_bytes": 380720,
+    "bundle_sha256": "3d259713821031bb4787b0e22479426900ed159c7e0a711e08338b955311d181",
+    "apk_bytes": 18085239,
+    "apk_sha256": "49105f8ff50b51f16fb3b4d3715035e3b4c13a12ced94ef2c972930239d58fcd",
+    "linhas_adicionadas": 186,
+    "linhas_removidas": 31,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/atualizacoes.js",
+        "linhas_adicionadas": 30,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "api/src/migracoes.js",
+        "linhas_adicionadas": 12,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "api/src/server.js",
+        "linhas_adicionadas": 4,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/nativo/android/AtualizacaoFundoPlugin.java",
+        "linhas_adicionadas": 15,
+        "linhas_removidas": 5
+      },
+      {
+        "arquivo": "app/nativo/android/VerificadorWorker.java",
+        "linhas_adicionadas": 27,
+        "linhas_removidas": 9
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 23,
+        "linhas_removidas": 7
+      },
+      {
+        "arquivo": "app/src/avisoVersao.ts",
+        "linhas_adicionadas": 25,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/db/schema.ts",
+        "linhas_adicionadas": 9,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/03-dados-e-sincronizacao.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-atualizacoes.md",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/main.ts",
+        "linhas_adicionadas": 2,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/style.css",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/ui/base.ts",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "powersync/sync-config.yaml",
+        "linhas_adicionadas": 5,
+        "linhas_removidas": 0
+      }
+    ],
+    "commits": [
+      {
+        "commit": "934e82531701e38d74427cc22eae2b056e7c01a5",
+        "autor": "andreh-m",
+        "data": "2026-12-02T00:55:18-03:00",
+        "mensagem": "Aviso de versão pelo servidor (PowerSync) e notas nas notificações"
+      },
+      {
+        "commit": "13bd2045eb45ee6cf82823afc47bc0582a98397d",
+        "autor": "andreh-m",
+        "data": "2026-12-02T00:46:47-03:00",
+        "mensagem": "Menu do perfil: Tema no topo, Atualizações por último"
+      },
+      {
+        "commit": "ef9d4c1da7da7bc21161798ce6c56582a9579527",
+        "autor": "andreh-m",
+        "data": "2026-12-02T00:39:19-03:00",
+        "mensagem": "Menu do perfil: versão no item Atualizações"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46806239537",
+    "diff": "https://github.com/andreh-m/base-offline/compare/f62bc279afe3...934e82531701"
   }
 ]
