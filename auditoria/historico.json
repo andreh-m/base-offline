@@ -2922,5 +2922,92 @@
     ],
     "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46807484416",
     "diff": "https://github.com/andreh-m/base-offline/compare/934e82531701...38784cf9f74e"
+  },
+  {
+    "build": 38,
+    "data_utc": "2026-12-02T04:21:14+00:00",
+    "commit": "301898c2cb87afc25cd51febab69414303b256eb",
+    "commit_base": "38784cf9f74e5bead0fc5284ae0ea624dbba478d",
+    "entrega": "novo_apk",
+    "duracao_segundos": 58,
+    "bundle_bytes": 382155,
+    "bundle_sha256": "cf29158b74245e309e23c235a76f1b1a7665ceb492e8774feec4867a73fd6df1",
+    "apk_bytes": 18089572,
+    "apk_sha256": "84690d084c64f22decc8fe3f4ea5cd985241c174415f99561e8e4b6f68ce1b02",
+    "linhas_adicionadas": 358,
+    "linhas_removidas": 23,
+    "arquivos": [
+      {
+        "arquivo": "CHANGELOG.md",
+        "linhas_adicionadas": 3,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/nativo/ajustar-android.sh",
+        "linhas_adicionadas": 10,
+        "linhas_removidas": 2
+      },
+      {
+        "arquivo": "app/nativo/android/InstalacaoApk.java",
+        "linhas_adicionadas": 77,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/InstaladorApkPlugin.java",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/nativo/android/ResultadoInstalacaoReceiver.java",
+        "linhas_adicionadas": 82,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/nativo/android/VerificadorWorker.java",
+        "linhas_adicionadas": 96,
+        "linhas_removidas": 1
+      },
+      {
+        "arquivo": "app/nativo/android/res/drawable/ic_auto_sync_frente.xml",
+        "linhas_adicionadas": 11,
+        "linhas_removidas": 4
+      },
+      {
+        "arquivo": "app/public/icone.svg",
+        "linhas_adicionadas": 9,
+        "linhas_removidas": 3
+      },
+      {
+        "arquivo": "app/src/atualizacao.ts",
+        "linhas_adicionadas": 21,
+        "linhas_removidas": 6
+      },
+      {
+        "arquivo": "app/src/docs/02-codigo.md",
+        "linhas_adicionadas": 1,
+        "linhas_removidas": 0
+      },
+      {
+        "arquivo": "app/src/docs/04-atualizacoes.md",
+        "linhas_adicionadas": 24,
+        "linhas_removidas": 2
+      }
+    ],
+    "commits": [
+      {
+        "commit": "301898c2cb87afc25cd51febab69414303b256eb",
+        "autor": "andreh-m",
+        "data": "2026-12-02T01:18:57-03:00",
+        "mensagem": "Ícone: sync + offline (banco local e selo sem rede)"
+      },
+      {
+        "commit": "e3ca1d3c8aa36f279130d852da01b550ab11e49c",
+        "autor": "andreh-m",
+        "data": "2026-12-02T01:17:04-03:00",
+        "mensagem": "Instalação silenciosa do APK (PackageInstaller) e notas ao instalar APK"
+      }
+    ],
+    "execucao": "https://github.com/andreh-m/base-offline/actions/runs/46809085805",
+    "diff": "https://github.com/andreh-m/base-offline/compare/38784cf9f74e...301898c2cb87"
   }
 ]
