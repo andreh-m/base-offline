@@ -8,7 +8,7 @@ A numeração foi reiniciada em 29/11/2026, depois da validação da infraestrut
 - **Exige APK**: instalação silenciosa do APK (Android 12+) pelo PackageInstaller: com o app aberto ou fechado (worker, só no Wi-Fi), a versão que exige APK é baixada e instalada sem confirmação. A primeira instalação pelo jeito novo ainda pede uma confirmação; depois, nenhuma. Sem a dispensa, a confirmação aparece na tela ou numa notificação.
 - A notificação "Auto Sync atualizado" depois de instalar um APK passa a mostrar o que mudou.
 - App renomeado para **Auto Sync** (título, notificações, aba do navegador com ícone). A aba Estoque segue com o mesmo nome.
-- **Exige APK**: nome Auto Sync no launcher e ícone novo (setas de sincronização em volta de uma caixa), adaptativo e com versão monocromática para ícones temáticos (Android 13+).
+- **Exige APK**: nome Auto Sync no launcher e ícone novo (setas de sincronização em volta do banco local, com selo âmbar de "sem rede": sync + offline), adaptativo e com versão monocromática para ícones temáticos (Android 13+).
 - Aviso de versão nova pelo servidor: a API grava a versão publicada na tabela `versoes` e o PowerSync avisa os aparelhos conectados em segundos (antes só na próxima verificação).
 - **Exige APK**: notificações de atualização mostram o que mudou (notas da versão) ao expandir, também quando detectada com o app fechado.
 - Menu do perfil: Tema no topo e Atualizações por último; a versão instalada aparece no item Atualizações (o item Versão separado, que abria a mesma tela, saiu).
